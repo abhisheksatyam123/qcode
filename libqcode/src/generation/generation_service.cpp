@@ -6,6 +6,7 @@
 #include <qcode/generation/call_usage.h>
 #include <qcode/generation/generation_service.h>
 #include <qcode/session/task_notes.h>
+#include <qcode/session/instructions.h>
 #include <qcode/core/perf.h>
 #include <qcode/generation/generation_continue.h>
 #include <qcode/config/config.h>
@@ -318,8 +319,12 @@ static std::string subagent_system_prompt(const SubagentEnv& env, const std::str
          "it; you may only append one-line entries to its Log section with a single `>>` "
          "append, formatted `- YYYY-MM-DD HH:MM [sub] <event>`.\n";
   }
+  s += "\n" + subagent_rules_block();
   s += "\n" + ToolCatalog::build_tool_section(ToolConfig::subagent(vision));
   s += "\n" + format_provider_catalog_for_prompt(*env.providers, provider_id, model_id);
+  const std::string instructions =
+      format_instructions_section(load_instructions(env.workspace));
+  if (!instructions.empty()) s += "\n" + instructions;
   return s;
 }
 

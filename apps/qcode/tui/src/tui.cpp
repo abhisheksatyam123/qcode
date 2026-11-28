@@ -246,8 +246,15 @@ int qcode::app::run_tui(int argc, char* argv[]) {
     int prompt_cursor = 0;
     ftxui::Box prompt_rows_content_box;  // absolute bounds of wrapped rows
     ftxui::Box prompt_rows_vp_box;       // absolute bounds of the viewport
+    // Instruction files resolve from the process workspace (TUI sessions).
+    std::string tui_workspace;
+    {
+        std::error_code ec;
+        const auto cwd = std::filesystem::current_path(ec);
+        if (!ec) tui_workspace = cwd.string();
+    }
     qcode::ToolConfig tool_cfg{true, true};
-    std::string system_prompt = qcode::SystemPrompt::build_default(tool_cfg);
+    std::string system_prompt = qcode::SystemPrompt::build_default(tool_cfg, tui_workspace);
     bool enable_tools = true;
 
     auto providers_list = qcode::load_providers_from_config();
@@ -411,7 +418,7 @@ int qcode::app::run_tui(int argc, char* argv[]) {
         std::string key = mode + (vision ? "|v" : "|-");
         if (key == synced_prompt_key) return;
         tool_cfg = qcode::turn_tool_config(false, mode, vision);
-        system_prompt = qcode::SystemPrompt::build_for_mode(mode, vision);
+        system_prompt = qcode::SystemPrompt::build_for_mode(mode, vision, tui_workspace);
         synced_prompt_key = std::move(key);
     };
 

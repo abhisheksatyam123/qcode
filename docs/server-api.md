@@ -24,6 +24,7 @@ Unversioned JSON API served by `qcode serve` (default port 9080). WebUI static f
 | GET | `/sessions` | List parent sessions; `?include_subagents=1` includes child rows; `&parent_session_id=<id>` scopes to parent |
 | GET | `/tasks` | Live `TaskTool` subagent registry (`metadata.tasks`); `?parent_session_id=<id>` scopes to parent session |
 | GET | `/session/last` | Last active session metadata and message history; `?messages=0` omits `messages` |
+| GET | `/session/:id/system-prompt` | Exact system prompt generate would send for the session: identity + tools + instruction files, the per-turn orchestrator text, and the loaded instruction files (metadata only). See [Session system prompt](#session-system-prompt) |
 | GET | `/session/:id` | Session metadata (includes subagent rows, `agent_mode`, `reasoning_mode`, `parent_session_id`) plus `generating`, `turn`, `message_count`, `updated_at`; no history, cheap to poll |
 | POST | `/rename` | Edit session name and/or workspace: `{"session_id": "...", "title": "...", "workspace": "..."}` (title and workspace optional, at least one) |
 | POST | `/session/cancel` | Stop the running turn: `{"session_id": "..."}`; also `POST /session/:id/cancel` (alias `/abort`) |
@@ -175,6 +176,39 @@ Changes the session name, its workspace directory, or both.
   {"ok": true, "id": "3f6e4a2d-...", "title": "Refactored Core Module", "workspace": "/home/user/project/core"}
   ```
 - **Errors**: `400` `title or workspace is required`, `workspace must be an absolute path`, `workspace not found: <path>`; `404` `session not found` (when `workspace` is given); `409` `cannot change workspace while a turn is running`.
+
+#### Session system prompt
+
+`GET /session/:id/system-prompt`
+
+Returns the full prompt for the session's stored agent mode, as the next
+generate turn would send it. `system_prompt` is the identity, tool contract,
+and the [user/project instruction files](user-guide.md#custom-instructions);
+`turn_prefix` is the per-turn text `turn_prefix.cpp` appends (orchestrator
+reminder plus model catalog; empty for normal-mode and subagent sessions).
+`instructions` lists the loaded files without their content.
+
+- **Response (200 OK)**:
+  ```json
+  {
+    "session_id": "3f6e4a2d-8b1c-4f9e-9d2a-1c5e7b3a9f0d",
+    "agent_mode": "orchestrator",
+    "workspace": "/home/user/project",
+    "system_prompt": "### Identity\n\nYou are the Lead Orchestrator...",
+    "turn_prefix": "\n\n<system-reminder>\n# Orchestrator Mode - System Reminder...",
+    "instructions": [
+      {"path": "/home/user/.config/qcode/AGENTS.md", "scope": "global",
+       "bytes": 812, "truncated": false},
+      {"path": "/home/user/project/AGENTS.md", "scope": "project",
+       "bytes": 2310, "truncated": false}
+    ]
+  }
+  ```
+
+- **Error (404 Not Found)**:
+  ```json
+  {"error": "session not found"}
+  ```
 
 ## Filesystem (Session Workspace)
 

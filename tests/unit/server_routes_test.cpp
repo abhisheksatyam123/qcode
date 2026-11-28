@@ -22,6 +22,8 @@
 #include <string>
 #include <thread>
 #include <unistd.h>
+#include <cstdlib>
+#include <optional>
 
 namespace fs = std::filesystem;
 
@@ -1042,4 +1044,126 @@ TEST_F(PaymentRoutesTest, CheckoutPageAndScriptAreServed) {
     auto script = client_->Get("/checkout.js");
     ASSERT_TRUE(script != nullptr);
     EXPECT_EQ(script->status, 200);
+}
+
+namespace {
+
+// Restores one environment variable on scope exit, so a test can point HOME
+// (and thus the instruction-file sources) at a temporary directory.
+class RouteScopedEnvVar {
+public:
+    explicit RouteScopedEnvVar(const char* name) : name_(name) {
+        if (const char* value = std::getenv(name)) old_ = std::string(value);
+    }
+    ~RouteScopedEnvVar() {
+        if (old_) {
+            setenv(name_, old_->c_str(), 1);
+        } else {
+            unsetenv(name_);
+        }
+    }
+    void set(const std::string& value) { setenv(name_, value.c_str(), 1); }
+    void unset() { unsetenv(name_); }
+
+private:
+    const char* name_;
+    std::optional<std::string> old_;
+};
+
+}  // namespace
+
+TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
+    const fs::path fake_home = fs::path(test_workspace_dir_) / "fake-home";
+    fs::create_directories(fake_home / ".config/qcode");
+    fs::create_directories(fake_home / ".config/opencode");
+    {
+        std::ofstream(fake_home / ".config/qcode/AGENTS.md") << "Global: be terse.";
+        std::ofstream(fake_home / ".config/opencode/opencode.json")
+            << R"({"instructions":["extra-rules.md"]})";
+    }
+    {
+        std::ofstream(test_workspace_dir_ + "/AGENTS.md")
+            << "Always run the focused tests.";
+        std::ofstream(test_workspace_dir_ + "/extra-rules.md")
+            << "Config rules: no force pushes.";
+    }
+
+    RouteScopedEnvVar home("HOME");
+    home.set(fake_home.string());
+    RouteScopedEnvVar xdg("XDG_CONFIG_HOME");
+    xdg.unset();
+    RouteScopedEnvVar config("OPENCODE_CONFIG");
+    config.unset();
+
+    nlohmann::json create = {
+        {"provider", "mock-provider"},
+        {"model", "mock-model"},
+        {"workspace", test_workspace_dir_}
+    };
+    auto created = client_->Post("/sessions", create.dump(), "application/json");
+    ASSERT_TRUE(created != nullptr);
+    ASSERT_EQ(created->status, 200);
+    const std::string sid = nlohmann::json::parse(created->body).value("id", "");
+    ASSERT_FALSE(sid.empty());
+
+    // Orchestrator mode, so the per-turn reminder is non-empty.
+    auto mode = client_->Post("/session/" + sid + "/mode",
+                              nlohmann::json({{"agent_mode", "orchestrator"}}).dump(),
+                              "application/json");
+    ASSERT_TRUE(mode != nullptr);
+    EXPECT_EQ(mode->status, 200);
+
+    auto res = client_->Get("/session/" + sid + "/system-prompt");
+    ASSERT_TRUE(res != nullptr);
+    ASSERT_EQ(res->status, 200);
+    auto j = nlohmann::json::parse(res->body);
+
+    EXPECT_EQ(j.value("session_id", ""), sid);
+    EXPECT_EQ(j.value("agent_mode", ""), "orchestrator");
+    EXPECT_EQ(j.value("workspace", ""), test_workspace_dir_);
+
+    const std::string prompt = j.value("system_prompt", "");
+    EXPECT_NE(prompt.find("### User and project instructions"), std::string::npos);
+    EXPECT_NE(prompt.find("Global: be terse."), std::string::npos);
+    EXPECT_NE(prompt.find("Always run the focused tests."), std::string::npos);
+    EXPECT_NE(prompt.find("Config rules: no force pushes."), std::string::npos);
+
+    const std::string turn_prefix = j.value("turn_prefix", "");
+    EXPECT_NE(turn_prefix.find("Orchestrator Mode"), std::string::npos);
+
+    ASSERT_TRUE(j.contains("instructions"));
+    ASSERT_TRUE(j["instructions"].is_array());
+    bool saw_project = false, saw_config = false, saw_global = false;
+    for (const auto& entry : j["instructions"]) {
+        EXPECT_FALSE(entry.contains("content"));
+        EXPECT_TRUE(entry.contains("bytes"));
+        EXPECT_TRUE(entry.contains("truncated"));
+        const std::string scope = entry.value("scope", "");
+        const std::string path = entry.value("path", "");
+        if (scope == "project") {
+            saw_project = path.find("AGENTS.md") != std::string::npos;
+        } else if (scope == "config") {
+            saw_config = path.find("extra-rules.md") != std::string::npos;
+        } else if (scope == "global") {
+            saw_global = path.find("fake-home") != std::string::npos;
+        }
+    }
+    EXPECT_TRUE(saw_project);
+    EXPECT_TRUE(saw_config);
+    EXPECT_TRUE(saw_global);
+
+    // The generic GET /session/{id} still works (no route shadowing).
+    auto info = client_->Get("/session/" + sid);
+    ASSERT_TRUE(info != nullptr);
+    EXPECT_EQ(info->status, 200);
+
+    auto missing = client_->Get(
+        "/session/00000000-0000-0000-0000-000000000000/system-prompt");
+    ASSERT_TRUE(missing != nullptr);
+    EXPECT_EQ(missing->status, 404);
+    EXPECT_EQ(nlohmann::json::parse(missing->body).value("error", ""),
+              "session not found");
+
+    std::error_code ec;
+    fs::remove_all(fake_home, ec);
 }

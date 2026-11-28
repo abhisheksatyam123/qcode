@@ -134,8 +134,8 @@ svr.Post("/session/([^/]+)/compact", [providers_list](const httplib::Request& re
         const bool vision = selected_model != nullptr && selected_model->vision;
         system_prompt = agent_mode == qcode::kAgentRoleSubagent
                             ? qcode::SystemPrompt::build_default(
-                                  qcode::ToolConfig::subagent(vision))
-                            : qcode::SystemPrompt::build_for_mode(agent_mode, vision);
+                                  qcode::ToolConfig::subagent(vision), workspace)
+                            : qcode::SystemPrompt::build_for_mode(agent_mode, vision, workspace);
     }
 
     qcode::compaction::CacheReplayInput replay;

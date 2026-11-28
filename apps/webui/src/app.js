@@ -89,7 +89,7 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel } from './utils.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
 import { getEndpoint, setEndpoint } from './sentiment-llm.js';
 import { describeImage, getMirageEndpoint, setMirageEndpoint, getMirageWasmBase, setMirageWasmBase } from './mirage.js';
 
@@ -476,6 +476,7 @@ const settingsBtn = document.getElementById('settings-btn');
 const settingsModal = document.getElementById('settings-modal');
 const settingsModalClose = document.getElementById('settings-modal-close');
 const settingsSwitchModelBtn = document.getElementById('settings-switch-model-btn');
+const settingsViewPromptBtn = document.getElementById('settings-view-prompt-btn');
 const settingsActiveModelDisplay = document.getElementById('settings-active-model-display');
 const viewsToggleBtn = document.getElementById('views-toggle-btn');
 const activeViewBadge = document.getElementById('active-view-badge');
@@ -1489,6 +1490,12 @@ function setupEventListeners() {
       handleModelCommand('');
     });
   }
+  if (settingsViewPromptBtn) {
+    settingsViewPromptBtn.addEventListener('click', () => {
+      closeSettingsModal();
+      showSystemPromptModal();
+    });
+  }
   const headerSessionInfo = document.querySelector('.header-session-info');
   if (headerSessionInfo) {
     headerSessionInfo.addEventListener('click', () => {
@@ -2382,6 +2389,7 @@ function handleSlashCommand(text) {
     case 'variant': handleVariantCommand(args); break;
     case 'tools': handleToolsCommand(args); break;
     case 'rename': handleRenameCommand(args); break;
+    case 'prompt': showSystemPromptModal(); break;
     case 'session': case 'load': handleSessionCommand(args); break;
     case 'compact': handleCompactCommand(); break;
     case 'theme': case 'themes': handleThemeCommand(args); break;
@@ -2435,6 +2443,142 @@ function handleHelpCommand() {
     }
   };
   document.addEventListener('keydown', close, true);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SYSTEM PROMPT VIEWER (T47)
+// ═══════════════════════════════════════════════════════════════════
+
+// Instruction list: path, scope, size and a truncated badge. An empty list
+// names the sources so the user knows what *would* be loaded.
+function systemPromptInstructionsHtml(instructions) {
+  if (!Array.isArray(instructions) || instructions.length === 0) {
+    return '<div class="sp-empty">No AGENTS.md / CLAUDE.md / config instructions loaded.</div>'
+      + '<div class="sp-hint">Sources: ~/.config/qcode/AGENTS.md, the project AGENTS.md or CLAUDE.md, and opencode.json "instructions".</div>';
+  }
+  return '<div class="sp-instructions">' + instructions.map((ins) => {
+    const i = ins || {};
+    const filePath = typeof i.path === 'string' ? i.path : '';
+    const scope = typeof i.scope === 'string' ? i.scope : '';
+    const bytes = Number(i.bytes);
+    const tags = [];
+    if (scope) tags.push('<span class="sp-tag">' + esc(scope) + '</span>');
+    if (Number.isFinite(bytes)) tags.push('<span class="sp-ins-size">' + esc(formatBytes(bytes)) + '</span>');
+    if (i.truncated) tags.push('<span class="sp-tag sp-truncated">truncated</span>');
+    return '<div class="sp-instruction"><span class="sp-ins-path" title="' + esc(filePath) + '">'
+      + esc(filePath || '(unknown file)') + '</span>' + tags.join('') + '</div>';
+  }).join('') + '</div>';
+}
+
+function systemPromptMetaHtml(data) {
+  const summary = summarizeSystemPrompt(data);
+  const mode = formatAgentModeTitle(data.agent_mode || state.agentMode);
+  const workspace = stripTags(data.workspace || state.sessionWorkspace || '');
+  return '<div class="sp-meta">' + esc(mode) + ' · <span class="sp-meta-ws" title="' + esc(workspace || 'unknown workspace') + '">'
+    + esc(workspace || 'unknown workspace') + '</span> · ' + formatNumber(summary.chars)
+    + ' characters · ≈' + formatNumber(summary.approxTokens) + ' tokens</div>';
+}
+
+function systemPromptBodyHtml(data) {
+  const prompt = typeof data.system_prompt === 'string' ? data.system_prompt : '';
+  const turnPrefix = typeof data.turn_prefix === 'string' ? data.turn_prefix : '';
+  let html = '<div class="sp-section-label">Instructions</div>' + systemPromptInstructionsHtml(data.instructions);
+  html += '<details class="sp-section" open><summary class="sp-section-head"><span>System prompt</span>'
+    + '<button type="button" class="sp-copy" data-target="system">Copy</button></summary>'
+    + '<pre class="sp-pre" id="sp-system-pre">' + esc(prompt) + '</pre></details>';
+  if (turnPrefix.trim()) {
+    html += '<details class="sp-section" open><summary class="sp-section-head"><span>Per-turn reminder</span>'
+      + '<button type="button" class="sp-copy" data-target="turn">Copy</button></summary>'
+      + '<pre class="sp-pre" id="sp-turn-pre">' + esc(turnPrefix) + '</pre></details>';
+  }
+  return html;
+}
+
+function bindSystemPromptModal(data) {
+  const closeBtn = document.getElementById('sp-close');
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  modalOverlay.querySelectorAll('.sp-copy').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      // The button lives in <summary>; keep clicking Copy from toggling the section.
+      e.preventDefault();
+      e.stopPropagation();
+      const isTurn = btn.dataset.target === 'turn';
+      const text = isTurn ? (data.turn_prefix || '') : (data.system_prompt || '');
+      copyText(text, isTurn ? 'Per-turn reminder copied' : 'System prompt copied');
+    });
+  });
+}
+
+function systemPromptMessageModal(message) {
+  modalOverlay.innerHTML = '<div class="picker-modal system-prompt-modal">'
+    + '<div class="picker-header">System prompt</div>'
+    + '<div class="sp-empty">' + esc(message) + '</div>'
+    + '<div class="modal-actions"><button class="modal-btn secondary" id="sp-close">Close</button></div>'
+    + '</div>';
+  modalOverlay.classList.add('active');
+  const closeBtn = document.getElementById('sp-close');
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+}
+
+async function showSystemPromptModal() {
+  const sid = state.sessionId;
+  if (!sid) {
+    systemPromptMessageModal('No active session. Send a message first.');
+    return;
+  }
+  modalOverlay.innerHTML = '<div class="picker-modal system-prompt-modal">'
+    + '<div class="picker-header">System prompt</div>'
+    + '<div class="sp-loading"><span class="qcode-spinner"></span><span>Loading system prompt…</span></div>'
+    + '<div class="modal-actions"><button class="modal-btn secondary" id="sp-close">Close</button></div>'
+    + '</div>';
+  modalOverlay.classList.add('active');
+  const loadingClose = document.getElementById('sp-close');
+  if (loadingClose) loadingClose.addEventListener('click', closeModal);
+
+  let data = null;
+  let failure = '';
+  try {
+    const res = await fetch('/session/' + encodeURIComponent(sid) + '/system-prompt', {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (res.ok) {
+      try {
+        const parsed = await res.json();
+        if (parsed && typeof parsed.system_prompt === 'string') data = parsed;
+        else failure = 'The server returned an unexpected system prompt response.';
+      } catch (_) {
+        failure = 'This server does not support viewing the system prompt yet.';
+      }
+    } else if (res.status === 404) {
+      let body = '';
+      try { body = await res.text(); } catch (_) { /* keep empty */ }
+      let parsed = null;
+      try { parsed = body ? JSON.parse(body) : null; } catch (_) { /* html or empty */ }
+      failure = parsed && parsed.error === 'session not found'
+        ? 'Session not found on the server.'
+        : 'This server does not support viewing the system prompt yet.';
+    } else {
+      failure = 'Could not load the system prompt (HTTP ' + res.status + ').';
+    }
+  } catch (_) {
+    failure = 'Could not reach the server to load the system prompt.';
+  }
+
+  // The user may have closed the modal (or opened another one) while loading.
+  if (!modalOverlay.querySelector('.system-prompt-modal') || !modalOverlay.classList.contains('active')) return;
+
+  if (data) {
+    modalOverlay.innerHTML = '<div class="picker-modal system-prompt-modal">'
+      + '<div class="picker-header">System prompt</div>'
+      + systemPromptMetaHtml(data)
+      + '<div class="sp-body">' + systemPromptBodyHtml(data) + '</div>'
+      + '<div class="modal-actions"><button class="modal-btn secondary" id="sp-close">Close</button></div>'
+      + '</div>';
+    bindSystemPromptModal(data);
+  } else {
+    systemPromptMessageModal(failure || 'Could not load the system prompt.');
+  }
 }
 
 // Hex colour helpers for theme contrast. Non-hex inputs are passed through.
@@ -2678,6 +2822,7 @@ function executePaletteCommand(id) {
     case 'chat_open': switchTab('chat'); break;
     case 'files_open': switchTab('files'); switchFilesSubtab('git'); break;
     case 'stats_open': switchTab('stats'); break;
+    case 'prompt_view': showSystemPromptModal(); break;
     case 'sessions_open': switchTab('sessions'); break;
     case 'theme_select': handleThemeCommand(''); break;
     case 'help': handleHelpCommand(); break;

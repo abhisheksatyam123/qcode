@@ -12,6 +12,7 @@
 #include <qcode/session/session_title.h>
 #include <qcode/generation/turn_prefix.h>
 #include <qcode/session/system_prompt.h>
+#include <qcode/session/instructions.h>
 #include <qcode/tools/task_tool.h>
 
 #include <nlohmann/json.hpp>
@@ -409,11 +410,16 @@ auto handle_generate = [bus, providers_list, default_workspace](const std::strin
                                                         : std::string(qcode::kDefaultAgentMode);
     }
     agent_mode = qcode::normalize_agent_mode(agent_mode);
+    // Resolve workspace first: the prompt carries its instruction files.
+    std::string ws = qcode::session::get_session_workspace(session_id);
+    if (ws.empty()) {
+        ws = default_workspace;
+    }
     if (system_prompt.empty()) {
         system_prompt = agent_mode == qcode::kAgentRoleSubagent
                             ? qcode::SystemPrompt::build_default(
-                                  qcode::ToolConfig::subagent(vision_supported))
-                            : qcode::SystemPrompt::build_for_mode(agent_mode, vision_supported);
+                                  qcode::ToolConfig::subagent(vision_supported), ws)
+                            : qcode::SystemPrompt::build_for_mode(agent_mode, vision_supported, ws);
     }
 
     std::shared_ptr<GenSession> session;
@@ -427,12 +433,6 @@ auto handle_generate = [bus, providers_list, default_workspace](const std::strin
                 subscribe_session(*bus, slot));
         }
         session = slot;
-    }
-
-    // Resolve workspace
-    std::string ws = qcode::session::get_session_workspace(session->id);
-    if (ws.empty()) {
-        ws = default_workspace;
     }
 
     // ── Optional image attachments ──
@@ -1037,6 +1037,80 @@ svr.Get("/session/last", [](const httplib::Request& req, httplib::Response& res)
         info["messages"] = session_messages_json(sid);
     }
     res.set_content(info.dump(2), "application/json");
+});
+
+// ── The exact system prompt a turn of this session would send ──
+// Registered before the generic `/session/{id}` GET. The prompt is what
+// generate builds for the stored mode (no client-supplied override here), plus
+// the user/project instruction files; `turn_prefix` is the per-turn text
+// turn_prefix.cpp appends (orchestrator reminder + catalog; empty elsewhere).
+svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
+                                                const httplib::Request& req,
+                                                httplib::Response& res) {
+    const std::string sid = url_decode(req.matches[1]);
+    const auto info = qcode::session::get_session_info(sid);
+    if (!info) {
+        res.status = 404;
+        res.set_content(R"({"error":"session not found"})", "application/json");
+        return;
+    }
+
+    std::string agent_mode = qcode::session::get_session_modes(sid).first;
+    if (agent_mode.empty()) {
+        agent_mode = (sid.rfind("ses_", 0) == 0) ? std::string(qcode::kAgentRoleSubagent)
+                                                 : std::string(qcode::kDefaultAgentMode);
+    }
+    agent_mode = qcode::normalize_agent_mode(agent_mode);
+    const bool is_subagent = agent_mode == qcode::kAgentRoleSubagent;
+
+    std::string workspace = info->workspace;
+    if (workspace.empty()) workspace = default_workspace;
+
+    // Same vision flag generate derives from the session's provider/model.
+    bool vision = false;
+    if (providers_list) {
+        for (const auto& provider : *providers_list) {
+            if (provider.id != info->provider && provider.name != info->provider) continue;
+            for (const auto& model : provider.models) {
+                if (model.id == info->model || model.name == info->model) {
+                    vision = model.vision;
+                    break;
+                }
+            }
+            break;
+        }
+    }
+
+    const std::string system_prompt =
+        is_subagent
+            ? qcode::SystemPrompt::build_default(
+                  qcode::ToolConfig::subagent(vision), workspace)
+            : qcode::SystemPrompt::build_for_mode(agent_mode, vision, workspace);
+
+    std::string turn_prefix;
+    if (providers_list) {
+        turn_prefix = qcode::build_turn_system_prompt(
+            std::string(), is_subagent, *providers_list, info->provider, info->model,
+            agent_mode);
+    }
+
+    nlohmann::json instructions = nlohmann::json::array();
+    for (const auto& file : qcode::load_instructions(workspace)) {
+        instructions.push_back({{"path", file.path},
+                                {"scope", file.scope},
+                                {"bytes", file.bytes},
+                                {"truncated", file.truncated}});
+    }
+
+    nlohmann::json out = {
+        {"session_id", sid},
+        {"agent_mode", agent_mode},
+        {"workspace", workspace},
+        {"system_prompt", system_prompt},
+        {"turn_prefix", turn_prefix},
+        {"instructions", instructions},
+    };
+    res.set_content(out.dump(), "application/json");
 });
 
 // ── Get session info (includes delegated child / subagent rows) ──

@@ -1,5 +1,7 @@
 #include <qcode/session/system_prompt.h>
 
+#include <qcode/session/instructions.h>
+
 #include <sstream>
 #include <qcode/core/logger.h>
 #include <qcode/generation/agent_mode.h>
@@ -45,6 +47,7 @@ Workflow:
 3. Delegate with complete prompts: subagents cannot see this conversation, so include the goal, task ID, relevant paths, constraints, and the expected report. Mention the task file path. Pick each subagent's `model` to fit the job. Use `background: true` for long jobs and answer subagent messages (`task` action `message`) when they ask.
 4. Verify (build/test) before claiming done; record the result in Log.
 5. Never run destructive actions (force push, `rm -rf`, history rewrites, dropping data) without explicit user approval.
+6. Never restart or kill a service that may be hosting this session or other running work without asking first.
 
 ### Tool Execution Guideline
 
@@ -73,6 +76,7 @@ You are a software engineering agent working in the user's workspace. Be clear, 
 2. Ask the user only when blocked by a decision only they can make.
 3. Verify (build/test) before claiming done.
 4. Never run destructive actions (force push, `rm -rf`, history rewrites, dropping data) without explicit user approval.
+5. Never restart or kill a service that may be hosting this session or other running work without asking first.
 
 ### Tool Execution Guideline
 
@@ -85,22 +89,41 @@ End with a short summary: what changed (files), how it was verified, and any ope
 
 std::string SystemPrompt::build(const std::string& identity,
                                  const ToolConfig& tool_cfg) {
+  return build(identity, tool_cfg, std::string());
+}
+
+std::string SystemPrompt::build(const std::string& identity,
+                                 const ToolConfig& tool_cfg,
+                                 const std::string& workspace) {
   std::ostringstream ss;
   ss << identity << "\n\n";
   ss << ToolCatalog::build_tool_section(tool_cfg);
+  if (!workspace.empty()) {
+    ss << format_instructions_section(load_instructions(workspace));
+  }
   return ss.str();
 }
 
 std::string SystemPrompt::build_default(const ToolConfig& tool_cfg) {
+  return build_default(tool_cfg, std::string());
+}
+
+std::string SystemPrompt::build_default(const ToolConfig& tool_cfg,
+                                        const std::string& workspace) {
   LOG_DEBUG("SystemPrompt: build_default bash={} task={}", tool_cfg.enable_bash, tool_cfg.enable_task);
-  return build(default_identity(), tool_cfg);
+  return build(default_identity(), tool_cfg, workspace);
 }
 
 std::string SystemPrompt::build_for_mode(std::string_view agent_mode, bool vision) {
+  return build_for_mode(agent_mode, vision, std::string());
+}
+
+std::string SystemPrompt::build_for_mode(std::string_view agent_mode, bool vision,
+                                         const std::string& workspace) {
   if (normalize_agent_mode(agent_mode) == kAgentModeNormal) {
-    return build(normal_identity(), ToolConfig::normal(vision));
+    return build(normal_identity(), ToolConfig::normal(vision), workspace);
   }
-  return build_default(ToolConfig::orchestrator(vision));
+  return build_default(ToolConfig::orchestrator(vision), workspace);
 }
 
 } // namespace qcode

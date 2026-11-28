@@ -628,6 +628,7 @@ export const SLASH_COMMANDS = [
   { name: '/theme',       desc: 'Select a UI theme color' },
   { name: '/new',         desc: 'Start a new session' },
   { name: '/rename',      desc: 'Edit session name and workspace' },
+  { name: '/prompt',      desc: 'Show the system prompt' },
   { name: '/session',     desc: 'Manage and load saved sessions' },
   { name: '/compact',     desc: 'Summarize conversation to save context' },
   { name: '/queue',       desc: 'List or drop queued prompts (/queue rm <n>)' },
@@ -650,6 +651,7 @@ export const PALETTE_COMMANDS = [
   { id: 'chat_open',           label: 'Chat',                    sublabel: 'Alt+1',         category: 'View' },
   { id: 'files_open',          label: 'Changed Files',            sublabel: 'Alt+2',         category: 'View' },
   { id: 'stats_open',          label: 'Session Stats',            sublabel: 'Alt+3',         category: 'View' },
+  { id: 'prompt_view',         label: 'View system prompt',       sublabel: '/prompt',       category: 'View' },
   { id: 'sessions_open',       label: 'Sessions & Subagents',     sublabel: 'Alt+4',         category: 'View' },
   { id: 'theme_select',        label: 'Switch Theme',             sublabel: '/theme',        category: 'Appearance' },
   { id: 'help',                label: 'Help & Shortcuts',         sublabel: '/help',         category: 'General' },
@@ -1001,4 +1003,19 @@ export function editSessionPayload(sessionId, current, next) {
     if (normWs !== curWs) body.workspace = normWs;
   }
   return (body.title || body.workspace) ? body : null;
+}
+
+// Compact summary of GET /session/{id}/system-prompt for the viewer meta line
+// and for tests. `chars` counts the system prompt only; the per-turn reminder
+// is reported separately via hasTurnPrefix.
+export function summarizeSystemPrompt(data) {
+  const d = data || {};
+  const prompt = typeof d.system_prompt === 'string' ? d.system_prompt : '';
+  const turnPrefix = typeof d.turn_prefix === 'string' ? d.turn_prefix : '';
+  return {
+    chars: prompt.length,
+    approxTokens: Math.round(prompt.length / 4),
+    instructionCount: Array.isArray(d.instructions) ? d.instructions.length : 0,
+    hasTurnPrefix: turnPrefix.length > 0,
+  };
 }

@@ -99,6 +99,7 @@ target_sources(qcode-engine PRIVATE
     src/session/session_telemetry.cpp
     src/session/usage_stats.cpp
     src/session/system_prompt.cpp
+    src/session/instructions.cpp
     src/session/task_notes.cpp
     src/session/git_workspace.cpp
     src/session/token_budget.cpp

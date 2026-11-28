@@ -98,6 +98,23 @@ A cancel (Esc, or `POST /session/<id>/cancel`) also stops the lead's subagents, 
 and background, and their in-flight requests are cut. Each stops within about a second,
 and a stopped blocking subagent is recorded as killed.
 
+## Custom instructions
+
+qcode loads instruction files and appends them to the system prompt of the
+orchestrator, normal, and subagent agents:
+
+| Scope | File |
+|-------|------|
+| global | `~/.config/qcode/AGENTS.md`, then `~/.config/opencode/AGENTS.md` |
+| project | the nearest `AGENTS.md` (else `CLAUDE.md`) from the workspace up to the git root, never above `$HOME` |
+| config | every path in the top-level `"instructions": ["..."]` array of `opencode.json` (`~` and workspace-relative paths expand) |
+
+Files are read fresh on every turn, deduplicated by canonical path, and each
+is capped at 32 KiB (a `[truncated]` marker is appended). Missing files are
+skipped. The files are not committed anywhere by qcode; they are plain
+Markdown you own. Use `GET /session/:id/system-prompt` (or the WebUI
+`/prompt` command) to see the exact assembled prompt.
+
 ## Keyboard shortcuts (TUI)
 
 | Key | Action |
