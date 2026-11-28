@@ -340,8 +340,9 @@ test('WebUI thinking visibility: low default, open-param thought block, header t
   // 1. Client default reasoning must not be 'off' (state init + select default)
   assert.match(appJs, /reasoning:\s*'low'/, 'state init reasoning default should be low');
   assert.doesNotMatch(appJs, /reasoning:\s*'off'/, 'state init must not default to off');
-  assert.match(indexHtml, /<option value="low" selected>/, 'reasoning-select should default to Low');
-  assert.match(indexHtml, /id="reasoning-select"[^>]*title=/, 'reasoning-select should have tooltip title');
+  // T46.2: the options are rebuilt per model from /providers, not hardcoded.
+  assert.match(indexHtml, /<select id="reasoning-select"[^>]*title=/, 'reasoning-select should have tooltip title');
+  assert.match(appJs, /function updateReasoningSelect\(/, 'reasoning-select options must be model-driven');
 
   // 2. renderThoughtBlock supports {open:true} expanded param
   assert.match(appJs, /function renderThoughtBlock\(text,\s*opts\)/, 'renderThoughtBlock should accept opts param');

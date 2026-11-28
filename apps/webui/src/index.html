@@ -136,6 +136,7 @@
             <div class="input-actions">
               <div class="composer-meta">
                 <button id="composer-model" class="composer-model hidden" type="button" aria-label="Active model" title="Change model"></button>
+                <button id="composer-thinking" class="composer-model composer-thinking hidden" type="button" aria-label="Thinking level" title="Change thinking level (/variant)"></button>
                 <span class="composer-meta-sep" aria-hidden="true">·</span>
                 <span class="input-info"><span><kbd>/</kbd> commands</span><span><kbd>Shift</kbd><kbd>Enter</kbd> newline</span><span><kbd>Esc</kbd> stop</span></span>
               </div>
@@ -310,14 +311,9 @@
           <div class="settings-field-group">
             <label for="reasoning-select" class="settings-field-label">Reasoning effort</label>
             <div class="control-group">
-              <select id="reasoning-select" title="Reasoning effort. Off hides the thinking trace.">
-                <option value="off">Off</option>
-                <option value="low" selected>Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
+              <select id="reasoning-select" title="Reasoning effort. Off hides the thinking trace."></select>
             </div>
-            <div class="settings-field-hint">Applies to models with thinking capability.</div>
+            <div class="settings-field-hint">Options follow the active model's thinking support.</div>
           </div>
         </section>
 

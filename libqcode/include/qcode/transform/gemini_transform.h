@@ -31,9 +31,11 @@ nlohmann::json convert_openai_to_gemini(const nlohmann::json& openai_req,
 
 /// Wrap a Gemini request in the Antigravity/Vertex envelope
 /// (project / requestId / request / model / userAgent / requestType).
-/// Maps "gemini-3-flash" -> "gemini-3-flash-agent" and Gemini 3.6/3.7/3.8
-/// Flash onto effort SKUs (`-low` / `-medium` / `-high`). Takes the request
-/// by value: pass an rvalue to move it into the envelope.
+/// Strips transport prefixes (`antigravity-`, `google/`, `models/`) and
+/// passes the configured model id through unchanged (e.g.
+/// "gemini-4-hydrogen"); only legacy known aliases are rewritten. Thinking
+/// level travels separately in generationConfig.thinkingConfig.thinkingLevel.
+/// Takes the request by value: pass an rvalue to move it into the envelope.
 nlohmann::json wrap_antigravity_envelope(nlohmann::json gemini_req,
                                          const std::string& model,
                                          const std::string& project_id = "");

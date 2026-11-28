@@ -1596,6 +1596,8 @@ pre code.hljs, .md-code code { display: block; padding: 0 !important; background
 }
 .composer-model:hover, .composer-model:focus-visible { color: var(--muted); }
 .composer-model:focus-visible { outline: 1px dotted var(--muted); outline-offset: 2px; }
+.composer-thinking { max-width: 140px; flex-shrink: 0; }
+.composer-thinking::before { content: '·'; margin-right: 5px; color: var(--faint); }
 .composer-meta-sep { color: var(--faint); font-size: var(--text-xs); flex-shrink: 0; }
 .composer-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .retry-btn {
@@ -2493,6 +2495,7 @@ html[data-hero="spiddy"] .msg-attach-look { border-radius: 10px; }
   .composer-meta { margin-right: auto; gap: 0; }
   .composer-meta-sep { display: none; }
   .composer-model { max-width: 60vw; }
+  .composer-thinking { max-width: 40vw; }
   .input-actions { justify-content: flex-end; }
   #input-area { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   #prompt-input {

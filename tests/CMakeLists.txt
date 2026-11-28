@@ -3,6 +3,7 @@
 add_executable(qcode_tests
     # Unit tests
     unit/openai_client_test.cpp
+    unit/gemini_transform_test.cpp
     unit/anthropic_client_test.cpp
     unit/registry_test.cpp
     unit/mock_provider_test.cpp

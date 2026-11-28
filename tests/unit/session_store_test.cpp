@@ -137,7 +137,7 @@ TEST_F(SessionStoreTest, InvalidSessionIdRejected) {
 
 
 TEST_F(SessionStoreTest, RoundTripToolTurnKeepsTextAndThoughtSignature) {
-    const std::string sid = create_new_session("google", "gemini-3.1-pro", "/ws");
+    const std::string sid = create_new_session("google", "gemini-4-hydrogen", "/ws");
     qcode::Messages original;
     original.push_back(qcode::Message::user("list files"));
     qcode::ToolCallContentPart call{"call_1", "bash",

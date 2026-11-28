@@ -38,7 +38,7 @@ httplib::Headers AntigravityRequestBuilder::build_headers(
   }
 
   // Old antigravity/<semver> UAs only provision *-tiered Flash ids; the
-  // hub aidev_client UA is what unlocks -low/-medium/-high (3.8 included).
+  // hub aidev_client UA is what unlocks the effort SKUs.
   headers.emplace(
       "User-Agent",
       "antigravity/hub/2.8.0 (aidev_client; os_type=linux; arch=amd64)");

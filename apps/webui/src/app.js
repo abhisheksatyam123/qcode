@@ -89,7 +89,7 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload } from './utils.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel } from './utils.js';
 import { getEndpoint, setEndpoint } from './sentiment-llm.js';
 import { describeImage, getMirageEndpoint, setMirageEndpoint, getMirageWasmBase, setMirageWasmBase } from './mirage.js';
 
@@ -469,6 +469,7 @@ const retryBtn = document.getElementById('retry-btn');
 const settingsClearChatBtn = document.getElementById('settings-clear-chat-btn');
 const providerSelect = document.getElementById('provider-select');
 const composerModelBtn = document.getElementById('composer-model');
+const composerThinkingBtn = document.getElementById('composer-thinking');
 const reasoningSelect = document.getElementById('reasoning-select');
 const statusSessionIndicator = document.getElementById('header-session-status');
 const settingsBtn = document.getElementById('settings-btn');
@@ -928,6 +929,8 @@ async function loadProviders() {
       });
     }
     onProviderChange(0);
+    updateReasoningSelect();
+    updateComposerThinkingLabel();
   } catch (e) {
     showToast('Failed to load providers: ' + e.message);
   }
@@ -966,6 +969,65 @@ function resolveProviderModel(providerId, modelId) {
   return { provider: p.id, model, ok: !!p.id && !!model };
 }
 
+// The model object behind the current provider/model selection.
+function activeModel() {
+  const p = (state.providers || []).find(x => x.id === state.provider);
+  if (!p || !Array.isArray(p.models)) return null;
+  return p.models.find(m => m.id === state.model) || null;
+}
+
+// The model object a session will use (its stored pair, else the current one).
+function modelForSession(session) {
+  const providerId = (session && session.provider) || state.provider;
+  const modelId = (session && session.model) || state.model;
+  const p = (state.providers || []).find(x => x.id === providerId || x.name === providerId);
+  if (!p || !Array.isArray(p.models)) return null;
+  return p.models.find(m => m.id === modelId || m.name === modelId) || null;
+}
+
+// Rebuild the Settings reasoning select for the active model, clamping the
+// stored level to one the model actually supports.
+function updateReasoningSelect() {
+  const model = activeModel();
+  const levels = thinkingLevelsFor(model);
+  const next = model ? clampThinkingLevel(state.reasoning, model) : state.reasoning;
+  state.reasoning = next;
+  if (reasoningSelect) {
+    if (!levels.length) {
+      reasoningSelect.innerHTML = '<option value="off">Not supported</option>';
+      reasoningSelect.disabled = true;
+      reasoningSelect.value = 'off';
+      reasoningSelect.title = 'The active model does not support thinking levels.';
+    } else {
+      reasoningSelect.disabled = false;
+      reasoningSelect.innerHTML = levels.map(l =>
+        `<option value="${esc(l.id)}" title="${esc(l.description)}">${esc(l.label)}</option>`
+      ).join('');
+      reasoningSelect.value = next;
+      reasoningSelect.title = 'Reasoning effort. Off hides the thinking trace.';
+    }
+  }
+  updateComposerThinkingLabel();
+}
+
+// Small sibling of the composer model chip: shows the current level label and
+// opens the /variant picker. Hidden when the model has no levels.
+function updateComposerThinkingLabel() {
+  if (!composerThinkingBtn) return;
+  const model = activeModel();
+  const levels = thinkingLevelsFor(model);
+  if (!levels.length) {
+    composerThinkingBtn.textContent = '';
+    composerThinkingBtn.classList.add('hidden');
+    return;
+  }
+  const level = levels.find(l => l.id === state.reasoning) || levels.find(l => l.id !== 'off') || levels[0];
+  composerThinkingBtn.textContent = level.label;
+  composerThinkingBtn.title = 'Thinking: ' + level.label + (level.description ? ' — ' + level.description : '') + ' (/variant to change)';
+  composerThinkingBtn.setAttribute('aria-label', 'Thinking level: ' + level.label + ' — change');
+  composerThinkingBtn.classList.remove('hidden');
+}
+
 // Apply a provider/model selection to both the dropdowns and state.
 // Used by the model picker and when restoring a session.
 function applyProviderModel(providerId, modelId) {
@@ -978,6 +1040,7 @@ function applyProviderModel(providerId, modelId) {
   state.model = resolved.model;
   updateSettingsModalModelInfo();
   updateComposerModelLabel();
+  updateReasoningSelect();
   syncActiveSessionModel();
   return resolved.provider === providerId ||
     state.providers[pidx].name === providerId;
@@ -1006,9 +1069,11 @@ function restoreSessionProviderModel(providerId, modelId) {
 
 function syncActiveSessionModel() {
   const session = state.openSessions.find(s => s.id === state.sessionId);
+  updateReasoningSelect();
   if (session) {
     session.provider = state.provider;
     session.model = state.model;
+    session.reasoning = state.reasoning;
     if (!restoringSessionModel) rememberSessionModel(sessionModelStorage(), session.id, state.provider, state.model);
   }
   if (state.activeTab === 'stats' && session && lastStatsData
@@ -1117,6 +1182,7 @@ function setupEventListeners() {
   }
   reasoningSelect.addEventListener('change', () => {
     state.reasoning = reasoningSelect.value;
+    updateComposerThinkingLabel();
     persistPrefs();
   });
   if (providerSelect) {
@@ -1405,6 +1471,9 @@ function setupEventListeners() {
   }
   if (composerModelBtn) {
     composerModelBtn.addEventListener('click', () => handleModelCommand(''));
+  }
+  if (composerThinkingBtn) {
+    composerThinkingBtn.addEventListener('click', () => handleVariantCommand(''));
   }
   if (settingsModalClose) {
     settingsModalClose.addEventListener('click', closeSettingsModal);
@@ -3139,21 +3208,39 @@ async function loadSessionById(id) {
 
 function handleNewCommand() { showNewSessionModal(); }
 function handleVariantCommand(args) {
-  const known = ['off', 'low', 'medium', 'high'];
+  const model = activeModel();
+  const levels = thinkingLevelsFor(model);
   const q = (args || '').trim().toLowerCase();
-  if (known.includes(q)) {
-    state.reasoning = q;
-    if (reasoningSelect) reasoningSelect.value = q;
-    showToast('Variant (effort): ' + q);
+  if (!levels.length) {
+    addSystemMessage('Thinking levels are not supported by this model.');
     return;
   }
-  if (q && !known.includes(q)) { addSystemMessage('Invalid variant. Use off|low|medium|high.'); return; }
-  const items = known.map((id) => ({ id, label: id, category: 'Reasoning', isActive: id === state.reasoning }));
+  const ids = levels.map(l => l.id);
+  if (q) {
+    if (ids.includes(q)) {
+      state.reasoning = q;
+      if (reasoningSelect) reasoningSelect.value = q;
+      updateComposerThinkingLabel();
+      const picked = levels.find(l => l.id === q);
+      showToast('Thinking: ' + (picked ? picked.label : q));
+      return;
+    }
+    addSystemMessage('Invalid variant "' + q + '". Use ' + ids.join(' | ') + '.');
+    return;
+  }
+  const items = levels.map((l) => ({
+    id: l.id,
+    label: l.label,
+    sublabel: l.description || '',
+    category: 'Reasoning',
+    isActive: l.id === state.reasoning
+  }));
   showFuzzyPicker('Select Reasoning Variant', items, state.reasoning, (chosen) => {
     state.reasoning = chosen.id;
     if (reasoningSelect) reasoningSelect.value = chosen.id;
-    showToast('Variant (effort): ' + chosen.id);
-  }, 'off | low | medium | high', q);
+    updateComposerThinkingLabel();
+    showToast('Thinking: ' + chosen.label);
+  }, ids.join(' | '), q);
 }
 function handleToolsCommand(args) {
   const val = args || (state.toolsEnabled ? 'off' : 'on');
@@ -5822,11 +5909,15 @@ function renderMessages() {
     text: item.text,
     images: (item.meta || []).filter(m => m.kind === 'image').length
   })));
-  if (state.reasoning === 'off' && session.messages.length > 0) {
-    if (!renderCache.hint) {
+  const thinkingLevels = thinkingLevelsFor(activeModel());
+  const onLevels = thinkingLevels.filter(l => l.id !== 'off');
+  if (state.reasoning === 'off' && onLevels.length && session.messages.length > 0) {
+    const hintText = 'Reasoning is Off — set ' + onLevels.map(l => l.label).join('/') + ' or /variant for thinking trace.';
+    if (!renderCache.hint || renderCache.hint._text !== hintText) {
       const hint = document.createElement('div');
       hint.className = 'thinking-hint';
-      hint.textContent = 'Reasoning is Off — set Low/Med/High or /variant for thinking trace.';
+      hint.textContent = hintText;
+      hint._text = hintText;
       renderCache.hint = hint;
     }
     out.push(renderCache.hint);
@@ -7360,8 +7451,10 @@ async function switchSession(id) {
   state.sessionWorkspace = stripTags(session.workspace || '');
   state.agentMode = session.agentMode || (id.indexOf('ses_') === 0 ? 'subagent' : 'normal');
   if (session.reasoning) {
-    state.reasoning = session.reasoning;
-    if (reasoningSelect) reasoningSelect.value = session.reasoning;
+    const sessionModel = modelForSession(session);
+    state.reasoning = sessionModel ? clampThinkingLevel(session.reasoning, sessionModel) : session.reasoning;
+    session.reasoning = state.reasoning;
+    if (reasoningSelect) reasoningSelect.value = state.reasoning;
   }
 
   // Reset file browser/editor when switching sessions (discard unsaved).
@@ -7397,8 +7490,10 @@ async function switchSession(id) {
     if (session.title) state.sessionTitle = stripTags(session.title);
     if (session.workspace) state.sessionWorkspace = stripTags(session.workspace);
     if (session.reasoning) {
-      state.reasoning = session.reasoning;
-      if (reasoningSelect) reasoningSelect.value = session.reasoning;
+      const sessionModel = modelForSession(session);
+      state.reasoning = sessionModel ? clampThinkingLevel(session.reasoning, sessionModel) : session.reasoning;
+      session.reasoning = state.reasoning;
+      if (reasoningSelect) reasoningSelect.value = state.reasoning;
     }
     const resolved = resolveProviderModel(
       session.provider || state.provider,
@@ -7500,8 +7595,10 @@ async function switchSession(id) {
   if (session.title) state.sessionTitle = stripTags(session.title);
   if (session.workspace) state.sessionWorkspace = stripTags(session.workspace);
   if (session.reasoning) {
-    state.reasoning = session.reasoning;
-    if (reasoningSelect) reasoningSelect.value = session.reasoning;
+    const sessionModel = modelForSession(session);
+    state.reasoning = sessionModel ? clampThinkingLevel(session.reasoning, sessionModel) : session.reasoning;
+    session.reasoning = state.reasoning;
+    if (reasoningSelect) reasoningSelect.value = state.reasoning;
   }
 
   // Restore provider/model from the session, falling back to a valid

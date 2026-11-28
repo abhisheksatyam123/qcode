@@ -18,6 +18,84 @@ export function statsModelLabel(data, session) {
   return { provider: d.provider || '', model: d.model || '' };
 }
 
+
+// ── Per-model thinking levels ──
+// The server describes each model's thinking support with `reasoning` (bool),
+// `reasoning_efforts` (ordered ids), `reasoning_default`, and optionally
+// `thinking_allow_off` (bool) and `variants` ([{id,label,description}]).
+// These helpers turn that description into picker/select entries and keep a
+// previously chosen level valid when the model changes.
+
+const THINKING_DESCRIPTIONS = {
+  off: 'No thinking trace',
+  minimal: 'Barely any reasoning',
+  low: 'Fast, light reasoning',
+  medium: 'Balanced',
+  high: 'Deep reasoning',
+  xhigh: 'Deeper than high',
+  max: 'Maximum effort',
+  ultra: 'Max effort + think-harder instruction'
+};
+
+// "xhigh" → "X-High"; unknown ids still get a readable label.
+export function thinkingLevelLabel(id) {
+  const s = String(id == null ? '' : id);
+  if (!s) return '';
+  if (s.toLowerCase() === 'xhigh') return 'X-High';
+  return s.split(/[-_\s]+/).map(part => capitalize(part)).join('-');
+}
+
+export function thinkingLevelDescription(id) {
+  return THINKING_DESCRIPTIONS[String(id || '')] || '';
+}
+
+// Ordered levels for a model. The synthetic `off` level comes first only when
+// the model reasons and the API accepts thinking off (allow_off defaults true;
+// anthropic models set it false). Non-reasoning models return [].
+export function thinkingLevelsFor(model) {
+  if (!model || !model.reasoning) return [];
+  const variants = Array.isArray(model.variants) ? model.variants.filter(v => v && v.id) : [];
+  // reasoning_efforts owns the ids and their order; variants only add labels
+  // and descriptions (a partial variants list must not hide levels).
+  const byId = new Map(variants.map(v => [String(v.id), v]));
+  const ids = Array.isArray(model.reasoning_efforts) && model.reasoning_efforts.length
+    ? model.reasoning_efforts
+    : (variants.length ? variants.map(v => v.id) : ['low', 'medium', 'high']);
+  const source = ids.map(id => byId.get(String(id)) || String(id));
+  const levels = [];
+  const seen = new Set();
+  for (const v of source) {
+    const id = String(typeof v === 'string' ? v : v.id);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    levels.push({
+      id,
+      label: (v && v.label) ? String(v.label) : thinkingLevelLabel(id),
+      description: (v && v.description) ? String(v.description) : thinkingLevelDescription(id)
+    });
+  }
+  // A server variant list may already mention off; the synthetic entry is
+  // canonical, and a model that rejects off never exposes it.
+  const supported = levels.filter(l => l.id !== 'off');
+  if (model.thinking_allow_off === false) return supported;
+  return [{ id: 'off', label: 'Off', description: thinkingLevelDescription('off') }, ...supported];
+}
+
+// Keep `current` when the model supports it; otherwise use the model default,
+// then medium, then the middle supported level. Non-reasoning models → 'off'.
+export function clampThinkingLevel(current, model) {
+  const levels = thinkingLevelsFor(model);
+  if (!levels.length) return 'off';
+  const ids = levels.map(l => l.id);
+  if (ids.includes(current)) return current;
+  const def = model && model.reasoning_default;
+  if (def && ids.includes(def)) return def;
+  if (ids.includes('medium')) return 'medium';
+  const on = levels.filter(l => l.id !== 'off');
+  if (!on.length) return 'off';
+  return on[Math.floor(on.length / 2)].id;
+}
+
 export function modelTypeBadges(model) {
   const badges = [];
   if (!model) return badges;

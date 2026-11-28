@@ -7,6 +7,7 @@
 #include <set>
 #include <utility>
 #include <qcode/session/session_store.h>
+#include <qcode/transform/provider_transform.h>
 
 #include <filesystem>
 #include <fstream>
@@ -155,6 +156,21 @@ void register_system_routes(
                 nlohmann::json models = nlohmann::json::array();
                 for (const auto& m : p.models) {
                     const bool is_free = m.cost_configured && m.input_cost == 0.0 && m.output_cost == 0.0;
+                    // Variant ids follow reasoning_efforts order (the config's
+                    // "variants" object, or the plain effort list). Label and
+                    // description stay empty when no variant spec exists.
+                    nlohmann::json variants = nlohmann::json::array();
+                    for (const auto& id :
+                         qcode::ProviderTransform::reasoning_variants(m)) {
+                        nlohmann::json variant = {
+                            {"id", id}, {"label", ""}, {"description", ""}};
+                        if (const auto* spec =
+                                qcode::ProviderTransform::find_variant(m, id)) {
+                            variant["label"] = spec->label;
+                            variant["description"] = spec->description;
+                        }
+                        variants.push_back(std::move(variant));
+                    }
                     models.push_back({
                         {"id", m.id},
                         {"name", m.name},
@@ -167,7 +183,9 @@ void register_system_routes(
                         {"cost_configured", m.cost_configured},
                         {"is_free", is_free},
                         {"reasoning_efforts", m.reasoning_efforts},
-                        {"reasoning_default", m.reasoning_default}
+                        {"reasoning_default", m.reasoning_default},
+                        {"thinking_allow_off", m.thinking_allow_off},
+                        {"variants", std::move(variants)}
                     });
                 }
                 j.push_back({{"id", p.id}, {"name", p.name}, {"models", models}});

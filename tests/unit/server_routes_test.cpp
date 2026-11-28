@@ -46,6 +46,15 @@ protected:
         qcode::ModelInfo m;
         m.id = "mock-model";
         m.name = "Mock Model";
+        m.reasoning = true;
+        m.reasoning_efforts = {"low", "high"};
+        m.reasoning_default = "low";
+        m.thinking_allow_off = false;
+        qcode::VariantInfo high_variant;
+        high_variant.id = "high";
+        high_variant.label = "High";
+        high_variant.description = "Deep thinking";
+        m.variants.push_back(high_variant);
         p.models.push_back(m);
         providers_->push_back(p);
         qcode::session::seed_model_capabilities(*providers_);
@@ -160,6 +169,20 @@ TEST_F(ServerRoutesTest, ProvidersAndTelemetryRoutes) {
     EXPECT_TRUE(j_prov[0]["models"][0].contains("vision"));
     EXPECT_TRUE(j_prov[0]["models"][0].contains("context_window"));
     EXPECT_TRUE(j_prov[0]["models"][0].contains("is_free"));
+
+    // Thinking metadata: allow_off flag plus ordered variants with optional
+    // labels/descriptions from the configured variant specs.
+    const auto& model0 = j_prov[0]["models"][0];
+    ASSERT_TRUE(model0.contains("thinking_allow_off"));
+    EXPECT_FALSE(model0["thinking_allow_off"].get<bool>());
+    ASSERT_TRUE(model0["variants"].is_array());
+    ASSERT_EQ(model0["variants"].size(), 2u);
+    EXPECT_EQ(model0["variants"][0].value("id", ""), "low");
+    EXPECT_EQ(model0["variants"][0].value("label", "x"), "");
+    EXPECT_EQ(model0["variants"][0].value("description", "x"), "");
+    EXPECT_EQ(model0["variants"][1].value("id", ""), "high");
+    EXPECT_EQ(model0["variants"][1].value("label", ""), "High");
+    EXPECT_EQ(model0["variants"][1].value("description", ""), "Deep thinking");
 
     auto res_tele = client_->Get("/api/models/performance");
     ASSERT_TRUE(res_tele != nullptr);

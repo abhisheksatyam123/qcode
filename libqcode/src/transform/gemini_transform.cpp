@@ -331,43 +331,11 @@ nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
   if (mapped_model.starts_with(models_prefix)) {
     mapped_model.erase(0, models_prefix.size());
   }
-  const auto thinking_level = [&env]() -> std::string {
-    const auto& request = env["request"];
-    if (request.contains("generationConfig") &&
-        request["generationConfig"].contains("thinkingConfig")) {
-      return request["generationConfig"]["thinkingConfig"].value(
-          "thinkingLevel", "");
-    }
-    return {};
-  };
-
-  // Antigravity 404s the unsuffixed Flash ids. Wire SKUs are always
-  // <base>-{low,medium,high} (cortexkit/opencode-antigravity-auth).
-  const auto flash_effort_sku = [&thinking_level](const std::string& base) {
-    const auto level = thinking_level();
-    if (level == "low") return base + "-low";
-    if (level == "high" || level == "max") return base + "-high";
-    return base + "-medium";
-  };
-
-  if (mapped_model == "gemini-3.8-flash" ||
-             mapped_model == "gemini-3.8-flash-low" ||
-             mapped_model == "gemini-3.8-flash-medium" ||
-             mapped_model == "gemini-3.8-flash-high") {
-    mapped_model = flash_effort_sku("gemini-3.8-flash");
-  } else if (mapped_model == "gemini-3-flash") {
-    mapped_model = "gemini-3-flash-agent";
-  } else if (mapped_model == "gemini-3.6-flash" ||
-             mapped_model == "gemini-3.6-flash-low" ||
-             mapped_model == "gemini-3.6-flash-medium" ||
-             mapped_model == "gemini-3.6-flash-high") {
-    mapped_model = flash_effort_sku("gemini-3.6-flash");
-  } else if (mapped_model == "gemini-3.7-flash" ||
-             mapped_model == "gemini-3.7-flash-low" ||
-             mapped_model == "gemini-3.7-flash-medium" ||
-             mapped_model == "gemini-3.7-flash-high") {
-    mapped_model = flash_effort_sku("gemini-3.7-flash");
-  } else if (mapped_model == "gpt-oss-120b" ||
+  // Gemini 4 ids (e.g. gemini-4-hydrogen) are passed through unchanged: the
+  // configured model id is authoritative and thinking level travels separately
+  // in generationConfig.thinkingConfig.thinkingLevel. Only the known legacy
+  // aliases below are rewritten.
+  if (mapped_model == "gpt-oss-120b" ||
              mapped_model == "gpt-oss-120b-medium") {
     mapped_model = "gpt-oss-120b-medium";
   } else if (mapped_model == "claude-sonnet-4-6") {

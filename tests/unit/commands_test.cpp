@@ -42,8 +42,8 @@ TEST(CommandsTest, ResolveProviderModelIndicesMatchesCleanly) {
     p1.id = "antigravity";
     p1.name = "Antigravity";
     ModelInfo m1_1;
-    m1_1.id = "gemini-3.8-flash";
-    m1_1.name = "Gemini 3.8 Flash";
+    m1_1.id = "gemini-4-hydrogen";
+    m1_1.name = "Gemini 4 Hydrogen";
     p1.models.push_back(m1_1);
 
     ProviderInfo p2;
@@ -57,7 +57,7 @@ TEST(CommandsTest, ResolveProviderModelIndicesMatchesCleanly) {
     std::vector<ProviderInfo> providers{p1, p2};
 
     // 1. Exact name match
-    auto res1 = tui::resolve_provider_model_indices(providers, "Antigravity", "Gemini 3.8 Flash");
+    auto res1 = tui::resolve_provider_model_indices(providers, "Antigravity", "Gemini 4 Hydrogen");
     ASSERT_TRUE(res1.has_value());
     EXPECT_EQ(res1->first, 0);
     EXPECT_EQ(res1->second, 0);
@@ -75,7 +75,7 @@ TEST(CommandsTest, ResolveProviderModelIndicesMatchesCleanly) {
     EXPECT_EQ(res3->second, 0);
 
     // 4. Empty provider with bare model id search across all providers
-    auto res4 = tui::resolve_provider_model_indices(providers, "", "gemini-3.8-flash");
+    auto res4 = tui::resolve_provider_model_indices(providers, "", "gemini-4-hydrogen");
     ASSERT_TRUE(res4.has_value());
     EXPECT_EQ(res4->first, 0);
     EXPECT_EQ(res4->second, 0);
@@ -90,8 +90,8 @@ TEST(CommandsTest, ModelSlashCommandSwitchesModel) {
     p1.id = "antigravity";
     p1.name = "Antigravity";
     ModelInfo m1_1;
-    m1_1.id = "gemini-3.8-flash";
-    m1_1.name = "Gemini 3.8 Flash";
+    m1_1.id = "gemini-4-hydrogen";
+    m1_1.name = "Gemini 4 Hydrogen";
     p1.models.push_back(m1_1);
 
     ProviderInfo p2;
@@ -136,7 +136,7 @@ TEST(CommandsTest, ModelSlashCommandSwitchesModel) {
     EXPECT_EQ(selected_provider, 0);
     EXPECT_EQ(selected_model, 0);
     EXPECT_THAT(state.messages_history->back().get_text(),
-                testing::HasSubstr("Model switched to: Gemini 3.8 Flash"));
+                testing::HasSubstr("Model switched to: Gemini 4 Hydrogen"));
 }
 
 }  // namespace

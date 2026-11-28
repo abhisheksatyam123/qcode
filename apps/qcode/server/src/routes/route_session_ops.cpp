@@ -158,13 +158,10 @@ svr.Post("/session/([^/]+)/compact", [providers_list](const httplib::Request& re
     qcode::GenerateResult gen_res = qcode::compaction::run_summarizer(client, opts);
     if (!gen_res.is_success() || (gen_res.error && !gen_res.error->empty())) {
         std::string err = gen_res.error && !gen_res.error->empty() ? *gen_res.error : gen_res.error_message();
-        LOG_WARN("Compaction summarizer for session {} model {} failed ({}), attempting fallback...",
+        // No provider-specific model fallback: the configured model is the
+        // only accepted wire id, so the original error is surfaced below.
+        LOG_WARN("Compaction summarizer for session {} model {} failed ({})",
                  sid, opts.model, err);
-        // Fallback for antigravity or provider model error: try with gemini-3.8-flash
-        if (sel.id == "antigravity" && opts.model != "gemini-3.8-flash") {
-            opts.model = "gemini-3.8-flash";
-            gen_res = qcode::compaction::run_summarizer(client, opts);
-        }
     }
     const double model_ms = std::chrono::duration<double, std::milli>(
                                 std::chrono::steady_clock::now() - started)
