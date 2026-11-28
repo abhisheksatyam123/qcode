@@ -7651,14 +7651,13 @@ function renderSessionTabs() {
       ? '<span class="session-status-indicator running" aria-label="running session" title="Running…"><span class="session-active-dot"></span></span>'
       : (isLoading
           ? '<span class="session-status-indicator loading" aria-label="loading session" title="Loading session…"><span class="qcode-spinner"></span></span>'
-          : (isSub ? `<span class="session-icon sub">${icon('bot', 14)}</span>` : (isPinned ? `<span class="session-icon pin">${pinIcon(true)}</span>` : '')));
+          : (isSub ? `<span class="session-icon sub">${icon('bot', 14)}</span>` : ''));
     return `
       <div class="session-item-wrapper ${activeClass}${isLoading && !isRunning ? ' is-loading' : ''} ${isSub ? 'is-subagent' : ''}${isPinned ? ' pinned' : ''}" data-id="${session.id}">
         <div class="session-item-main" data-id="${session.id}" role="button" tabindex="0">
           <div class="session-item-title-row">
             ${lead}
             <span class="session-title-text" title="${esc(title)}">${esc(title)}</span>
-            ${isPinned && !isSub && (isRunning || isLoading) ? `<span class="session-icon pin trailing">${pinIcon(true)}</span>` : ''}
           </div>
           ${ws ? `<div class="session-item-workspace" title="${esc(session.workspace)}">${esc(ws)}</div>` : ''}
         </div>

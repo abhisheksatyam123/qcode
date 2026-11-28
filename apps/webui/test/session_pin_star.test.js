@@ -1,4 +1,4 @@
-// T40: a pinned session row shows exactly one star in every state.
+// T40/T45: a pinned session row shows exactly one star (the pin button) in every state.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,43 +34,25 @@ function ruleBodies(css, selector) {
   return bodies;
 }
 
-test('trailing pin star only for pinned, non-subagent rows that are running or loading', () => {
-  assert.match(appJs, /\$\{isPinned && !isSub && \(isRunning \|\| isLoading\) \?/);
-  const re = /\$\{isPinned && !isSub && \(isRunning \|\| isLoading\) \? `<span class="session-icon pin trailing">/;
-  assert.match(appJs, re);
-  // The old `isActive`-based duplicate condition is gone.
-  assert.doesNotMatch(appJs, /isPinned && \(isActive \|\| session\.generating\)/);
-  assert.doesNotMatch(appJs, /isPinned && \(isActive \|\| isRunning\)/);
+test('rows render no passive or trailing pin star: the pin button is the only star', () => {
+  assert.doesNotMatch(appJs, /session-icon pin/);
+  assert.doesNotMatch(styleCss, /\.session-icon\.pin/);
+  // pinIcon is used exactly once in the row markup: the pin action button.
+  const row = appJs.slice(appJs.indexOf('sessionTabsContainer.innerHTML = list.map'));
+  const rowEnd = row.indexOf(".join('')");
+  assert.equal((row.slice(0, rowEnd).match(/\$\{pinIcon\(/g) || []).length, 1);
 });
 
-test('passive pin star keeps no inline layout style', () => {
-  assert.doesNotMatch(appJs, /style="margin-left: auto; margin-right: 2px;"/);
-  assert.doesNotMatch(appJs, /<span class="session-icon pin"[^>]*style=/);
-  assert.ok(ruleBodies(styleCss, '.session-icon.pin.trailing')
-    .some(b => /margin-left:\s*auto/.test(b) && /margin-right:\s*2px/.test(b)),
-    'trailing class carries margin-left:auto; margin-right:2px');
+test('pinned rows keep their pin button visible at rest; edit/delete only on hover', () => {
+  assert.ok(ruleBodies(styleCss, '.session-item-wrapper.pinned .session-item-actions')
+    .some(b => /opacity:\s*1/.test(b)), 'pinned actions must be visible at rest');
+  const desk = mediaBlock('(hover: hover) and (min-width: 1025px)');
+  assert.match(desk, /\.session-item-wrapper\.pinned:not\(:hover\):not\(:focus-within\) \.session-action-btn:not\(\.pin-session-btn\)\s*\{\s*visibility:\s*hidden;?\s*\}/);
 });
 
-test('hover / focus-within hides the passive pin star without moving the title', () => {
-  for (const sel of ['.session-item-wrapper:hover .session-icon.pin',
-                     '.session-item-wrapper:focus-within .session-icon.pin']) {
-    const bodies = ruleBodies(styleCss, sel);
-    assert.ok(bodies.length > 0, `${sel} rule should exist`);
-    assert.ok(bodies.some(b => /visibility:\s*hidden/.test(b)), `${sel} should set visibility:hidden`);
-    assert.ok(!bodies.some(b => /display:\s*none/.test(b)), `${sel} must keep layout (no display:none)`);
-  }
-});
-
-test('always-visible-action layouts remove the passive pin star', () => {
-  const narrow = mediaBlock('(max-width: 1024px)');
-  assert.ok(ruleBodies(narrow, '.session-icon.pin').some(b => /display:\s*none/.test(b)),
-    'narrow-screen block must remove .session-icon.pin (no leftover indent)');
-  assert.match(narrow, /\.session-item-actions\s*\{\s*opacity:\s*1;?\s*\}/);
-
-  const touch = mediaBlock('(hover: none)');
-  assert.ok(ruleBodies(touch, '.session-icon.pin').some(b => /display:\s*none/.test(b)),
-    'hover:none block must remove .session-icon.pin (no leftover indent)');
-  assert.match(touch, /\.msg-actions,\s*\.session-item-actions\s*\{\s*opacity:\s*1;?\s*\}/);
+test('always-visible-action layouts keep actions visible', () => {
+  assert.match(mediaBlock('(max-width: 1024px)'), /\.session-item-actions\s*\{\s*opacity:\s*1;?\s*\}/);
+  assert.match(mediaBlock('(hover: none)'), /\.msg-actions,\s*\.session-item-actions\s*\{\s*opacity:\s*1;?\s*\}/);
 });
 
 test('unpinned rows still expose only the hollow pin action button', () => {

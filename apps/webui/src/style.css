@@ -427,9 +427,7 @@ kbd {
 .session-item-wrapper:hover .session-title-text,
 .session-item-wrapper.active .session-title-text { color: var(--text); }
 .session-icon { width: 14px; height: 14px; color: var(--faint); }
-.session-icon.pin { color: var(--warning); }
 .session-icon.sub { color: var(--blue); }
-.session-icon.pin.trailing { margin-left: auto; margin-right: 2px; }
 .session-item-workspace {
   margin-top: 1px;
   font-size: var(--text-xs);
@@ -459,9 +457,12 @@ kbd {
 }
 .session-item-wrapper:hover .session-item-actions,
 .session-item-wrapper:focus-within .session-item-actions { opacity: 1; }
-/* A pinned row keeps exactly one star: the actionable button replaces the passive one on hover. */
-.session-item-wrapper:hover .session-icon.pin,
-.session-item-wrapper:focus-within .session-icon.pin { visibility: hidden; }
+/* A pinned row shows exactly one star, always the pin button in the same spot;
+   its edit/delete buttons still appear only on hover. */
+.session-item-wrapper.pinned .session-item-actions { opacity: 1; }
+@media (hover: hover) and (min-width: 1025px) {
+  .session-item-wrapper.pinned:not(:hover):not(:focus-within) .session-action-btn:not(.pin-session-btn) { visibility: hidden; }
+}
 .session-action-btn {
   display: inline-flex;
   align-items: center;
@@ -2467,7 +2468,6 @@ html[data-hero="spiddy"] .msg-attach-look { border-radius: 10px; }
   #main-area .menu-toggle-btn { display: inline-flex !important; }
   .session-item-actions { opacity: 1; }
   .session-action-btn.pin-session-btn:not(.on) { display: none; }
-  .session-icon.pin { display: none; }
 }
 
 @media (max-width: 768px) {
@@ -2532,7 +2532,6 @@ html[data-hero="spiddy"] .msg-attach-look { border-radius: 10px; }
   .agent-mode-btn, .parent-back-btn { min-height: 36px; }
   .msg-actions, .session-item-actions { opacity: 1; }
   .session-action-btn.pin-session-btn:not(.on) { display: none; }
-  .session-icon.pin { display: none; }
   .copy-code-btn.floating { opacity: 1; }
   .header-stats-btn { min-height: 32px; }
   .msg-action-btn { min-width: 32px; min-height: 32px; }

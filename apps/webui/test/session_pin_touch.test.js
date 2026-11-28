@@ -32,19 +32,12 @@ test('touch layouts never show the hollow pin button at rest', () => {
   }
 });
 
-test('touch layouts remove the passive pin star instead of leaving an indent', () => {
-  for (const query of ['(max-width: 1024px)', '(hover: none)']) {
-    const block = mediaBlock(query);
-    assert.match(block, /\.session-icon\.pin\s*\{\s*display:\s*none;?\s*\}/,
-      `${query} must display:none the passive pin star`);
-    assert.doesNotMatch(block, /\.session-icon\.pin\s*\{[^}]*visibility:\s*hidden/,
-      `${query} must not merely hide the passive pin star`);
-  }
+test('no layout carries a passive pin star rule any more', () => {
+  assert.doesNotMatch(styleCss, /\.session-icon\.pin/);
 });
 
-test('desktop hover keeps the outline pin button and hides only the passive star', () => {
+test('desktop hover still reveals the actions (outline pin on unpinned rows)', () => {
   assert.match(styleCss, /\.session-item-wrapper:hover \.session-item-actions,\s*\n\.session-item-wrapper:focus-within \.session-item-actions\s*\{\s*opacity:\s*1;\s*\}/);
-  assert.match(styleCss, /\.session-item-wrapper:hover \.session-icon\.pin,\s*\n\.session-item-wrapper:focus-within \.session-icon\.pin\s*\{\s*visibility:\s*hidden;\s*\}/);
 });
 
 test('Edit Session modal has a Pin to top checkbox reflecting state.pinned', () => {
