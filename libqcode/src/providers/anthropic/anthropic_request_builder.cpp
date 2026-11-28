@@ -8,6 +8,7 @@
 #include "core/message_utils.h"
 
 #include <unordered_set>
+#include <utility>
 
 namespace qcode {
 namespace anthropic {
@@ -112,10 +113,23 @@ nlohmann::json AnthropicRequestBuilder::build_request_json(
     // copied only when it holds an image to lift.
     const bool lift_images =
         ProviderTransform::has_tool_result_images(options.messages);
-    const Messages lifted =
-        lift_images ? ProviderTransform::lift_tool_result_images(options.messages)
-                    : Messages{};
-    const Messages& messages = lift_images ? lifted : options.messages;
+    Messages lifted;
+    if (lift_images) {
+      lifted = ProviderTransform::lift_tool_result_images(options.messages);
+    }
+    // Cap after lifting: tool-result images are not part of `options.messages`
+    // yet, and the freshly made copy is moved in instead of copied again. A
+    // long session resends every image on every turn; Anthropic tightens its
+    // limits above 20 images in one request.
+    Messages capped;
+    const Messages* history = lift_images ? &lifted : &options.messages;
+    if (ProviderTransform::has_excess_images(*history)) {
+      capped = lift_images ? ProviderTransform::cap_request_images(
+                                 std::move(lifted))
+                           : ProviderTransform::cap_request_images(*history);
+      history = &capped;
+    }
+    const Messages& messages = *history;
     for (const auto& msg : messages) {
       nlohmann::json message;
 

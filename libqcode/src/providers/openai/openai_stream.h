@@ -61,6 +61,11 @@ class OpenAIStreamImpl : public internal::StreamResultImpl {
 
  private:
   std::chrono::seconds event_timeout_{30};
+  // Budget for the first event (headers / first byte), scaled by request size.
+  std::chrono::seconds first_event_timeout_{30};
+  bool first_response_pending() const {
+    return !diag_headers_received_.load() && diag_chunks_.load() == 0;
+  }
   bool fast_delta_path_ = true;
   void run_stream(const std::string& url,
                   const httplib::Headers& headers,

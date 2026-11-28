@@ -4,6 +4,7 @@
 #include "core/http_request_handler.h"
 #include "providers/internal/sse_fast_path.h"
 #include <qcode/core/logger.h>
+#include <qcode/providers/stream_timeout.h>
 
 #include <algorithm>
 #include <chrono>
@@ -69,15 +70,23 @@ void AnthropicStreamImpl::start_stream(const std::string& url,
     stream_complete_ = false;
     content_pushed_ = false;
     reset_attempt_state();
-    event_timeout_ = default_event_timeout();
     touch_activity();
 
+    std::size_t request_bytes = 0;
     {
       std::lock_guard<std::mutex> lk(diag_mutex_);
       diag_endpoint_ = url;
       diag_model_ = request_body.value("model", "");
       diag_request_bytes_ = request_body.dump().size();
+      request_bytes = diag_request_bytes_;
     }
+    // The first event (response headers / first byte) may wait in upstream
+    // prompt ingestion, which scales with the request body; later inter-event
+    // gaps keep the plain per-event timeout.
+    event_timeout_ = default_event_timeout();
+    first_event_timeout_ =
+        qcode::providers::first_event_timeout_for_payload(event_timeout_,
+                                                          request_bytes);
     diag_attempt_ = 1;
     diag_max_attempts_ = max_retries_ + 1;
     diag_status_ = 0;
@@ -118,12 +127,14 @@ StreamEvent AnthropicStreamImpl::get_next_event() {
       return StreamEvent("");
     }
 
+    const auto timeout = first_response_pending() ? first_event_timeout_
+                                                  : event_timeout_;
     const auto idle =
         std::chrono::steady_clock::now().time_since_epoch() -
         std::chrono::steady_clock::duration(last_activity_.load());
-    if (last_activity_.load() != 0 && idle > event_timeout_) {
+    if (last_activity_.load() != 0 && idle > timeout) {
       LOG_ERROR("Timeout waiting for next stream event after {} seconds",
-                event_timeout_.count());
+                timeout.count());
       return StreamEvent(kStreamEventTypeError,
                          "Timeout waiting for next event");
     }
@@ -148,12 +159,14 @@ std::optional<StreamEvent> AnthropicStreamImpl::poll_event(std::chrono::millisec
   }
   if (event_queue_.try_dequeue(event)) return event;
 
+  const auto idle_limit =
+      first_response_pending() ? first_event_timeout_ : event_timeout_;
   const auto idle =
       std::chrono::steady_clock::now().time_since_epoch() -
       std::chrono::steady_clock::duration(last_activity_.load());
   // last_activity_ == 0: no request started yet, nothing to time out.
-  if (!stream_complete_ && last_activity_.load() != 0 && idle > event_timeout_) {
-    LOG_ERROR("No stream data for {} seconds", event_timeout_.count());
+  if (!stream_complete_ && last_activity_.load() != 0 && idle > idle_limit) {
+    LOG_ERROR("No stream data for {} seconds", idle_limit.count());
     return StreamEvent(kStreamEventTypeError, "Timeout waiting for next event");
   }
   return std::nullopt;

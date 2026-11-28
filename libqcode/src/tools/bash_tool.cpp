@@ -5,6 +5,7 @@
 #include <qcode/core/utf8.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cctype>
 #include <array>
 #include <chrono>
@@ -96,8 +97,24 @@ bool BackgroundRegistry::kill_task(const std::string& id) {
   reap_locked();
   if (it->second.status != "running") return true;  // already finished
   if (it->second.pid > 0) {
-    ::kill(it->second.pid, SIGTERM);
-    ::waitpid(it->second.pid, nullptr, WNOHANG);
+    const pid_t pid = it->second.pid;
+    ::kill(pid, SIGTERM);
+    // Reap promptly: a zombie left behind would keep the transient systemd
+    // scope (and its cgroup) alive after the command has already exited.
+    bool reaped = false;
+    auto reap = [&]() {
+      for (int i = 0; i < 40; ++i) {
+        const pid_t r = ::waitpid(pid, nullptr, WNOHANG);
+        if (r == pid || (r < 0 && errno == ECHILD)) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      }
+      return false;
+    };
+    reaped = reap();
+    if (!reaped) {
+      ::kill(pid, SIGKILL);
+      reap();
+    }
   }
   it->second.status = "killed";
   it->second.end_time = std::chrono::system_clock::now();
@@ -291,6 +308,234 @@ static std::string android_shell_prelude() {
   return "";
 #endif
 }
+
+
+// ── Tool-child systemd scopes ──
+
+namespace bash_tool_scope {
+
+namespace {
+
+std::string trim_ascii(const std::string& in) {
+  size_t begin = 0;
+  while (begin < in.size() &&
+         std::isspace(static_cast<unsigned char>(in[begin]))) {
+    ++begin;
+  }
+  size_t end = in.size();
+  while (end > begin &&
+         std::isspace(static_cast<unsigned char>(in[end - 1]))) {
+    --end;
+  }
+  return in.substr(begin, end - begin);
+}
+
+bool scope_env_disables(const std::optional<std::string>& value) {
+  if (!value.has_value()) return false;
+  std::string v = trim_ascii(*value);
+  std::transform(v.begin(), v.end(), v.begin(), [](unsigned char c) {
+    return static_cast<char>(std::tolower(c));
+  });
+  return v == "0" || v == "false" || v == "off" || v == "no";
+}
+
+// systemd property values are passed as a single argv element, but reject
+// embedded whitespace/control characters (and absurd lengths) so a malformed
+// override can never make every systemd-run invocation fail.
+std::string sanitize_property_value(const std::optional<std::string>& value,
+                                    const char* fallback) {
+  if (!value.has_value()) return fallback;
+  std::string v = trim_ascii(*value);
+  if (v.empty() || v.size() > 32) return fallback;
+  for (char c : v) {
+    const auto uc = static_cast<unsigned char>(c);
+    if (uc <= 0x20 || uc == 0x7f) return fallback;
+  }
+  return v;
+}
+
+std::string find_systemd_run() {
+  if (const char* path_env = std::getenv("PATH")) {
+    std::string paths(path_env);
+    size_t start = 0;
+    while (start <= paths.size()) {
+      const size_t colon = paths.find(':', start);
+      std::string dir = colon == std::string::npos
+                            ? paths.substr(start)
+                            : paths.substr(start, colon - start);
+      if (dir.empty()) dir = ".";
+      const std::string candidate = dir + "/systemd-run";
+      if (access(candidate.c_str(), X_OK) == 0) return candidate;
+      if (colon == std::string::npos) break;
+      start = colon + 1;
+    }
+  }
+  if (access("/usr/bin/systemd-run", X_OK) == 0) return "/usr/bin/systemd-run";
+  return std::string();
+}
+
+bool user_manager_reachable() {
+  const char* runtime_dir = std::getenv("XDG_RUNTIME_DIR");
+  if (runtime_dir == nullptr || *runtime_dir == '\0') return false;
+  const std::string base(runtime_dir);
+  return access((base + "/systemd/private").c_str(), F_OK) == 0 ||
+         access((base + "/bus").c_str(), F_OK) == 0;
+}
+
+// One-time probe: run `true` in a scope with the configured limits. This
+// catches a missing/unreachable user manager and invalid limit values before
+// the tool relies on systemd-run for real commands.
+bool probe_scope(const std::string& systemd_run_path, const ScopeConfig& config,
+                 const std::string& shell) {
+  if (systemd_run_path.empty()) return false;
+  std::vector<std::string> args = {
+      "systemd-run",
+      "--user",
+      "--scope",
+      "--quiet",
+      "--collect",
+      "-p",
+      "MemoryMax=" + config.memory_max,
+      "-p",
+      "MemorySwapMax=" + config.swap_max,
+      "--",
+      shell,
+      "-c",
+      "true",
+  };
+  std::vector<char*> argv;
+  argv.reserve(args.size() + 1);
+  for (auto& a : args) argv.push_back(a.data());
+  argv.push_back(nullptr);
+
+  const pid_t pid = fork();
+  if (pid < 0) return false;
+  if (pid == 0) {
+    const int devnull = open("/dev/null", O_WRONLY);
+    if (devnull >= 0) {
+      dup2(devnull, STDOUT_FILENO);
+      dup2(devnull, STDERR_FILENO);
+      close(devnull);
+    }
+    execv(systemd_run_path.c_str(), argv.data());
+    _exit(127);
+  }
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno != EINTR) return false;
+  }
+  return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
+struct ProcessScopeState {
+  ScopeConfig config;
+  bool available = false;
+  std::string systemd_run_path;
+};
+
+ProcessScopeState& process_state() {
+  static ProcessScopeState state;
+  static std::once_flag once;
+  std::call_once(once, [] {
+    state.config = parse_scope_config(
+        std::getenv("QCODE_TOOL_SCOPE") != nullptr
+            ? std::optional<std::string>(std::getenv("QCODE_TOOL_SCOPE"))
+            : std::nullopt,
+        std::getenv("QCODE_TOOL_MEMORY_MAX") != nullptr
+            ? std::optional<std::string>(std::getenv("QCODE_TOOL_MEMORY_MAX"))
+            : std::nullopt,
+        std::getenv("QCODE_TOOL_SWAP_MAX") != nullptr
+            ? std::optional<std::string>(std::getenv("QCODE_TOOL_SWAP_MAX"))
+            : std::nullopt);
+
+    ScopeEnvironment env;
+#ifndef __linux__
+    env.is_linux = false;
+#endif
+#ifdef __ANDROID__
+    env.is_android = true;
+#endif
+    if (state.config.enabled && env.is_linux && !env.is_android) {
+      state.systemd_run_path = find_systemd_run();
+      env.systemd_run_found = !state.systemd_run_path.empty();
+      env.user_manager_reachable = user_manager_reachable();
+      env.probe_ok = env.systemd_run_found && env.user_manager_reachable &&
+                     probe_scope(state.systemd_run_path, state.config,
+                                 resolve_shell_path());
+    } else {
+      env.systemd_run_found = false;
+      env.user_manager_reachable = false;
+      env.probe_ok = false;
+    }
+    state.available = should_use_scope(state.config, env);
+    LOG_DEBUG("BashTool: systemd scope {} (path={} memory={} swap={})",
+              state.available ? "enabled" : "disabled",
+              state.systemd_run_path, state.config.memory_max,
+              state.config.swap_max);
+  });
+  return state;
+}
+
+}  // namespace
+
+ScopeConfig parse_scope_config(const std::optional<std::string>& scope_env,
+                               const std::optional<std::string>& memory_env,
+                               const std::optional<std::string>& swap_env) {
+  ScopeConfig config;
+  config.enabled = !scope_env_disables(scope_env);
+  config.memory_max = sanitize_property_value(memory_env, "60%");
+  config.swap_max = sanitize_property_value(swap_env, "1G");
+  return config;
+}
+
+bool should_use_scope(const ScopeConfig& config, const ScopeEnvironment& env) {
+  return config.enabled && env.is_linux && !env.is_android &&
+         env.systemd_run_found && env.user_manager_reachable && env.probe_ok;
+}
+
+std::vector<std::string> build_scope_argv(bool scoped,
+                                          const std::string& systemd_run_path,
+                                          const ScopeConfig& config,
+                                          const std::string& shell,
+                                          const std::string& command) {
+  // The caller execs the resolved binary path separately (argv[0] is set
+  // explicitly, exactly as the old execl calls did).
+  (void)systemd_run_path;
+  std::vector<std::string> argv;
+  if (scoped) {
+    argv = {
+        "systemd-run",
+        "--user",
+        "--scope",
+        "--quiet",
+        "--collect",
+        "-p",
+        "MemoryMax=" + config.memory_max,
+        "-p",
+        "MemorySwapMax=" + config.swap_max,
+        "--",
+        shell,
+        "-c",
+        command,
+    };
+  } else {
+    // argv[0] is "sh" as before; the caller execs the resolved shell path.
+    argv = {"sh", "-c", command};
+  }
+  return argv;
+}
+
+const ScopeConfig& process_scope_config() {
+  return process_state().config;
+}
+
+bool process_scope_available() { return process_state().available; }
+
+const std::string& process_systemd_run_path() {
+  return process_state().systemd_run_path;
+}
+
+}  // namespace bash_tool_scope
 
 
 // ── Destructive-command guardrail ──
@@ -612,6 +857,32 @@ std::string BashTool::run_shell(const std::string& command,
   const auto cmd = android_shell_prelude() + "cd -- " + shell_quote_literal(cwd) +
                    " 2>/dev/null; " + command;
 
+  // Launch the child in its own transient systemd scope when available. The
+  // argv is built before fork so the child only calls async-signal-safe exec
+  // helpers; the user's command remains one argv element, unchanged.
+  const char* shell = resolve_shell_path();
+  const bool use_scope = bash_tool_scope::process_scope_available();
+  const std::string scope_path =
+      use_scope ? bash_tool_scope::process_systemd_run_path() : std::string();
+  auto plain_argv_s =
+      bash_tool_scope::build_scope_argv(false, "", bash_tool_scope::process_scope_config(),
+                                        shell, cmd);
+  auto scoped_argv_s =
+      use_scope ? bash_tool_scope::build_scope_argv(
+                      true, scope_path,
+                      bash_tool_scope::process_scope_config(), shell, cmd)
+                : std::vector<std::string>();
+
+  auto argv_pointers = [](std::vector<std::string>& args) {
+    std::vector<char*> ptrs;
+    ptrs.reserve(args.size() + 1);
+    for (auto& a : args) ptrs.push_back(a.data());
+    ptrs.push_back(nullptr);
+    return ptrs;
+  };
+  auto plain_argv = argv_pointers(plain_argv_s);
+  auto scoped_argv = argv_pointers(scoped_argv_s);
+
   const auto dir_path = get_tool_output_dir();
   std::error_code ec;
   std::filesystem::create_directories(dir_path, ec);
@@ -646,8 +917,12 @@ std::string BashTool::run_shell(const std::string& command,
     setpgid(0, 0);
 
     prepare_child_shell_env();
-    const char* shell = resolve_shell_path();
-    execl(shell, "sh", "-c", cmd.c_str(), nullptr);
+    if (use_scope) {
+      execv(scope_path.c_str(), scoped_argv.data());
+      // systemd-run could not even be exec'd (e.g. removed after the probe):
+      // fall back to the plain shell so the command is not lost.
+    }
+    execv(shell, plain_argv.data());
     exit(127);
   }
 
@@ -977,14 +1252,39 @@ JsonValue BashTool::exec_background(const JsonValue& args, const ToolExecutionCo
   (void)timeout;
 
   // Spawn background process
+  const std::string cmd = android_shell_prelude() + "cd -- " +
+                          shell_quote_literal(cwd) + " 2>/dev/null; " + command;
+  const char* shell = resolve_shell_path();
+  const bool use_scope = bash_tool_scope::process_scope_available();
+  const std::string scope_path =
+      use_scope ? bash_tool_scope::process_systemd_run_path() : std::string();
+  auto plain_argv_s =
+      bash_tool_scope::build_scope_argv(false, "", bash_tool_scope::process_scope_config(),
+                                        shell, cmd);
+  auto scoped_argv_s =
+      use_scope ? bash_tool_scope::build_scope_argv(
+                      true, scope_path,
+                      bash_tool_scope::process_scope_config(), shell, cmd)
+                : std::vector<std::string>();
+  auto argv_pointers = [](std::vector<std::string>& args) {
+    std::vector<char*> ptrs;
+    ptrs.reserve(args.size() + 1);
+    for (auto& a : args) ptrs.push_back(a.data());
+    ptrs.push_back(nullptr);
+    return ptrs;
+  };
+  auto plain_argv = argv_pointers(plain_argv_s);
+  auto scoped_argv = argv_pointers(scoped_argv_s);
+
   pid_t pid = fork();
   if (pid == 0) {
     // Child process
-    std::string cmd = android_shell_prelude() + "cd -- " +
-                      shell_quote_literal(cwd) + " 2>/dev/null; " + command;
     prepare_child_shell_env();
-    const char* shell = resolve_shell_path();
-    execl(shell, "sh", "-c", cmd.c_str(), nullptr);
+    if (use_scope) {
+      execv(scope_path.c_str(), scoped_argv.data());
+      // Fall back if systemd-run disappeared after the availability probe.
+    }
+    execv(shell, plain_argv.data());
     _exit(1);
   } else if (pid > 0) {
     // Parent

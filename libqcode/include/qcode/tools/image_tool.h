@@ -1,6 +1,7 @@
 #pragma once
 
 #include <qcode/core/message.h>
+#include <qcode/vision/image_fit.h>
 #include <qcode/core/tool.h>
 
 #include <cstddef>
@@ -43,8 +44,9 @@ class ImageTool {
   static constexpr int kMaxDimension = 8000;
 
   // Longest side Anthropic's docs recommend; above this a model is billed for
-  // pixels it does not need and small text turns to mush.
-  static constexpr int kRecommendedDimension = 1568;
+  // pixels it does not need and small text turns to mush. Requests are fitted
+  // to this before they are sent (see qcode/vision/image_fit.h).
+  static constexpr int kRecommendedDimension = kMaxVisionImageSide;
 
   // Images one call may load. Every image in the history is resent on every
   // later turn, so an unbounded batch is a request the provider will reject

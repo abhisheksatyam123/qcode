@@ -10,9 +10,10 @@ WorkingDirectory=/home/abhi/project/qcode
 ExecStart=/usr/sbin/qcode serve --host 0.0.0.0 --port 9080 --log-dir /home/abhi/project/qcode/logs
 Restart=always
 RestartSec=3
-# Tool subprocesses write scratch files, and /tmp is tmpfs, so those pages are
-# charged to this unit: it peaked at 8.1 GB while the server process itself
-# used 15 MB. Keep them reclaimable instead of letting the unit balloon.
+# Tool children now run in their own transient systemd scopes (see
+# QCODE_TOOL_MEMORY_MAX / QCODE_TOOL_SWAP_MAX in docs/user-guide.md), so these
+# limits bound the server process itself plus any unscoped fallback commands.
+# The old 8 GB peak was tool children writing tmpfs pages charged to this unit.
 MemoryHigh=1G
 MemoryMax=3G
 TimeoutStopSec=30

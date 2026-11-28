@@ -21,6 +21,7 @@ target_include_directories(qcode-engine PUBLIC
 
 target_include_directories(qcode-engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${QCODE_REPO_ROOT}/third_party/stb-header-only
 )
 
 target_sources(qcode-engine PRIVATE
@@ -108,6 +109,9 @@ target_sources(qcode-engine PRIVATE
     src/tools/task_tool.cpp
     src/tools/task_target.cpp
     src/tools/image_tool.cpp
+
+    # vision
+    src/vision/image_fit.cpp
     src/tools/multi_step_coordinator.cpp
     src/tools/tool_catalog.cpp
 )

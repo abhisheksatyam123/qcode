@@ -3,6 +3,7 @@
 #include <qcode/core/message.h>
 #include <qcode/core/model.h>
 #include <qcode/config/provider_info.h>
+#include <qcode/vision/image_fit.h>
 #include <qcode/core/tool.h>
 
 #include <functional>
@@ -82,6 +83,30 @@ Messages lift_tool_result_images(Messages messages);
 /// result is an `image` tool result. Lets callers holding a const history
 /// skip copying it.
 [[nodiscard]] bool has_tool_result_images(const Messages& messages);
+
+/// True when `messages` holds more than `max_images` ImageContentParts or more
+/// than `kMaxRequestImageBytes` of base64 image data, i.e. cap_request_images
+/// would rewrite something. Lets a caller holding a const history skip copying
+/// it when the request is already within budget.
+[[nodiscard]] bool has_excess_images(
+    const Messages& messages, std::size_t max_images = kMaxImagesPerRequest);
+
+/// Counts ImageContentParts across the whole history without copying it.
+[[nodiscard]] std::size_t count_request_images(const Messages& messages);
+
+/// Keeps only the newest `max_images` images in `messages` (newest = latest in
+/// the list) and replaces every older ImageContentPart in place with a short
+/// TextContentPart telling the model the image was omitted. Also enforces a
+/// total base64 budget of `kMaxRequestImageBytes`, still preferring the newest
+/// images (the single newest is always kept). Only ImageContentPart is
+/// touched, so tool-call/tool-result pairing and message roles stay intact and
+/// no message can become empty (an image-only message keeps the replacement
+/// text).
+///
+/// Takes the history by value: pass a copy the caller already owns (e.g. the
+/// one lift_tool_result_images just returned) to avoid another full copy.
+Messages cap_request_images(Messages messages,
+                            std::size_t max_images = kMaxImagesPerRequest);
 
 // ── Provider options ──
 

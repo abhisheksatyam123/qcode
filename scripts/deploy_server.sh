@@ -101,7 +101,9 @@ fi
 
 mkdir -p "$BACKUP_DIR"
 # Each run keeps its own binary backup; drop all but the newest few.
-ls -1dt "${BACKUP_DIR}"/qcode-deploy.* 2>/dev/null | tail -n +6 | xargs -r rm -rf
+# ls exits 2 when there is no earlier run; under pipefail that aborted the
+# whole deploy (exit 2) before it did anything.
+{ ls -1dt "${BACKUP_DIR}"/qcode-deploy.* 2>/dev/null || true; } | tail -n +6 | xargs -r rm -rf
 RUN_DIR="$(mktemp -d "${BACKUP_DIR}/qcode-deploy.XXXXXX")"
 WORKER="${RUN_DIR}/worker.sh"
 LOG_FILE="${RUN_DIR}/deploy.log"

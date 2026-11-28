@@ -3,6 +3,7 @@
 #include "openai_response_parser.h"
 #include <qcode/core/ssl_config.h>
 #include <qcode/core/logger.h>
+#include <qcode/providers/stream_timeout.h>
 #include "core/http_request_handler.h"
 #include "providers/internal/opencode_zen_headers.h"
 #include "core/response_utils.h"
@@ -55,15 +56,21 @@ void OpenAIStreamImpl::start_stream(const std::string& url,
   should_stop_ = false;
   is_complete_ = false;
   finish_event_pushed_ = false;
-  event_timeout_ = default_event_timeout();
   touch_activity();
 
+  std::size_t request_bytes = 0;
   {
     std::lock_guard<std::mutex> lk(diag_mutex_);
     diag_endpoint_ = url;
     diag_model_ = request_body.value("model", "");
     diag_request_bytes_ = request_body.dump().size();
+    request_bytes = diag_request_bytes_;
   }
+  // First-event wait scales with the body (upstream prompt ingestion); later
+  // inter-event gaps keep the plain per-event timeout.
+  event_timeout_ = default_event_timeout();
+  first_event_timeout_ = qcode::providers::first_event_timeout_for_payload(
+      event_timeout_, request_bytes);
   diag_attempt_ = 1;
   diag_max_attempts_ = 6;
   diag_status_ = 0;
@@ -103,10 +110,12 @@ StreamEvent OpenAIStreamImpl::get_next_event() {
     }
 
     // Check for timeout
-    if (std::chrono::steady_clock::now() - start_time > event_timeout_) {
+    const auto timeout =
+        first_response_pending() ? first_event_timeout_ : event_timeout_;
+    if (std::chrono::steady_clock::now() - start_time > timeout) {
       LOG_ERROR(
           "Timeout waiting for next stream event after {} seconds",
-          event_timeout_.count());
+          timeout.count());
       return StreamEvent(kStreamEventTypeError,
                          "Timeout waiting for next event");
     }
@@ -140,11 +149,13 @@ std::optional<StreamEvent> OpenAIStreamImpl::poll_event(
 
   // get_next_event()'s watchdog, measured from the last bytes received so
   // keep-alive comments and retry attempts count as progress.
+  const auto idle_limit =
+      first_response_pending() ? first_event_timeout_ : event_timeout_;
   const auto idle =
       std::chrono::steady_clock::now().time_since_epoch() -
       std::chrono::steady_clock::duration(last_activity_.load());
-  if (!is_complete_ && idle > event_timeout_) {
-    LOG_ERROR("No stream data for {} seconds", event_timeout_.count());
+  if (!is_complete_ && idle > idle_limit) {
+    LOG_ERROR("No stream data for {} seconds", idle_limit.count());
     return StreamEvent(kStreamEventTypeError, "Timeout waiting for next event");
   }
   return std::nullopt;

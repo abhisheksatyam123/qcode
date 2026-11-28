@@ -133,6 +133,60 @@ inline JsonValue parameters() {
 // This is a guardrail, not a sandbox: it inspects the command text only.
 std::string destructive_command_reason(const std::string& command);
 
+// ── Bash tool systemd scope helpers ──
+// Tool children (builds, test runners, servers) are launched in a transient
+// systemd user scope so a runaway command is OOM-killed on its own instead of
+// taking the whole qcode-server unit down. These helpers are pure so the
+// decision and argv construction can be unit-tested without a live systemd.
+
+namespace bash_tool_scope {
+
+struct ScopeConfig {
+  bool enabled = true;             // QCODE_TOOL_SCOPE != 0/false/off/no
+  std::string memory_max = "60%";  // QCODE_TOOL_MEMORY_MAX
+  std::string swap_max = "1G";     // QCODE_TOOL_SWAP_MAX
+};
+
+// Parse the three env overrides. nullopt means the variable is unset; empty or
+// whitespace-only values keep the default. Invalid property values (embedded
+// whitespace/control chars) also fall back to the default so systemd-run never
+// fails on a malformed setting.
+ScopeConfig parse_scope_config(
+    const std::optional<std::string>& scope_env,
+    const std::optional<std::string>& memory_env,
+    const std::optional<std::string>& swap_env);
+
+// Inputs to the availability decision, injected for testability.
+struct ScopeEnvironment {
+  bool is_linux = true;
+  bool is_android = false;
+  bool systemd_run_found = true;
+  bool user_manager_reachable = true;
+  bool probe_ok = true;
+};
+
+bool should_use_scope(const ScopeConfig& config, const ScopeEnvironment& env);
+
+// Build the exec argv (argv[0] included; the executable path is exec'd
+// separately). Scoped:
+//   systemd-run --user --scope --quiet --collect
+//       -p MemoryMax=<n> -p MemorySwapMax=<n> -- <shell> -c <command>
+// Unscoped: sh -c <command> (argv[0] "sh", exactly as the old execl call).
+// The user's command stays a single argv element, so quoting is unchanged.
+std::vector<std::string> build_scope_argv(bool scoped,
+                                          const std::string& systemd_run_path,
+                                          const ScopeConfig& config,
+                                          const std::string& shell,
+                                          const std::string& command);
+
+// Process-wide cached configuration and availability (thread-safe, decided
+// once; the first availability check also probes systemd-run).
+const ScopeConfig& process_scope_config();
+bool process_scope_available();
+const std::string& process_systemd_run_path();
+
+}  // namespace bash_tool_scope
+
 // ── BashTool executor ──
 // Direct port of opencode's BashTool (src/tool/bash/index.ts)
 

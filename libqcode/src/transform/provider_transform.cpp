@@ -3,6 +3,7 @@
 #include <qcode/core/utf8.h>
 #include <qcode/providers/zen_route.h>
 #include <qcode/tools/image_tool.h>
+#include <qcode/vision/image_fit.h>
 
 #include <algorithm>
 #include <array>
@@ -659,6 +660,15 @@ Messages normalize_messages(Messages messages, const Model& model) {
         utils::sanitize_utf8_in_place(ip->mime_type);
         utils::sanitize_utf8_in_place(ip->description);
         if (ip->data.empty() || ip->mime_type.rfind("image/", 0) != 0) continue;
+        // A long conversation resends every image on every turn, and a provider
+        // rejects a history that carries one image above its size limit (e.g.
+        // Anthropic's 3000 px once a request has many images). Fit it here so
+        // an old attachment cannot 400 every later turn.
+        if (auto fitted =
+                fit_image_to_provider_limits(ip->data, ip->mime_type)) {
+          ip->data = std::move(fitted->data);
+          ip->mime_type = std::move(fitted->mime_type);
+        }
       }
       kept.push_back(std::move(part));
     }
@@ -744,7 +754,6 @@ Messages lift_tool_result_images(Messages messages) {
       auto* tr = std::get_if<ToolResultContentPart>(&part);
       if (!tr || !ImageTool::is_image_result(*tr)) continue;
       auto& result = tr->result;
-      std::string text = ImageTool::summary(result);
       // A result holds one image (the flat shape) or a batch of them.
       const std::vector<JsonValue*> entries =
           ImageTool::mutable_entries(result);
@@ -759,15 +768,26 @@ Messages lift_tool_result_images(Messages messages) {
           ++unsupported;
           continue;
         }
-        const std::string& payload = (*entry)["data"].get_ref<const std::string&>();
+        std::string& payload = (*entry)["data"].get_ref<std::string&>();
+        // Fit before hashing so identical images dedupe after fitting, and so
+        // a stored payload above a provider's limit cannot fail every turn
+        // that resends it.
+        if (auto fitted = fit_image_to_provider_limits(payload, mime)) {
+          payload = std::move(fitted->data);
+          mime = std::move(fitted->mime_type);
+          (*entry)["mime_type"] = mime;
+          (*entry)["width"] = fitted->width;
+          (*entry)["height"] = fitted->height;
+          (*entry)["size_bytes"] =
+              static_cast<long long>(payload.size() / 4 * 3);
+        }
         // Hash rather than keep the base64: the set would otherwise hold
         // megabytes that the lifted copy already owns. The mime is folded in
         // so the same bytes under two types cannot collapse into one.
         const uint64_t key = fnv1a64_cont(fnv1a64(mime), payload);
         if (sent_payloads.insert(key).second) {
-          std::string data = std::move((*entry)["data"].get_ref<std::string&>());
           images.emplace_back(ImageContentPart{
-              std::move(data), std::move(mime),
+              std::move(payload), std::move(mime),
               entry->value("path", std::string())});
           ++sent;
         } else {
@@ -776,6 +796,9 @@ Messages lift_tool_result_images(Messages messages) {
           ++repeated;
         }
       }
+      // Built after fitting so the dimensions and byte count it reports are
+      // the ones actually being sent.
+      std::string text = ImageTool::summary(result);
       // The single-image wording is what the model has always been told, and
       // the tests pin it; a batch gets a count instead.
       if (sent == 1 && repeated == 0 && unsupported == 0 && single) {
@@ -807,6 +830,79 @@ Messages lift_tool_result_images(Messages messages) {
   }
   flush();
   return out;
+}
+
+std::size_t count_request_images(const Messages& messages) {
+  std::size_t count = 0;
+  for (const auto& msg : messages) {
+    count += static_cast<std::size_t>(std::count_if(
+        msg.content.begin(), msg.content.end(), [](const ContentPart& part) {
+          return std::holds_alternative<ImageContentPart>(part);
+        }));
+  }
+  return count;
+}
+
+bool has_excess_images(const Messages& messages, std::size_t max_images) {
+  std::size_t count = 0;
+  std::size_t bytes = 0;
+  for (const auto& msg : messages) {
+    for (const auto& part : msg.content) {
+      if (const auto* image = std::get_if<ImageContentPart>(&part)) {
+        ++count;
+        bytes += image->data.size();
+      }
+    }
+  }
+  return count > max_images || bytes > kMaxRequestImageBytes;
+}
+
+Messages cap_request_images(Messages messages, std::size_t max_images) {
+  // Newest images live at the end of the history. Keep them first: walk the
+  // images backwards and stop before either the count cap or the byte budget
+  // would be exceeded.
+  std::vector<ImageContentPart*> images;
+  std::size_t total_bytes = 0;
+  for (auto& msg : messages) {
+    for (auto& part : msg.content) {
+      if (auto* image = std::get_if<ImageContentPart>(&part)) {
+        images.push_back(image);
+        total_bytes += image->data.size();
+      }
+    }
+  }
+  if (images.size() <= max_images && total_bytes <= kMaxRequestImageBytes) {
+    return messages;
+  }
+
+  std::size_t keep = 0;
+  std::size_t kept_bytes = 0;
+  for (std::size_t i = images.size(); i-- > 0;) {
+    if (keep >= max_images) break;
+    const std::size_t size = images[i]->data.size();
+    // Always keep the newest image: dropping it would hide the very attachment
+    // the current turn is about. Everything older yields to the budget.
+    if (keep > 0 && kept_bytes + size > kMaxRequestImageBytes) break;
+    kept_bytes += size;
+    ++keep;
+  }
+  if (keep >= images.size()) return messages;
+
+  std::size_t to_drop = images.size() - keep;
+  for (auto& msg : messages) {
+    if (to_drop == 0) break;
+    for (auto& part : msg.content) {
+      auto* image = std::get_if<ImageContentPart>(&part);
+      if (!image) continue;
+      const std::string what =
+          image->description.empty() ? "image" : image->description;
+      part = TextContentPart{
+          "[Earlier image omitted to stay within provider limits: " + what +
+          ". Load it again with the image tool if it is still needed.]"};
+      if (--to_drop == 0) break;
+    }
+  }
+  return messages;
 }
 
 // ── Provider options ──

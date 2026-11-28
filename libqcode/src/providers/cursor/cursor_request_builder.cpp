@@ -7,6 +7,7 @@
 #include <random>
 #include <sstream>
 #include <variant>
+#include <utility>
 
 namespace qcode {
 namespace cursor {
@@ -40,7 +41,16 @@ std::string build_conversation_prompt(const GenerateOptions& options) {
   Messages lifted;
   const bool lift = ProviderTransform::has_tool_result_images(options.messages);
   if (lift) lifted = ProviderTransform::lift_tool_result_images(options.messages);
-  for (const auto& message : lift ? lifted : options.messages) {
+  // Images are placeholders on this text transport, but each still costs
+  // prompt text on every turn: keep only the newest ones, after lifting.
+  Messages capped;
+  const Messages* history = lift ? &lifted : &options.messages;
+  if (ProviderTransform::has_excess_images(*history)) {
+    capped = lift ? ProviderTransform::cap_request_images(std::move(lifted))
+                  : ProviderTransform::cap_request_images(*history);
+    history = &capped;
+  }
+  for (const auto& message : *history) {
     prompt << message.roleToString() << ":\n";
     for (const auto& part : message.content) {
       if (const auto* text = std::get_if<TextContentPart>(&part)) {

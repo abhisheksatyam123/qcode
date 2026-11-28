@@ -110,9 +110,14 @@ nlohmann::json OpenAIRequestBuilder::build_request_json(
     // does not 400 with "No tool output found for function call". Tool
     // output is text-only on Chat and Responses: image tool results become
     // text plus a user image message after the tool messages.
-    const auto messages = ProviderTransform::lift_tool_result_images(
-        ProviderTransform::normalize_messages(
-            options.messages, Model(options.model, schema_provider)));
+    // Cap after lifting: tool-result images only exist after the lift, and an
+    // old session resends its whole image history every turn. Anthropic (and
+    // the Gemini/Antigravity builders that reuse this JSON) tighten limits
+    // above 20 images per request.
+    const auto messages = ProviderTransform::cap_request_images(
+        ProviderTransform::lift_tool_result_images(
+            ProviderTransform::normalize_messages(
+                options.messages, Model(options.model, schema_provider))));
 
     // Use provided messages
     for (const auto& msg : messages) {

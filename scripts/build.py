@@ -61,6 +61,27 @@ def build_env_for(platform: str) -> dict[str, str]:
     return env
 
 
+def default_build_jobs() -> tuple[int, bool]:
+    """Default parallel job count, bounded by currently available memory.
+
+    Heavy C++ translation units here take roughly 1 GB each, so CPU-count
+    parallelism can exhaust RAM before it exhausts cores. Returns
+    (jobs, memory_limited); falls back to the CPU count when /proc/meminfo is
+    unreadable (non-Linux hosts).
+    """
+    cpu = os.cpu_count() or 4
+    try:
+        with open("/proc/meminfo", "r", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"):
+                    available_gb = int(line.split()[1]) / (1024 * 1024)
+                    jobs = max(1, min(cpu, int(available_gb / 1.5)))
+                    return jobs, jobs < cpu
+    except (OSError, ValueError, IndexError):
+        pass
+    return cpu, False
+
+
 def run_command(cmd: list[str], cwd: Optional[Path] = None, check: bool = True,
                 env: Optional[dict[str, str]] = None) -> subprocess.CompletedProcess:
     """Run a command and handle errors with rich output."""
@@ -186,7 +207,7 @@ def build_webui(project_root: Path, build_dir: Path):
     "--jobs",
     type=int,
     default=None,
-    help="Number of parallel build jobs (default: CPU count)"
+    help="Number of parallel build jobs (default: CPU count, capped by available memory)"
 )
 @click.option(
     "--no-webui",
@@ -234,6 +255,14 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
             preset_name = f"host-{mode}"
     build_dir = project_root / "build" / preset_name
 
+    # Default parallelism: one heavy translation unit needs ~1 GB, so cap by
+    # MemAvailable rather than by CPU count alone. An explicit --jobs always
+    # wins and is still passed through to CMake as --parallel.
+    if jobs is None:
+        jobs, jobs_memory_limited = default_build_jobs()
+    else:
+        jobs_memory_limited = False
+
     # Android cross builds need the NDK toolchain.
     ndk_home = os.environ.get("ANDROID_NDK_HOME", "")
     if preset_name.startswith("android-") and not ndk_home:
@@ -252,7 +281,10 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
     config_table.add_row("With tests", "✓" if tests else "✗")
     config_table.add_row("Clean build", "✓" if clean else "✗")
     config_table.add_row("Export compile commands", "✓" if export_compile_commands else "✗")
-    config_table.add_row("Parallel jobs", str(jobs or os.cpu_count() or 4))
+    config_table.add_row(
+        "Parallel jobs",
+        f"{jobs} (memory-limited)" if jobs_memory_limited else str(jobs),
+    )
     is_android = preset_name.startswith("android-")
     config_table.add_row(
         "Build app",
@@ -318,8 +350,9 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
     
     # Build
     build_args = ["cmake", "--build", str(build_dir)]
-    if jobs:
-        build_args.extend(["--parallel", str(jobs)])
+    # Always pass --parallel: otherwise the generator (Ninja) falls back to its
+    # own default when CMake does not forward a job count.
+    build_args.extend(["--parallel", str(jobs)])
     if verbose:
         build_args.append("--verbose")
     

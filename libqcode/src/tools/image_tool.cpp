@@ -373,6 +373,16 @@ std::string describe_one(const JsonValue& image) {
   const int height = image.value("height", 0);
   if (width > 0 && height > 0) {
     out += ", " + std::to_string(width) + "x" + std::to_string(height);
+    // Stored at the size sent, so say what the original was: the model can
+    // tell small text went missing, and the dimensions it reads about are the
+    // ones in the pixels it is actually shown.
+    const int original_width = image.value("original_width", 0);
+    const int original_height = image.value("original_height", 0);
+    if (original_width > 0 && original_height > 0 &&
+        (original_width != width || original_height != height)) {
+      out += ", downscaled from " + std::to_string(original_width) + "x" +
+             std::to_string(original_height);
+    }
   }
   out += ")";
   // An animation is billed and uploaded in full but decoded as frame 1, and a
@@ -479,9 +489,13 @@ JsonValue ImageTool::load_one(const std::string& path,
   if (size == 0) {
     throw ToolError("Image file is empty: " + path);
   }
-  if (size > kMaxBytes) {
-    throw ToolError("Image is " + std::to_string(size) + " bytes; the limit is " +
-                    std::to_string(kMaxBytes) +
+  // A hard raw cap only bounds the read and the decode buffer; the provider
+  // byte limit is enforced below on the payload that is actually stored, so a
+  // large png that fits down to a small one is still accepted.
+  constexpr std::uintmax_t kMaxRawImageBytes = 25u * 1024u * 1024u;
+  if (size > kMaxRawImageBytes) {
+    throw ToolError("Image is " + std::to_string(size) + " bytes; the hard limit is " +
+                    std::to_string(kMaxRawImageBytes) +
                     ". Downscale it first (e.g. `convert " + path +
                     " -resize " + std::to_string(kRecommendedDimension) + "x" +
                     std::to_string(kRecommendedDimension) + " smaller.png`) and "
@@ -506,7 +520,26 @@ JsonValue ImageTool::load_one(const std::string& path,
   // actionable hint the byte limit gives, instead of 400ing the turn later.
   std::optional<ImageSize> dim = dimensions(bytes);
   if (dim.has_value() && (dim->width <= 0 || dim->height <= 0)) dim.reset();
-  if (dim.has_value() &&
+
+  // Store the image at the size it will be sent. Requests are resends of the
+  // whole history, so keeping an oversized original means fitting it again on
+  // every later turn and paying for the megabytes in SQLite.
+  std::string data = base64_encode(bytes);
+  std::optional<FittedImage> fitted;
+  // Fitting decodes the whole image (4 bytes per pixel), so refuse to attempt
+  // it on a dimension bomb a crafted header could claim; those also exceed
+  // kMaxDimension below and get the existing actionable error.
+  constexpr long long kMaxFitPixels = 40'000'000;
+  const bool fittable =
+      dim.has_value() &&
+      (dim->width > kMaxVisionImageSide || dim->height > kMaxVisionImageSide) &&
+      dim->pixels() <= kMaxFitPixels;
+  if (fittable) {
+    fitted = fit_image_to_provider_limits(data, mime);
+  }
+  // Formats this build cannot decode (webp) cannot be fitted, so an image
+  // beyond the hard per-side limit keeps the old refusal.
+  if (!fitted.has_value() && dim.has_value() &&
       (dim->width > kMaxDimension || dim->height > kMaxDimension)) {
     throw ToolError("Image " + path + " is " + std::to_string(dim->width) + "x" +
                     std::to_string(dim->height) +
@@ -517,11 +550,31 @@ JsonValue ImageTool::load_one(const std::string& path,
                     "load that.");
   }
 
+  const std::size_t stored_bytes =
+      fitted.has_value() ? fitted->data.size() / 4 * 3 : size;
+  if (stored_bytes > kMaxBytes) {
+    throw ToolError("Image is " + std::to_string(stored_bytes) + " bytes" +
+                    (fitted.has_value() ? " after downscaling" : "") +
+                    "; the limit is " + std::to_string(kMaxBytes) +
+                    ". Downscale it first (e.g. `convert " + path +
+                    " -resize " + std::to_string(kRecommendedDimension) + "x" +
+                    std::to_string(kRecommendedDimension) + " smaller.png`) and "
+                    "load that.");
+  }
+
   JsonValue out{{"path", path},
-                {"mime_type", mime},
-                {"size_bytes", size},
-                {"data", base64_encode(bytes)}};
-  if (dim.has_value()) {
+                {"mime_type", fitted.has_value() ? fitted->mime_type : mime},
+                {"size_bytes", stored_bytes},
+                {"data", fitted.has_value() ? std::move(fitted->data)
+                                            : std::move(data)}};
+  if (fitted.has_value()) {
+    out["width"] = fitted->width;
+    out["height"] = fitted->height;
+    if (dim.has_value()) {
+      out["original_width"] = dim->width;
+      out["original_height"] = dim->height;
+    }
+  } else if (dim.has_value()) {
     out["width"] = dim->width;
     out["height"] = dim->height;
   }
@@ -529,16 +582,20 @@ JsonValue ImageTool::load_one(const std::string& path,
   // Caveats that are invisible in the pixels but change what the model
   // concludes from them. Both are recorded so summary() can say so.
   int orientation = 1;
-  if (mime == "image/gif" && gif_is_animated(bytes)) {
+  // A fitted gif was re-encoded as a png of its first frame, so the animation
+  // note would be wrong.
+  if (!fitted.has_value() && mime == "image/gif" && gif_is_animated(bytes)) {
     out["animated"] = true;
   } else if (mime == "image/jpeg") {
     orientation = jpeg_exif_orientation(bytes);
     if (orientation != 1) out["orientation"] = orientation;
   }
 
-  LOG_INFO("ImageTool: loaded '{}' mime={} bytes={} dims={}x{} animated={} "
-           "orientation={}",
-           path, mime, size, dim.has_value() ? dim->width : 0,
+  LOG_INFO("ImageTool: loaded '{}' mime={} bytes={} dims={}x{} fitted={} "
+           "original={}x{} animated={} orientation={}",
+           path, mime, stored_bytes, out.value("width", 0),
+           out.value("height", 0), fitted.has_value(),
+           dim.has_value() ? dim->width : 0,
            dim.has_value() ? dim->height : 0,
            out.value("animated", false), orientation);
   return out;
