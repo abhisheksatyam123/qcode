@@ -255,6 +255,56 @@ TEST_F(ServerRoutesTest, SessionLifecycleAndStats) {
     auto res_get_renamed = client_->Get("/session/" + session_id);
     ASSERT_TRUE(res_get_renamed != nullptr);
     EXPECT_EQ(nlohmann::json::parse(res_get_renamed->body).value("title", ""), "My Renamed Session");
+    {
+        auto j = nlohmann::json::parse(res_rename->body);
+        EXPECT_EQ(j.value("title", ""), "My Renamed Session");
+        EXPECT_EQ(j.value("workspace", ""), test_workspace_dir_);
+    }
+
+    // POST /rename with a workspace: changes it, keeps the title when omitted
+    const std::string other_ws = test_workspace_dir_ + "/other";
+    fs::create_directories(other_ws);
+    auto post_rename = [&](const nlohmann::json& body) {
+        return client_->Post("/rename", body.dump(), "application/json");
+    };
+    auto res_ws = post_rename({{"session_id", session_id}, {"workspace", "  " + other_ws + "/  "}});
+    ASSERT_TRUE(res_ws != nullptr);
+    EXPECT_EQ(res_ws->status, 200);
+    {
+        auto j = nlohmann::json::parse(res_ws->body);
+        EXPECT_EQ(j.value("workspace", ""), other_ws);
+        EXPECT_EQ(j.value("title", ""), "My Renamed Session");
+    }
+    auto res_get_ws = client_->Get("/session/" + session_id);
+    ASSERT_TRUE(res_get_ws != nullptr);
+    EXPECT_EQ(nlohmann::json::parse(res_get_ws->body).value("workspace", ""), other_ws);
+
+    // Title and workspace together
+    auto res_both = post_rename({{"session_id", session_id}, {"title", "Both"}, {"workspace", test_workspace_dir_}});
+    ASSERT_TRUE(res_both != nullptr);
+    EXPECT_EQ(res_both->status, 200);
+    EXPECT_EQ(nlohmann::json::parse(res_both->body).value("workspace", ""), test_workspace_dir_);
+    EXPECT_EQ(nlohmann::json::parse(res_both->body).value("title", ""), "Both");
+
+    // Rejections leave the stored workspace alone
+    auto res_missing = post_rename({{"session_id", session_id}, {"workspace", test_workspace_dir_ + "/nope"}});
+    ASSERT_TRUE(res_missing != nullptr);
+    EXPECT_EQ(res_missing->status, 400);
+    EXPECT_NE(res_missing->body.find("workspace not found"), std::string::npos);
+    auto res_relative = post_rename({{"session_id", session_id}, {"workspace", "relative/dir"}});
+    ASSERT_TRUE(res_relative != nullptr);
+    EXPECT_EQ(res_relative->status, 400);
+    EXPECT_NE(res_relative->body.find("absolute"), std::string::npos);
+    auto res_empty = post_rename({{"session_id", session_id}});
+    ASSERT_TRUE(res_empty != nullptr);
+    EXPECT_EQ(res_empty->status, 400);
+    auto res_unknown = post_rename({{"session_id", "00000000-0000-4000-8000-000000000000"}, {"workspace", test_workspace_dir_}});
+    ASSERT_TRUE(res_unknown != nullptr);
+    EXPECT_EQ(res_unknown->status, 404);
+    auto res_get_after = client_->Get("/session/" + session_id);
+    ASSERT_TRUE(res_get_after != nullptr);
+    EXPECT_EQ(nlohmann::json::parse(res_get_after->body).value("workspace", ""), test_workspace_dir_);
+    EXPECT_EQ(nlohmann::json::parse(res_get_after->body).value("title", ""), "Both");
 
     // GET /session/:id/stats
     auto res_stats = client_->Get("/session/" + session_id + "/stats");
@@ -262,7 +312,7 @@ TEST_F(ServerRoutesTest, SessionLifecycleAndStats) {
     EXPECT_EQ(res_stats->status, 200);
     auto j_stats = nlohmann::json::parse(res_stats->body);
     EXPECT_EQ(j_stats.value("id", ""), session_id);
-    EXPECT_EQ(j_stats.value("title", ""), "My Renamed Session");
+    EXPECT_EQ(j_stats.value("title", ""), "Both");
     EXPECT_EQ(j_stats.value("provider", ""), "mock-provider");
     EXPECT_EQ(j_stats.value("model", ""), "mock-model");
     ASSERT_TRUE(j_stats.contains("usage"));

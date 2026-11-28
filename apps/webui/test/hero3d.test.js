@@ -206,19 +206,18 @@ test('hero3d: WebUI wires the renderer, vendor script and settings toggle', () =
   const css = fs.readFileSync(path.join(root, 'src', 'style.css'), 'utf8');
   const hero3dSrc = fs.readFileSync(path.join(root, 'src', 'hero3d.js'), 'utf8');
 
-  assert.match(app, /import \{ attachHero3D, hero3dForTheme, hero3dAnimationFor, hero3dPoolFor, hero3dExpressionFor, hero3dLineFor, hero3dQuipFor, hero3dHasSearchTool \} from '\.\/hero3d\.js'/);
+  assert.match(app, /import \{ attachHero3D, hero3dForTheme, hero3dAnimationFor, hero3dPoolFor, hero3dExpressionFor, hero3dLineFor, hero3dHasSearchTool \} from '\.\/hero3d\.js'/);
   assert.match(app, /hero3dAnimationFor\(\{ mode, theme: state\.theme, toolEvents/);
   assert.match(app, /hero3dPoolFor\(mode, state\.theme\)/);
   assert.match(app, /attachHero3D\(layer/);
-  assert.match(app, /roamCtlKind === '3d'/);
+  assert.doesNotMatch(app, /roamCtlKind/, 'one renderer: no kind switch');
   assert.match(app, /HERO3D_ANCHOR = \{ right: \d+, lift: \d+ \}/);
   assert.match(app, /input\.getBoundingClientRect\(\)\.top - main\.getBoundingClientRect\(\)\.top/, '3D mascot anchors just above the composer');
   assert.match(app, /messages\.getBoundingClientRect\(\)\.right - mainLeft/, '3D mascot sits in the right gutter beside the message column');
   assert.match(hero3dSrc, /camera\.position\.set\(0, 0, 64\)/, '3D mascot renders at quarter of the demo size');
   assert.match(app, /roamCtl\.moveTo\(\{ left: anchor\.left/);
-  assert.match(app, /mascotStyle === '3d'/);
+  assert.match(app, /hero3dDisabled = true;/, 'a failed 3D attach must mark the mascot off');
   assert.match(html, /src="\/vendor-three\.min\.js"/);
-  assert.match(html, /id="mascot-style-select"/);
   assert.match(css, /\.hero3d-canvas/);
   assert.match(css, /\.hero3d-caption/);
   assert.match(html, /id="mascot-state-btn"/);

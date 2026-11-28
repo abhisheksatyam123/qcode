@@ -5,6 +5,19 @@ export function formatContextTokens(tokens) {
   return String(tokens);
 }
 
+// Model shown by Session Stats. The session's current selection (updated on
+// every model switch) wins over the server-stored model, which the server only
+// persists on the next generate. Falls back to the stored values otherwise.
+export function statsModelLabel(data, session) {
+  const d = data || {};
+  const s = session || {};
+  if (s.model) {
+    const provider = s.provider || (s.model === d.model ? (d.provider || '') : '');
+    return { provider, model: s.model };
+  }
+  return { provider: d.provider || '', model: d.model || '' };
+}
+
 export function modelTypeBadges(model) {
   const badges = [];
   if (!model) return badges;
@@ -536,7 +549,7 @@ export const SLASH_COMMANDS = [
   { name: '/variant',     desc: 'Select thinking / reasoning effort' },
   { name: '/theme',       desc: 'Select a UI theme color' },
   { name: '/new',         desc: 'Start a new session' },
-  { name: '/rename',      desc: 'Rename current session' },
+  { name: '/rename',      desc: 'Edit session name and workspace' },
   { name: '/session',     desc: 'Manage and load saved sessions' },
   { name: '/compact',     desc: 'Summarize conversation to save context' },
   { name: '/queue',       desc: 'List or drop queued prompts (/queue rm <n>)' },
@@ -548,7 +561,7 @@ export const SLASH_COMMANDS = [
 export const PALETTE_COMMANDS = [
   { id: 'session_new',         label: 'New Session',              sublabel: 'Ctrl+N',        category: 'Session' },
   { id: 'session_list',        label: 'Switch Session',           sublabel: '/session',      category: 'Session' },
-  { id: 'session_rename',      label: 'Rename Session',           sublabel: '/rename',       category: 'Session' },
+  { id: 'session_rename',      label: 'Edit Session',             sublabel: '/rename',       category: 'Session' },
   { id: 'session_compact',     label: 'Compact Context',          sublabel: '/compact',      category: 'Session' },
   { id: 'session_clear_queue', label: 'Clear Prompt Queue',       sublabel: '/clear-queue',  category: 'Session' },
   { id: 'session_retry',       label: 'Retry Last Prompt',        sublabel: '/retry',        category: 'Session' },
@@ -812,4 +825,102 @@ export function parseUserContent(raw) {
     });
   }
   return { text: env.text, images };
+}
+
+// T34.1: image prompts queued client-side while a turn runs. True when the
+// head of session.imageQueue may be sent now: the session is still open and
+// idle (no live stream, not generating, no dispatch already in flight).
+export function shouldDispatchImageQueue(session, openSessions) {
+  if (!session || !Array.isArray(session.imageQueue) || session.imageQueue.length === 0) return false;
+  if (!Array.isArray(openSessions) || openSessions.indexOf(session) < 0) return false;
+  return !session.generating && !session.stream && !session.dispatchingImage;
+}
+
+// T36.1: the generating flag a session should show after GET /session/:id.
+// A live stream is authoritative; otherwise the server decides, except for the
+// turn the user just stopped, which is winding down and must not show running.
+export function reconcileGenerating(session, info) {
+  if (session && session.stream) return true;
+  if (!info || !info.generating) return false;
+  if (session && session.stoppedTurn != null && info.turn === session.stoppedTurn) return false;
+  return true;
+}
+
+// T36.5: a model switch is remembered per session in local storage until the
+// server stores it (the server persists provider/model only on the next
+// generate). `storage` is localStorage in the app, a Map-backed fake in tests.
+const SESSION_MODEL_KEY_PREFIX = 'qcode-session-model:';
+const SESSION_MODEL_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function sessionModelKey(sessionId) {
+  return SESSION_MODEL_KEY_PREFIX + sessionId;
+}
+
+export function rememberSessionModel(storage, sessionId, provider, model, now = Date.now()) {
+  if (!storage || !sessionId || !model) return false;
+  try {
+    storage.setItem(sessionModelKey(sessionId), JSON.stringify({
+      provider: provider || '',
+      model: String(model),
+      at: now
+    }));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+export function forgetSessionModel(storage, sessionId) {
+  if (!storage || !sessionId) return;
+  try { storage.removeItem(sessionModelKey(sessionId)); } catch (_) {}
+}
+
+// Returns the provider/model the session should show: the remembered switch
+// when one exists, otherwise the server-stored pair. An override is dropped
+// once the server reports the same pair (it caught up), and when it is
+// malformed or older than 30 days.
+export function resolveSessionModel(storage, sessionId, serverProvider, serverModel, now = Date.now()) {
+  const server = { provider: serverProvider || '', model: serverModel || '' };
+  if (!storage || !sessionId) return server;
+  let raw = null;
+  try { raw = storage.getItem(sessionModelKey(sessionId)); } catch (_) { return server; }
+  if (raw == null) return server;
+  let rec = null;
+  try { rec = JSON.parse(raw); } catch (_) { rec = null; }
+  const at = rec && typeof rec === 'object' ? Number(rec.at) : NaN;
+  const valid = rec && typeof rec === 'object' && typeof rec.model === 'string' && rec.model
+    && Number.isFinite(at) && at > 0 && now - at <= SESSION_MODEL_TTL_MS;
+  if (!valid) {
+    forgetSessionModel(storage, sessionId);
+    return server;
+  }
+  const override = { provider: typeof rec.provider === 'string' ? rec.provider : '', model: rec.model };
+  if (override.provider === server.provider && override.model === server.model) {
+    forgetSessionModel(storage, sessionId);
+    return server;
+  }
+  return override;
+}
+
+// Body for POST /rename from the Edit Session form: only the fields that
+// changed (trimmed). Returns null when nothing changed, or { error } when the
+// form cannot be saved. Workspace paths must be absolute or start with ~.
+export function editSessionPayload(sessionId, current, next) {
+  const cur = current || {};
+  const nxt = next || {};
+  const title = String(nxt.title == null ? '' : nxt.title).trim();
+  const workspace = String(nxt.workspace == null ? '' : nxt.workspace).trim();
+  const curTitle = String(cur.title || '').trim();
+  const curWs = String(cur.workspace || '').trim().replace(/\/+$/, '') || (cur.workspace ? '/' : '');
+  if (!title) return { error: 'Enter a session name' };
+  const body = { session_id: sessionId };
+  if (title !== curTitle) body.title = title;
+  if (workspace) {
+    if (!workspace.startsWith('/') && !workspace.startsWith('~')) {
+      return { error: 'Workspace must be a full path starting with / or ~' };
+    }
+    const normWs = workspace.length > 1 ? workspace.replace(/\/+$/, '') : workspace;
+    if (normWs !== curWs) body.workspace = normWs;
+  }
+  return (body.title || body.workspace) ? body : null;
 }

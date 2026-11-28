@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, usageModelRows, detectFsLanguage, extractChildSessionId, extractFrontmatter, stripFrontmatter, transformWikilinks, SLASH_COMMANDS, PALETTE_COMMANDS } from '../src/utils.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, usageModelRows, detectFsLanguage, extractChildSessionId, extractFrontmatter, stripFrontmatter, transformWikilinks, esc, SLASH_COMMANDS, PALETTE_COMMANDS } from '../src/utils.js';
 import { healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict } from '../src/utils.js';
 
 test('healthRetryDelayMs: backs off while offline and caps at 10 s', () => {
@@ -121,6 +121,37 @@ test('markdown fixtures: tables + task lists render', () => {
   assert.ok(render(taskMd).startsWith('TABLE:'));
   assert.equal(seenOpts.gfm, true, 'gfm must be on for tables/task-lists');
   assert.equal(seenOpts.breaks, true);
+});
+
+test('markdown inline code is escaped exactly once', () => {
+  const appjs = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+  const markedSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'vendor-marked.min.js'), 'utf8');
+  const marked = new Function(markedSrc + '; return marked;')();
+
+  const start = appjs.indexOf('function getMarkedRenderer()');
+  assert.ok(start >= 0, 'getMarkedRenderer missing');
+  let depth = 0, end = appjs.indexOf('{', start);
+  for (let j = end; j < appjs.length; j++) {
+    if (appjs[j] === '{') depth++;
+    else if (appjs[j] === '}') { depth--; if (!depth) { end = j; break; } }
+  }
+  const deps = {
+    marked, esc,
+    icon: () => '', queueMermaidRender: () => {}, encodePlantUmlHex: () => '',
+    getHljs: () => null, katex: undefined,
+  };
+  const getMarkedRenderer = new Function(...Object.keys(deps),
+    'let _qcodeMarkedRenderer = null;\n' + appjs.slice(start, end + 1) + '\nreturn getMarkedRenderer;')(...Object.values(deps));
+
+  const html = marked.parse('`if (speed > 0)` and `<button>` and `x & y`', {
+    renderer: getMarkedRenderer(), gfm: true, breaks: true,
+  });
+  // marked escapes inline code before calling the renderer; escaping it again
+  // is what showed users literal `&gt;`, `&lt;` and `&amp;` in chat.
+  assert.match(html, /<code class="md-inline-code">if \(speed &gt; 0\)<\/code>/);
+  assert.match(html, /<code class="md-inline-code">&lt;button&gt;<\/code>/);
+  assert.match(html, /<code class="md-inline-code">x &amp; y<\/code>/);
+  assert.doesNotMatch(html, /&amp;(?:gt|lt|amp);/, 'inline code must not be double-escaped');
 });
 
 test('new UI classes have CSS', () => {

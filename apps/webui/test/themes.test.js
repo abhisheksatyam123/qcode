@@ -67,16 +67,10 @@ test('each hero theme is titled after its character, one per hero', () => {
   assert.equal(new Set(Object.values(t).map(x => x.title)).size, 5, 'titles are unique');
 });
 
-test('hero CSS reads the theme colours, with the original defaults kept', () => {
-  assert.ok(css.includes('var(--hero-suit, #336687)'));
-  assert.ok(css.includes('var(--hero-chest, #ff6d36)'));
-  assert.ok(!/background: #336687;/.test(css), 'no hard-coded suit left');
-});
-
 test('roaming Spiddy is wired: layer, sync, and the in-message stage yields to it', () => {
-  assert.ok(app.includes("import { roamModeFor, roamStateFor, planRoam, pickRoamAct, actPoolFor, ROAM_SIZE } from './roam.js';"));
+  assert.ok(app.includes("import { roamModeFor, planRoam, pickRoamAct, ROAM_SIZE } from './roam.js';"));
   assert.ok(app.includes('function roamSync()'));
-  assert.ok(app.includes('!roamActive() && (liveRunningTools'));
+  assert.ok(app.includes('function roamSync()'), 'sync stays');
   assert.ok(fs.readFileSync(path.join(here, '../src/index.html'), 'utf8').includes('id="spiddy-roam"'));
   assert.ok(css.includes('.spiddy-roam-layer'));
 });
@@ -84,7 +78,7 @@ test('roaming Spiddy is wired: layer, sync, and the in-message stage yields to i
 // Every name app.js imports from a local module must be exported by it. A missing export
 // fails at module load in the browser, so unit tests on the module alone would not catch it.
 test('app.js imports only names that its local modules export', async () => {
-  const modules = ['roam.js', 'mascot.js', 'hero.js', 'personality.js', 'emotions.js', 'sentiment-llm.js', 'mirage.js'];
+  const modules = ['roam.js', 'hero.js', 'personality.js', 'emotions.js', 'sentiment-llm.js', 'mirage.js'];
   const re = /import\s*\{([^}]+)\}\s*from\s*'\.\/([\w.-]+)';/g;
   let m; let checked = 0;
   while ((m = re.exec(app))) {

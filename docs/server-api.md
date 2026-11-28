@@ -25,7 +25,7 @@ Unversioned JSON API served by `qcode serve` (default port 9080). WebUI static f
 | GET | `/tasks` | Live `TaskTool` subagent registry (`metadata.tasks`); `?parent_session_id=<id>` scopes to parent session |
 | GET | `/session/last` | Last active session metadata and message history; `?messages=0` omits `messages` |
 | GET | `/session/:id` | Session metadata (includes subagent rows, `agent_mode`, `reasoning_mode`, `parent_session_id`) plus `generating`, `turn`, `message_count`, `updated_at`; no history, cheap to poll |
-| POST | `/rename` | Rename session: `{"session_id": "...", "title": "..."}` |
+| POST | `/rename` | Edit session name and/or workspace: `{"session_id": "...", "title": "...", "workspace": "..."}` (title and workspace optional, at least one) |
 | POST | `/session/cancel` | Stop the running turn: `{"session_id": "..."}`; also `POST /session/:id/cancel` (alias `/abort`) |
 | POST | `/session/:id/mode` | Set agent mode: `{"agent_mode": "plan"|"orchestrator"}` |
 | DELETE | `/session/:id` | Permanently delete session and cascade delete all messages |
@@ -159,18 +159,22 @@ Creates a session row in SQLite and returns the generated UUID and resolved disp
   ]
   ```
 
-#### Rename Session (`POST /rename`)
-- **Request Body**:
+#### Edit Session (`POST /rename`)
+Changes the session name, its workspace directory, or both.
+- **Request Body** (`title` and `workspace` are optional; at least one is required):
   ```json
   {
     "session_id": "3f6e4a2d-8b1c-4f9e-9d2a-1c5e7b3a9f0d",
-    "title": "Refactored Core Module"
+    "title": "Refactored Core Module",
+    "workspace": "~/project/core"
   }
   ```
-- **Response (200 OK)**:
+- `workspace` is trimmed, `~` expands to `$HOME`, and the result is normalized (no trailing `/`). It must be an absolute path to an existing directory. Later turns, uploads and the Files view use the new directory.
+- **Response (200 OK)**: the stored values.
   ```json
-  {"ok": true}
+  {"ok": true, "id": "3f6e4a2d-...", "title": "Refactored Core Module", "workspace": "/home/user/project/core"}
   ```
+- **Errors**: `400` `title or workspace is required`, `workspace must be an absolute path`, `workspace not found: <path>`; `404` `session not found` (when `workspace` is given); `409` `cannot change workspace while a turn is running`.
 
 ## Filesystem (Session Workspace)
 

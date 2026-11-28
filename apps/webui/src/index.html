@@ -134,7 +134,11 @@
             <input type="file" id="attach-input" multiple hidden tabindex="-1" aria-hidden="true">
             <textarea id="prompt-input" placeholder="Ask QCode anything…" rows="1" aria-label="Message QCode"></textarea>
             <div class="input-actions">
-              <span class="input-info"><span><kbd>/</kbd> commands</span><span><kbd>Shift</kbd><kbd>Enter</kbd> newline</span><span><kbd>Esc</kbd> stop</span></span>
+              <div class="composer-meta">
+                <button id="composer-model" class="composer-model hidden" type="button" aria-label="Active model" title="Change model"></button>
+                <span class="composer-meta-sep" aria-hidden="true">·</span>
+                <span class="input-info"><span><kbd>/</kbd> commands</span><span><kbd>Shift</kbd><kbd>Enter</kbd> newline</span><span><kbd>Esc</kbd> stop</span></span>
+              </div>
               <div class="composer-actions">
                 <button id="retry-btn" class="retry-btn" type="button" aria-label="Retry last prompt" title="Retry last prompt (/retry)"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
                 <button id="pause-btn" class="pause-btn hidden" type="button" aria-label="Pause generation" title="Pause (Esc)">
@@ -328,17 +332,6 @@
               </button>
             </div>
             <div class="settings-field-hint">Changes UI colors and syntax highlighting.</div>
-          </div>
-
-          <div class="settings-field-group">
-            <label for="mascot-style-select" class="settings-field-label">Mascot</label>
-            <div class="control-group">
-              <select id="mascot-style-select" title="How the roaming mascot is drawn">
-                <option value="3d">3D chibi (WebGL)</option>
-                <option value="classic">Classic CSS</option>
-              </select>
-            </div>
-            <div class="settings-field-hint">Shown on the five hero themes. 3D uses WebGL and animates the whole move set; classic is the lightweight fallback.</div>
           </div>
         </section>
 

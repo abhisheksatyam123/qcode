@@ -54,6 +54,11 @@ TEST_F(SessionStoreTest, CreateListRenameDelete) {
     rename_session(sid, "Renamed");
     EXPECT_EQ(get_session_title(sid), "Renamed");
 
+    set_session_workspace(sid, "/other/ws");
+    EXPECT_EQ(get_session_workspace(sid), "/other/ws");
+    set_session_workspace("bad/id", "/x");  // invalid id: no-op
+    EXPECT_EQ(get_session_workspace(sid), "/other/ws");
+
     set_session_provider_model(sid, "openai", "gpt-4");
     auto list = list_sessions_full();
     ASSERT_EQ(list.size(), 1u);

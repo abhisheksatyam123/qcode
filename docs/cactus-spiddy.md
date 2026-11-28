@@ -26,7 +26,9 @@ path. Spiddy's animation label therefore comes from:
 1. `apps/webui/src/emotions.js` — rule classifier (default, instant, offline), or
 2. `apps/webui/src/sentiment-llm.js` — optional small **text** model via
    `tools/spiddy_sentiment_bridge.py` (llama.cpp or transformers), see
-   `docs/spiddy-sentiment.md`.
+   `docs/spiddy-sentiment.md`. Not wired into the WebUI chat: `classifySentiment` and
+   `refineClip` have no callers. The `qcodeSpiddy.setSentimentEndpoint` hook still stores
+   an endpoint, but nothing calls it for chat replies.
 
 ## Run the Mirage bridge
 

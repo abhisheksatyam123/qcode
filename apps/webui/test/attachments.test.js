@@ -74,7 +74,8 @@ test('app.js wires attachments into generate, upload and the composer', () => {
   // Upload uses the raw-body route; images never go to it.
   assert.match(app, /\/upload\?name=' \+ encodeURIComponent\(att\.name\)/);
   assert.match(app, /\.\.\.\(images && images\.length \? \{ attachments: images \} : \{\}\)/);
-  assert.match(app, /Wait for the current reply before sending images/);
+  // T34.1: image prompts queue client-side while a turn runs (no rejection).
+  assert.doesNotMatch(app, /Wait for the current reply before sending images/);
   assert.match(app, /Wait for attachments to finish uploading/);
   assert.match(app, /revokeObjectURL/);
   for (const id of ['attach-btn', 'attach-input', 'attachment-tray']) {

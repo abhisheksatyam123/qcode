@@ -1635,6 +1635,22 @@ void rename_session(const std::string& session_id, const std::string& new_title)
 
 }
 
+void set_session_workspace(const std::string& session_id, const std::string& workspace) {
+    if (session_id.empty() || !is_valid_session_id(session_id)) return;
+    auto db_lock = SharedDbHandle::instance().acquire();
+    sqlite3* db = db_lock.db;
+    if (!db) return;
+
+    const char* sql = "UPDATE sessions SET workspace = ? WHERE id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+    if (prepare_stmt(db, sql, &stmt)) {
+        sqlite3_bind_text(stmt, 1, workspace.c_str(), -1, SQLITE_STATIC);
+        sqlite3_bind_text(stmt, 2, session_id.c_str(), -1, SQLITE_STATIC);
+        sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+    }
+}
+
 std::pair<std::string, std::string> get_session_provider_model(const std::string& session_id) {
     if (session_id.empty() || !is_valid_session_id(session_id)) return {};
     auto db_lock = SharedDbHandle::instance().acquire();

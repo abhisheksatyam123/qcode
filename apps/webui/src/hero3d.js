@@ -7,7 +7,7 @@
 //
 // Three.js is served from /vendor-three.min.js and loaded before app.js. The renderer is
 // transparent, pointer-events: none, and sized to its container, so it can sit in the same
-// overlay layer as the CSS mascot without intercepting chat input.
+// overlay layer (#spiddy-roam) without intercepting chat input.
 //
 // Contract: docs/mascot.md.
 
@@ -596,8 +596,8 @@ export function hero3dLineFor(heroOrTheme, mode = 'idle', seed = '') {
   return lines[hero3dHash(seed) % lines.length];
 }
 
-// A hero-specific line for a classic-mascot clip (pose + emotion), mirroring the old
-// personality quip selection without borrowing another hero's voice.
+// A hero-specific line for a mascot clip (pose + emotion), mirroring the personality quip
+// selection without borrowing another hero's voice.
 const HERO3D_CLIP_MODE = {
   intro: 'greeting',
   think: 'think',
@@ -654,7 +654,7 @@ export function expressionForEmotion(emotion) {
   return EMOTION_EXPRESSION[emotion] || 'neutral';
 }
 
-// True when a WebGL context can be created. Used by the UI to fall back to the CSS mascot.
+// True when a WebGL context can be created. The UI shows no mascot when this is false.
 export function hero3dAvailable() {
   if (!THREE || !THREE.WebGLRenderer) return false;
   try {

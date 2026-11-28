@@ -1,28 +1,12 @@
-# Mascot attach contract (Spiddy)
+# Mascot (Spiddy 3D chibi)
 
-How to mount the Spiddy mascot into the WebUI, drive it, and supply its vision
-assets. Code: `apps/webui/src/mascot.js`. Character markup and CSS: `hero.js`,
-`emotions.js`, `style.css` (`html[data-hero="spiddy"]`).
+How the WebUI mascot is drawn, driven, and how its vision assets are fetched. The 3D
+chibi is the only mascot. Code: `apps/webui/src/hero3d.js` (renderer, models, moves,
+dialogue), `hero.js` (act list and tool/sentiment-to-pose helpers), `roam.js` (move
+pools and roam planning), `emotions.js` (chat emotion classifier), and
+`vendor-three.min.js` (three.js).
 
-## 1. Mount
-
-The theme CSS only draws the character under `<html data-hero="spiddy">`. The host
-sets that attribute; `attachMascot` does not change the theme.
-
-```js
-import { attachMascot } from './mascot.js';
-
-document.documentElement.dataset.hero = 'spiddy';
-const mascot = attachMascot(document.getElementById('slot'), {
-  state: { pose: 'think', emotion: 'focused', caption: 'Reading the diff' },
-  className: 'my-slot',            // optional extra class on the mount element
-});
-```
-
-The mount is a `<div class="mascot-mount" data-mascot="spiddy">` appended to the
-container. Attaching again to the same container destroys the previous mount first.
-
-## 1b. 3D renderer
+## 1. 3D renderer
 
 The same five hero themes can draw the mascot with the ported 3D chibi renderer
 instead of the CSS character. It uses the original demo's five models, nine
@@ -46,12 +30,12 @@ hero.update({ animation: 'batarang', expression: 'happy' });
 hero.destroy();
 ```
 
-The controller mirrors `attachMascot`: `update(patch)`, `state`, `destroy()`, plus
-`setHero`, `setExpression`, `setAnimation`, `setCaption`, `moveTo`, and
-`setReducedMotion`. The three.js canvas fills its container; `moveTo` sets the
-anchor as a top-left box in container pixels. The WebUI calls it with the fixed
-top-right anchor so the model does not wander over the conversation. The canvas is
-transparent and `pointer-events: none`, and the only DOM text is the caption bubble.
+The controller exposes `update(patch)`, `state`, `destroy()`, plus `setHero`,
+`setExpression`, `setAnimation`, `setCaption`, `moveTo`, and `setReducedMotion`. The
+three.js canvas fills its container; `moveTo` sets the anchor as a top-left box in
+container pixels. The WebUI calls it with the fixed top-right anchor so the model does
+not wander over the conversation. The canvas is transparent and `pointer-events: none`,
+and the only DOM text is the caption bubble.
 
 Theme mapping:
 
@@ -63,13 +47,14 @@ Theme mapping:
 | `spiddy-jade` | `hulk` |
 | `spiddy-brick` | `legobatman` |
 
-Settings → Appearance → Mascot chooses `3D chibi (WebGL)` or `Classic CSS`
-(`localStorage['qcode-mascot-style']`). If three.js or WebGL is unavailable, the
-WebUI logs once, stores `classic`, and keeps the CSS renderer. The 3D renderer,
-the generated textures, and the original move choreography live in
+There is no mascot option in Settings and no CSS renderer. If WebGL or three.js is
+unavailable, the WebUI logs one `console.warn` and shows no mascot. On load it removes
+the legacy `localStorage['qcode-mascot-style']` key.
+
+The renderer, the generated textures, and the original move choreography live in
 `src/hero3d.js`; the vendored library is `src/vendor-three.min.js`.
 
-### 1c. 3D behaviour in the chat
+### 1.1 3D behaviour in the chat
 
 Each hero now has **24 moves**: the original twelve signature moves plus twelve
 shared-but-hero-flavoured acts (`think`, `search`, `wave`, `spin`, `jump`,
@@ -98,7 +83,7 @@ them and every entry is asserted to be a real move by `test/hero3d.test.js`.
 The 3D mascot is pinned, so only the act and caption change — it does not move
 around the chat pane.
 
-### 1d. Expressions and dialogue
+### 1.2 Expressions and dialogue
 
 Every roam tick advances an index, so the face is not stuck on one expression.
 `hero3dExpressionFor({ mode, index })` cycles **all nine expressions**
@@ -112,63 +97,18 @@ Dialogue is per hero in `HERO3D_VOICE`, with seven pools each (`greeting`,
 mode, seed)` only ever returns a line from the current hero's own pool, so Batman
 says Gotham lines, Iron Man says JARVIS/Stark lines, Hulk speaks in HULK caps, and
 the LEGO hero talks about bricks — one hero never borrows another hero's dialogue.
-The same pools back the classic CSS renderer: greetings use the `greeting` pool,
-live replies go through `hero3dQuipFor(theme, clip)` (pose/emotion mapped to a
-pool), and roaming captions use the active mode. Switching Mascot between 3D and
-Classic therefore keeps the character's own voice.
 
-## 2. Drive
+## 2. Roaming moves
 
-| Call | Effect |
-| --- | --- |
-| `mascot.update(patch)` | Merge `patch` into the state and re-render. Returns the new state. |
-| `mascot.say(text)` | Shorthand for `update({ caption: text })`. |
-| `mascot.state` | Copy of the current normalized state. |
-| `mascot.destroy()` | Remove the element. Later calls are no-ops. |
-
-A patch that changes the clip (`pose`, `emotion`, `intensity`, `text`) re-picks the
-motion unless the patch sets `motion` itself. A caption-only patch keeps the motion.
-
-## 3. State
-
-| Field | Values | Default |
-| --- | --- | --- |
-| `pose` | `intro think computer phone tools build` | `think` |
-| `emotion` | `happy surprised worried focused proud sad angry sleepy excited confused goofy dizzy` | `focused` |
-| `intensity` | `low mid high` | `mid` |
-| `motion` | `idle bounce shake sway` | from the catalog (stable per text) |
-| `caption` | string, whitespace collapsed, max 140 chars | pose caption |
-| `bubble` | string, max 200 chars (speech bubble) | none |
-| `act` | `run swing crawl thwip backflip dance sit peek hero cheer salute sneak moonwalk nap spin wave hang glide batarang brood flight unibeam smash thunderclap rage leap masterbuild rock` | none (plain pose) |
-| `text` | input only, used to pick a stable motion | none |
-
-Invalid values fall back; nothing throws. Every resolved clip goes through
-`clipForEmotion`, so the combination always exists in the 864-row catalog
-(12 emotions x 3 intensities x 6 poses x 4 motions). Captions and bubbles are
-HTML-escaped by `hero.js`.
-
-Pure helpers (no DOM, unit-tested):
-
-- `normalizeMascotState(input)` returns a valid state.
-- `mascotMarkup(state)` returns the HTML string.
-- `mascotStateFromEvents({ text, toolEvents, pose, caption, bubble })` derives a state
-  from a chat message: pose from the running tool, emotion and intensity from the
-  rule classifier (`sentimentFor`). No model call.
-
-An `act` is a whole-character routine (CSS in `style.css`, `.hero-act-<name>`). It owns
-the body animation while it plays, so it replaces the `motion` bob. `hang` is an act
-(arms out, on the thread); pose `intro` is the separate greeting that drops in from the
-thread. Reduced-motion users get the static pose.
-
-Roaming Spiddy (`roam.js`) picks acts from pools: idle uses the theme's own list
+Roaming Spiddy (`roam.js`) picks moves from pools: idle uses the theme's own list
 (`THEME_POOLS`: Spider-Man, Batman, Iron Man, Hulk and Brick Batman each have their own
 set); busy modes use `ROAM_POOLS` (think: sit, nap, brood; tools: thwip, run, peek;
-success: cheer, salute, hero; error: sit, peek). Reduced motion turns acts off.
+success: cheer, salute, hero; error: sit, peek). `planRoam` takes `reduced` as an input.
 
-The acts are original choreography on the original Spiddy parts, not a port of any
-third-party character or artwork. They need no WebGL or extra library.
+The moves are original choreography on the original Spiddy models, not a port of any
+third-party character or artwork.
 
-## 4. Vision assets (Mirage in the browser)
+## 3. Vision assets (Mirage in the browser)
 
 Mirage's in-browser path needs three files in one directory: `cactus.js`,
 `cactus.wasm`, and `mirage.cact`. They are about 21 MB and are **not committed**.
@@ -199,9 +139,7 @@ qcodeSpiddy.setMirageWasmBase('/mirage-wasm')   // localStorage['qcode-mirage-wa
 returns `null`. Measured in headless Chromium: first call 28–30 s (weights load plus a
 512 px describe), then about 17 s per describe. Single-threaded.
 
-## 5. Not in scope here
+## 4. Not in scope here
 
-- Wiring the mount into `app.js`. `attachMascot` is ready; the chat keeps using
-  `heroMarkup` directly until a host opts in.
 - Serving the bundle from the qcode server by default. Needs a decision on where
   the 21 MB lives in deployments.

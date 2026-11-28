@@ -5,7 +5,7 @@ import { heroPoseForToolEvents, heroEmotionForToolEvents, HERO_ACTS } from './he
 import { lineFor } from './personality.js';
 
 export const ROAM_MODES = ['idle', 'think', 'tools', 'success', 'error'];
-// Spiddy's footprint in px: the hero plus its caption (style.css .mascot-roam is 160px wide).
+// Spiddy's footprint in px: the hero plus its caption (the 3D mascot sits in a 160px-wide box).
 export const ROAM_SIZE = { mascotWidth: 160, mascotHeight: 150 };
 export const ROAM_MARGIN = 8;          // px kept between Spiddy and the chat edge
 export const ROAM_MIN_TRAVEL = 0.3;    // a new spot must be this far (fraction of box diagonal) from the last

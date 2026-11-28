@@ -17,6 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include <qcode/tools/image_tool.h>
+#include <qcode/vision/image_fit.h>
 
 #include <algorithm>
 #include <atomic>
@@ -490,6 +491,14 @@ auto handle_generate = [bus, providers_list, default_workspace](const std::strin
                 attachment_error("unsupported attachment media type: " + mime);
                 return;
             }
+            // Store the attachment at the size providers accept: the history
+            // (and its images) is resent every turn, so an oversized original
+            // is both a later 400 and permanent bytes in SQLite. Paths above
+            // already come back fitted from ImageTool.
+            if (auto fitted = qcode::fit_image_to_provider_limits(data_b64, mime)) {
+                data_b64 = std::move(fitted->data);
+                mime = std::move(fitted->mime_type);
+            }
             image_attachments.emplace_back(data_b64, mime, desc);
         }
     }
@@ -883,21 +892,65 @@ svr.Post("/sessions", [default_workspace, providers_list](const httplib::Request
 svr.Post("/rename", [](const httplib::Request& req, httplib::Response& res) {
     nlohmann::json body;
     if (!parse_object_body(req.body, res, body)) return;
-    if (!check_fields(body, res, {{"session_id", FieldType::String}, {"title", FieldType::String}})) return;
+    if (!check_fields(body, res, {{"session_id", FieldType::String}, {"title", FieldType::String},
+                                  {"workspace", FieldType::String}})) return;
     std::string session_id = body.value("session_id", "");
     std::string new_title = body.value("title", "");
+    std::string new_workspace = body.value("workspace", "");
+    auto trim = [](std::string s) {
+        const auto b = s.find_first_not_of(" \t\r\n");
+        if (b == std::string::npos) return std::string();
+        const auto e = s.find_last_not_of(" \t\r\n");
+        return s.substr(b, e - b + 1);
+    };
+    new_workspace = trim(new_workspace);
     if (session_id.empty() || !qcode::session::is_valid_session_id(session_id)) {
         res.status = 400;
         res.set_content(R"({"error":"invalid session_id"})", "application/json");
         return;
     }
-    if (new_title.empty()) {
+    if (new_title.empty() && new_workspace.empty()) {
         res.status = 400;
-        res.set_content(R"({"error":"title is required"})", "application/json");
+        res.set_content(R"({"error":"title or workspace is required"})", "application/json");
         return;
     }
-    qcode::session::rename_session(session_id, new_title);
-    res.set_content(R"({"ok":true})", "application/json");
+    if (!new_workspace.empty()) {
+        if (!qcode::session::session_exists(session_id)) {
+            send_error(res, 404, "session not found");
+            return;
+        }
+        namespace fs = std::filesystem;
+        fs::path ws_path(expand_tilde(new_workspace));
+        if (!ws_path.is_absolute()) {
+            send_error(res, 400, "workspace must be an absolute path");
+            return;
+        }
+        ws_path = ws_path.lexically_normal();
+        std::string ws = ws_path.string();
+        while (ws.size() > 1 && ws.back() == '/') ws.pop_back();
+        std::error_code ec;
+        if (!fs::is_directory(ws, ec)) {
+            send_error(res, 400, "workspace not found: " + ws);
+            return;
+        }
+        if (ws != qcode::session::get_session_workspace(session_id)) {
+            if (auto live = find_session(session_id)) {
+                std::lock_guard<std::mutex> lock(live->queue_mutex);
+                if (live->generating) {
+                    send_error(res, 409, "cannot change workspace while a turn is running");
+                    return;
+                }
+            }
+            qcode::session::set_session_workspace(session_id, ws);
+        }
+    }
+    if (!new_title.empty()) qcode::session::rename_session(session_id, new_title);
+    res.set_content(nlohmann::json({
+        {"ok", true},
+        {"id", session_id},
+        {"title", qcode::session::get_session_title(session_id)},
+        {"workspace", qcode::session::get_session_workspace(session_id)}
+    }).dump(), "application/json");
 });
 
 // ── Cancel session generation ──

@@ -117,6 +117,9 @@ std::optional<SessionInfo> get_session_info(const std::string& session_id);
 // Rename a session title
 void rename_session(const std::string& session_id, const std::string& new_title);
 
+// Change the workspace directory a session works in (no path validation here).
+void set_session_workspace(const std::string& session_id, const std::string& workspace);
+
 // Update the provider/model associated with a session (keeps the stored
 // selection in sync with what was actually used for generation)
 void set_session_provider_model(const std::string& session_id, const std::string& provider, const std::string& model);

@@ -180,3 +180,26 @@ Limits to know about:
 - The token is printed to the terminal at startup and is never written to the
   server logs.
 - Restarting the server with a new token signs out every browser.
+
+## Tool process memory limits
+
+The `bash` tool runs commands that the agent starts (builds, test runners, dev
+servers, browsers). On Linux, when a systemd user manager is reachable, each
+command runs in its own transient systemd scope instead of the server's
+cgroup. A runaway command is then OOM-killed inside its own scope, or reclaimed
+by systemd-oomd as the heaviest cgroup, while the server keeps running.
+
+The scope is enabled only when all of these hold: Linux (not Android),
+`systemd-run` is on `PATH` (or at `/usr/bin/systemd-run`), and
+`$XDG_RUNTIME_DIR/systemd/private` or `$XDG_RUNTIME_DIR/bus` exists. The first
+use probes `systemd-run --user --scope ... true`; if the probe fails, the tool
+falls back to a plain `sh -c` child. These environment variables tune it:
+
+- `QCODE_TOOL_SCOPE=0` disables scopes (the fallback is the old behaviour:
+  children are charged to the server's cgroup).
+- `QCODE_TOOL_MEMORY_MAX` sets the scope's `MemoryMax`; default `60%` of
+  physical RAM.
+- `QCODE_TOOL_SWAP_MAX` sets the scope's `MemorySwapMax`; default `1G`.
+
+The server unit's own `MemoryHigh`/`MemoryMax` still bound the server process
+and any unscoped fallback commands.

@@ -89,9 +89,8 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta } from './utils.js';
-import { heroMarkup, heroPoseForToolEvents } from './hero.js';
-import { classifySentiment, refineClip, getEndpoint, setEndpoint } from './sentiment-llm.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload } from './utils.js';
+import { getEndpoint, setEndpoint } from './sentiment-llm.js';
 import { describeImage, getMirageEndpoint, setMirageEndpoint, getMirageWasmBase, setMirageWasmBase } from './mirage.js';
 
 // Console handle for the optional model-backed sentiment (docs/spiddy-sentiment.md).
@@ -106,11 +105,9 @@ try {
     getMirageWasmBase: getMirageWasmBase,
   });
 } catch (_) {}
-import { clipFor } from './emotions.js';
 import { lineFor } from './personality.js';
-import { attachMascot } from './mascot.js';
-import { attachHero3D, hero3dForTheme, hero3dAnimationFor, hero3dPoolFor, hero3dExpressionFor, hero3dLineFor, hero3dQuipFor, hero3dHasSearchTool } from './hero3d.js';
-import { roamModeFor, roamStateFor, planRoam, pickRoamAct, actPoolFor, ROAM_SIZE } from './roam.js';
+import { attachHero3D, hero3dForTheme, hero3dAnimationFor, hero3dPoolFor, hero3dExpressionFor, hero3dLineFor, hero3dHasSearchTool } from './hero3d.js';
+import { roamModeFor, planRoam, pickRoamAct, ROAM_SIZE } from './roam.js';
 // ── SVG Icons ──
 const SVG_ICONS = {
   chat: `<svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
@@ -336,9 +333,25 @@ function updateSettingsModalModelInfo() {
   display.append(nameEl, provEl);
 }
 
-function syncMascotStyleSelect() {
-  if (!mascotStyleSelect) return;
-  mascotStyleSelect.value = (hero3dDisabled || mascotStyle === 'classic') ? 'classic' : '3d';
+// The composer hint line mirrors the active selection. Prefer the provider's
+// display name for the model and fall back to the raw id when it is unknown.
+function updateComposerModelLabel() {
+  if (!composerModelBtn) return;
+  const provider = (state.providers || []).find(p => p.id === state.provider);
+  let name = state.model || '';
+  if (provider && Array.isArray(provider.models)) {
+    const m = provider.models.find(x => x.id === state.model);
+    if (m && m.name) name = m.name;
+  }
+  if (!name) {
+    composerModelBtn.textContent = '';
+    composerModelBtn.classList.add('hidden');
+    return;
+  }
+  composerModelBtn.textContent = name;
+  composerModelBtn.title = 'Change model' + (provider && provider.name ? ' (' + provider.name + ')' : '');
+  composerModelBtn.setAttribute('aria-label', 'Active model: ' + name + ' — change model');
+  composerModelBtn.classList.remove('hidden');
 }
 
 function openSettingsModal() {
@@ -347,7 +360,6 @@ function openSettingsModal() {
   if (!modal) return;
   updateSettingsModalModelInfo();
   syncThemeSelectLabel();
-  syncMascotStyleSelect();
   modal.classList.remove('hidden');
   modal.classList.add('active');
   if (btn) btn.setAttribute('aria-expanded', 'true');
@@ -456,6 +468,7 @@ const pauseBtn = document.getElementById('pause-btn');
 const retryBtn = document.getElementById('retry-btn');
 const settingsClearChatBtn = document.getElementById('settings-clear-chat-btn');
 const providerSelect = document.getElementById('provider-select');
+const composerModelBtn = document.getElementById('composer-model');
 const reasoningSelect = document.getElementById('reasoning-select');
 const statusSessionIndicator = document.getElementById('header-session-status');
 const settingsBtn = document.getElementById('settings-btn');
@@ -463,7 +476,6 @@ const settingsModal = document.getElementById('settings-modal');
 const settingsModalClose = document.getElementById('settings-modal-close');
 const settingsSwitchModelBtn = document.getElementById('settings-switch-model-btn');
 const settingsActiveModelDisplay = document.getElementById('settings-active-model-display');
-const mascotStyleSelect = document.getElementById('mascot-style-select');
 const viewsToggleBtn = document.getElementById('views-toggle-btn');
 const activeViewBadge = document.getElementById('active-view-badge');
 const sessionsToggleBtn = document.getElementById('sessions-toggle-btn');
@@ -626,15 +638,10 @@ try {
   else if (localStorage.getItem('qcode-spiddy-still') === '1') mascotState = 'pause'; // legacy stop
 } catch (_) {}
 let roamTicker = null;  // one-second sync while a Spiddy theme is on
-let roamCtlKind = null; // '3d' | 'classic', which renderer roamCtl is
 let roamExpressionIdx = 0; // advances each 3D tick so every expression is used
-const MASCOT_STYLE_KEY = 'qcode-mascot-style';
-let mascotStyle = '3d';
-try {
-  const savedStyle = localStorage.getItem(MASCOT_STYLE_KEY);
-  if (savedStyle === 'classic' || savedStyle === '3d') mascotStyle = savedStyle;
-} catch (_) {}
-let hero3dDisabled = false; // set once if WebGL/three.js is unavailable
+// The CSS mascot is gone; drop its stored choice once so it never lingers in storage.
+try { localStorage.removeItem('qcode-mascot-style'); } catch (_) {}
+let hero3dDisabled = false; // set once if WebGL/three.js is unavailable: then no mascot is shown
 
 const THEMES = {
   "qcode": {
@@ -852,6 +859,7 @@ async function init() {
   restoreSessionsCollapseState();
   restoreFsTreeState();
   updateSettingsModalModelInfo();
+  updateComposerModelLabel();
   window.addEventListener('resize', () => {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebar-overlay');
@@ -969,8 +977,44 @@ function applyProviderModel(providerId, modelId) {
   state.provider = resolved.provider;
   state.model = resolved.model;
   updateSettingsModalModelInfo();
+  updateComposerModelLabel();
+  syncActiveSessionModel();
   return resolved.provider === providerId ||
     state.providers[pidx].name === providerId;
+}
+
+// Mirrors the picker's provider/model onto the open session so Session Stats
+// shows the current model right away. The server stores the model only on the
+// next generate, so an open Stats tab is re-rendered from the local selection.
+// T36.5: the switch is also remembered per session (localStorage) so it
+// survives reload and session switches until the server stores it.
+function sessionModelStorage() {
+  try { return window.localStorage || null; } catch (_) { return null; }
+}
+
+// Restoring a session's own pair is not a user switch: it must not write a
+// fallback pair over the remembered/server-stored model.
+let restoringSessionModel = false;
+function restoreSessionProviderModel(providerId, modelId) {
+  restoringSessionModel = true;
+  try {
+    return applyProviderModel(providerId, modelId);
+  } finally {
+    restoringSessionModel = false;
+  }
+}
+
+function syncActiveSessionModel() {
+  const session = state.openSessions.find(s => s.id === state.sessionId);
+  if (session) {
+    session.provider = state.provider;
+    session.model = state.model;
+    if (!restoringSessionModel) rememberSessionModel(sessionModelStorage(), session.id, state.provider, state.model);
+  }
+  if (state.activeTab === 'stats' && session && lastStatsData
+      && lastStatsData.id === session.id) {
+    renderStatsTab(lastStatsData);
+  }
 }
 
 function setupViewportHandler() {
@@ -1078,11 +1122,7 @@ function setupEventListeners() {
   if (providerSelect) {
     providerSelect.addEventListener('change', () => {
       onProviderChange(parseInt(providerSelect.value, 10));
-      const session = state.openSessions.find(s => s.id === state.sessionId);
-      if (session) {
-        session.provider = state.provider;
-        session.model = state.model;
-      }
+      syncActiveSessionModel();
     });
   }
   promptInput.addEventListener('input', () => {
@@ -1363,6 +1403,9 @@ function setupEventListeners() {
   if (settingsBtn) {
     settingsBtn.addEventListener('click', openSettingsModal);
   }
+  if (composerModelBtn) {
+    composerModelBtn.addEventListener('click', () => handleModelCommand(''));
+  }
   if (settingsModalClose) {
     settingsModalClose.addEventListener('click', closeSettingsModal);
   }
@@ -1375,17 +1418,6 @@ function setupEventListeners() {
     settingsSwitchModelBtn.addEventListener('click', () => {
       closeSettingsModal();
       handleModelCommand('');
-    });
-  }
-  if (mascotStyleSelect) {
-    mascotStyleSelect.addEventListener('change', () => {
-      mascotStyle = mascotStyleSelect.value === 'classic' ? 'classic' : '3d';
-      if (mascotStyle === '3d') hero3dDisabled = false;
-      try { localStorage.setItem(MASCOT_STYLE_KEY, mascotStyle); } catch (_) {}
-      if (roamCtl) { roamCtl.destroy(); roamCtl = null; roamCtlKind = null; }
-      roamKey = '';
-      roamSync();
-      syncMascotStyleSelect();
     });
   }
   const headerSessionInfo = document.querySelector('.header-session-info');
@@ -1582,44 +1614,9 @@ function setConnectionOnline(online) {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  NEW SESSION MODAL
-// ═══════════════════════════════════════════════════════════════════
-
-// New Session dialog. The folder browser is the only workspace picker: it lists
-// the child folders of the directory in the box. Tap a folder to select it and
-// list its children, Up goes to the parent, and Create uses the folder shown.
-function showNewSessionModal() {
-  const defaultWs = state.sessionWorkspace || '';
-  modalOverlay.innerHTML = `
-    <div class="picker-modal new-session-modal">
-      <div class="picker-header">New Session</div>
-      <div style="font-size:12px;color:var(--text-muted, #94a3b8);margin-bottom:4px;">Session Title</div>
-      <input class="rename-input" id="ns-title" type="text" placeholder="Session title (optional)" style="margin-bottom:10px;" />
-      <div style="font-size:12px;color:var(--text-muted, #94a3b8);margin-bottom:4px;">Workspace Directory</div>
-      <input class="rename-input" id="ns-workspace" type="text" placeholder="Type a path, e.g. ~/notes" value="${esc(defaultWs)}" autocomplete="off" />
-      <div class="fb-browser" id="ns-browser" style="display:none;">
-        <div class="fb-head">
-          <button class="fb-up" id="ns-fb-up" type="button" title="Parent folder" aria-label="Parent folder">&uarr; Up</button>
-          <span class="fb-path" id="ns-fb-path"></span>
-        </div>
-        <div class="fb-error" id="ns-fb-error" style="display:none;"></div>
-        <div class="fb-list" id="ns-fb-list" aria-label="Subfolders"></div>
-      </div>
-      <div class="modal-actions" style="margin-top:12px;">
-        <button class="modal-btn secondary" id="ns-cancel">Cancel</button>
-        <button class="modal-btn primary" id="ns-create">Create</button>
-      </div>
-    </div>`;
-  modalOverlay.classList.add('active');
-
-  const titleInput = document.getElementById('ns-title');
-  const wsInput = document.getElementById('ns-workspace');
-  const fbBox = document.getElementById('ns-browser');
-  const fbUp = document.getElementById('ns-fb-up');
-  const fbPath = document.getElementById('ns-fb-path');
-  const fbError = document.getElementById('ns-fb-error');
-  const fbList = document.getElementById('ns-fb-list');
+// Folder browser behind a workspace path box (New Session, Edit Session): lists
+// the child folders of the directory in the box via /api/dirs.
+function attachFolderBrowser({ wsInput, fbBox, fbUp, fbPath, fbError, fbList }) {
   let fbSeq = 0;
   let fbCurrent = null;
   let fbAvailable = true;
@@ -1708,6 +1705,47 @@ function showNewSessionModal() {
     clearTimeout(browseTimer);
     browseTimer = setTimeout(followBox, 250);
   });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  NEW SESSION MODAL
+// ═══════════════════════════════════════════════════════════════════
+
+// New Session dialog. The folder browser is the only workspace picker: it lists
+// the child folders of the directory in the box. Tap a folder to select it and
+// list its children, Up goes to the parent, and Create uses the folder shown.
+function showNewSessionModal() {
+  const defaultWs = state.sessionWorkspace || '';
+  modalOverlay.innerHTML = `
+    <div class="picker-modal new-session-modal">
+      <div class="picker-header">New Session</div>
+      <div style="font-size:12px;color:var(--text-muted, #94a3b8);margin-bottom:4px;">Session Title</div>
+      <input class="rename-input" id="ns-title" type="text" placeholder="Session title (optional)" style="margin-bottom:10px;" />
+      <div style="font-size:12px;color:var(--text-muted, #94a3b8);margin-bottom:4px;">Workspace Directory</div>
+      <input class="rename-input" id="ns-workspace" type="text" placeholder="Type a path, e.g. ~/notes" value="${esc(defaultWs)}" autocomplete="off" />
+      <div class="fb-browser" id="ns-browser" style="display:none;">
+        <div class="fb-head">
+          <button class="fb-up" id="ns-fb-up" type="button" title="Parent folder" aria-label="Parent folder">&uarr; Up</button>
+          <span class="fb-path" id="ns-fb-path"></span>
+        </div>
+        <div class="fb-error" id="ns-fb-error" style="display:none;"></div>
+        <div class="fb-list" id="ns-fb-list" aria-label="Subfolders"></div>
+      </div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="modal-btn secondary" id="ns-cancel">Cancel</button>
+        <button class="modal-btn primary" id="ns-create">Create</button>
+      </div>
+    </div>`;
+  modalOverlay.classList.add('active');
+
+  const titleInput = document.getElementById('ns-title');
+  const wsInput = document.getElementById('ns-workspace');
+  const fbBox = document.getElementById('ns-browser');
+  const fbUp = document.getElementById('ns-fb-up');
+  const fbPath = document.getElementById('ns-fb-path');
+  const fbError = document.getElementById('ns-fb-error');
+  const fbList = document.getElementById('ns-fb-list');
+  attachFolderBrowser({ wsInput, fbBox, fbUp, fbPath, fbError, fbList });
 
   function close() { closeModal(); }
   document.getElementById('ns-cancel').addEventListener('click', close);
@@ -1931,14 +1969,15 @@ function showFuzzyPicker(title, items, activeId, onSelect, placeholder, initialQ
 
 
 
-function showRenameModal(targetSessionId, currentTitle) {
-  const sessionIdToRename = targetSessionId || state.sessionId;
-  const initialTitle = currentTitle !== undefined ? currentTitle : (state.sessionId === sessionIdToRename ? state.sessionTitle : '');
-
-  if (!sessionIdToRename) {
+// Edit Session: change the session's name and/or workspace directory.
+// POST /rename takes {session_id, title?, workspace?}; servers built before
+// workspace editing ignore `workspace` and answer without one.
+async function showEditSessionModal(targetSessionId) {
+  const sid = targetSessionId || state.sessionId;
+  if (!sid) {
     modalOverlay.innerHTML = `
       <div class="picker-modal">
-        <div class="picker-header">Rename Session</div>
+        <div class="picker-header">Edit Session</div>
         <div class="rename-message">No active session. Send a message first.</div>
         <div class="modal-actions"><button class="modal-btn secondary" id="modal-close-btn">Close</button></div>
       </div>`;
@@ -1946,50 +1985,140 @@ function showRenameModal(targetSessionId, currentTitle) {
     document.getElementById('modal-close-btn').addEventListener('click', closeModal);
     return;
   }
+  const session = state.openSessions.find(s => s.id === sid);
+  let current = {
+    title: session ? (session.title || '') : (sid === state.sessionId ? state.sessionTitle : ''),
+    workspace: session ? stripTags(session.workspace || '') : (sid === state.sessionId ? state.sessionWorkspace : '')
+  };
+  if (!current.workspace || !current.title) {
+    try {
+      const res = await fetch('/session/' + encodeURIComponent(sid), { cache: 'no-store' });
+      if (res.ok) {
+        const info = await res.json();
+        current = { title: current.title || info.title || '', workspace: current.workspace || info.workspace || '' };
+      }
+    } catch (_) { /* keep what we have */ }
+  }
+  const running = !!(session && session.generating);
   modalOverlay.innerHTML = `
-    <div class="picker-modal">
-      <div class="picker-header">Rename Session</div>
-      <input class="rename-input" id="rename-input" type="text" placeholder="Enter new title..." value="${esc(initialTitle)}" autofocus />
-      <div class="modal-actions">
-        <button class="modal-btn secondary" id="rename-cancel-btn">Cancel</button>
-        <button class="modal-btn primary" id="rename-ok-btn">Rename</button>
+    <div class="picker-modal new-session-modal edit-session-modal">
+      <div class="picker-header">Edit Session</div>
+      <label for="es-title" style="display:block;font-size:12px;color:var(--text-muted, #94a3b8);margin-bottom:4px;">Session Name</label>
+      <input class="rename-input" id="es-title" type="text" placeholder="Session name" value="${esc(current.title)}" style="margin-bottom:10px;" />
+      <label for="es-workspace" style="display:block;font-size:12px;color:var(--text-muted, #94a3b8);margin-bottom:4px;">Workspace Directory</label>
+      <input class="rename-input" id="es-workspace" type="text" placeholder="Type a path, e.g. ~/notes" value="${esc(current.workspace)}" autocomplete="off"${running ? ' disabled' : ''} />
+      ${running ? '<div class="fb-error" id="es-ws-hint" style="display:block;">Stop the running turn to change the workspace.</div>' : `
+      <div class="fb-browser" id="es-browser" style="display:none;">
+        <div class="fb-head">
+          <button class="fb-up" id="es-fb-up" type="button" title="Parent folder" aria-label="Parent folder">&uarr; Up</button>
+          <span class="fb-path" id="es-fb-path"></span>
+        </div>
+        <div class="fb-error" id="es-fb-error" style="display:none;"></div>
+        <div class="fb-list" id="es-fb-list" aria-label="Subfolders"></div>
+      </div>`}
+      <label for="es-pin" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted, #94a3b8);margin-top:10px;cursor:pointer;">
+        <input type="checkbox" id="es-pin" style="width:15px;height:15px;margin:0;accent-color:var(--warning, currentColor);"${state.pinned.includes(sid) ? ' checked' : ''} />
+        <span>Pin to top</span>
+      </label>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="modal-btn secondary" id="es-cancel">Cancel</button>
+        <button class="modal-btn primary" id="es-save">Save</button>
       </div>
     </div>`;
   modalOverlay.classList.add('active');
-  const input = document.getElementById('rename-input');
-  input.focus();
-  input.select();
-  async function doRename() {
-    const title = input.value.trim();
-    if (!title) { showToast('Enter a title', 'warning'); return; }
+  const titleInput = document.getElementById('es-title');
+  const wsInput = document.getElementById('es-workspace');
+  const pinInput = document.getElementById('es-pin');
+  const saveBtn = document.getElementById('es-save');
+  if (!running) {
+    attachFolderBrowser({
+      wsInput,
+      fbBox: document.getElementById('es-browser'),
+      fbUp: document.getElementById('es-fb-up'),
+      fbPath: document.getElementById('es-fb-path'),
+      fbError: document.getElementById('es-fb-error'),
+      fbList: document.getElementById('es-fb-list')
+    });
+  }
+  titleInput.focus();
+  titleInput.select();
+
+  async function doSave() {
+    const wantPinned = !!(pinInput && pinInput.checked);
+    const wasPinned = state.pinned.includes(sid);
+    const payload = editSessionPayload(sid, current, {
+      title: titleInput.value,
+      workspace: running ? current.workspace : wsInput.value
+    });
+    // The pin toggle is client-side, so apply it even when the server form
+    // itself has nothing to change (editSessionPayload returns null).
+    if (!payload) {
+      if (wantPinned !== wasPinned) setSessionPinned(sid, wantPinned);
+      closeModal();
+      return;
+    }
+    if (payload.error) { showToast(payload.error, 'warning'); return; }
+    saveBtn.disabled = true;
     try {
       const res = await fetch('/rename', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionIdToRename, title })
+        body: JSON.stringify(payload)
       });
-      if (res.ok) {
-        if (state.sessionId === sessionIdToRename) {
-          state.sessionTitle = title;
-          updateStatusBar();
-        }
-        const session = state.openSessions.find(s => s.id === sessionIdToRename);
-        if (session) {
-          session.title = title;
-        }
-        renderSessionTabs();
-        showToast('Renamed to: ' + title);
+      if (!res.ok) {
+        showToast('Could not update session: ' + await responseError(res), 'error');
+        return;
       }
-      else showToast('Could not rename session: ' + await responseError(res), 'error');
-    } catch (e) { showToast('Could not rename session: ' + e.message, 'error'); }
-    closeModal();
+      let data = {};
+      try { data = await res.json(); } catch (_) { data = {}; }
+      const title = data.title || payload.title || current.title;
+      const wsApplied = typeof data.workspace === 'string';
+      applySessionEdit(sid, { title, workspace: wsApplied ? data.workspace : current.workspace });
+      if (wantPinned !== wasPinned) setSessionPinned(sid, wantPinned);
+      closeModal();
+      if (payload.workspace && !wsApplied) {
+        showToast('Name saved. Restart the qcode server to change the workspace.', 'warning');
+      } else {
+        showToast('Session updated');
+      }
+    } catch (e) {
+      showToast('Could not update session: ' + e.message, 'error');
+    } finally {
+      saveBtn.disabled = false;
+    }
   }
-  document.getElementById('rename-ok-btn').addEventListener('click', doRename);
-  document.getElementById('rename-cancel-btn').addEventListener('click', closeModal);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); doRename(); }
-    if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
-    e.stopPropagation();
-  });
+  saveBtn.addEventListener('click', doSave);
+  document.getElementById('es-cancel').addEventListener('click', closeModal);
+  for (const el of [titleInput, wsInput]) {
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); doSave(); }
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+      e.stopPropagation();
+    });
+  }
+}
+
+// Apply a saved title/workspace to the open session, header, sidebar and Files.
+function applySessionEdit(sid, { title, workspace }) {
+  const session = state.openSessions.find(s => s.id === sid);
+  const wsChanged = !!session && stripTags(session.workspace || '') !== (workspace || '');
+  if (session) {
+    session.title = title;
+    session.workspace = workspace;
+  }
+  if (state.sessionId === sid) {
+    state.sessionTitle = title;
+    state.sessionWorkspace = stripTags(workspace || '');
+    updateStatusBar();
+  }
+  renderSessionTabs();
+  if (wsChanged) {
+    if (state.fsCache && state.fsCache[sid]) delete state.fsCache[sid];
+    if (state.sessionId === sid) {
+      state.fsDir = '';
+      state.fsReady = false;
+      if (state.activeTab === 'files') loadFilesTab();
+    }
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -2047,10 +2176,10 @@ function showSlashMenu(matches) {
 function updateSlashMenuSelection(items) { items.forEach((el, i) => { const on = i === slashActiveIdx; el.classList.toggle('active', on); el.setAttribute('aria-selected', String(on)); }); }
 function closeSlashMenu() { if (slashMenuEl) { slashMenuEl.style.display = 'none'; slashMenuEl.innerHTML = ''; } slashActiveIdx = -1; promptInput.setAttribute('aria-expanded', 'false'); }
 
-function addSystemMessage(text) {
+function addSystemMessage(text, notice = '') {
   const session = state.openSessions.find(s => s.id === state.sessionId);
   if (session) {
-    session.messages.push({ role: 'system', content: text });
+    session.messages.push({ role: 'system', content: text, ...(notice ? { notice } : {}) });
     if (session.id === state.sessionId) {
       renderMessages();
       scrollToBottom();
@@ -2100,24 +2229,61 @@ async function showAgentModePicker() {
 async function selectAgentMode(mode) {
   mode = normalizeAgentMode(mode);
   if (mode === 'subagent') return;
-  state.agentMode = mode;
   const session = state.openSessions.find(s => s.id === state.sessionId);
+  const previous = session ? session.agentMode : state.agentMode;
+  // A turn keeps the tools and prompt it started with, so a switch made while
+  // it runs only applies from the next message.
+  const appliesLater = !!(session && (session.generating || session.stream));
+  state.agentMode = mode;
   if (session) {
     session.agentMode = mode;
+    session.modeSeq = (session.modeSeq || 0) + 1;
+    session.modePending = true;
   }
-  syncMainHeader();
+  // updateStatusBar() paints the header Agent Mode button (there is no syncMainHeader).
+  updateStatusBar();
   try {
+    let res = null;
     if (state.sessionId) {
-      await fetch('/session/' + encodeURIComponent(state.sessionId) + '/mode', {
+      res = await fetch('/session/' + encodeURIComponent(state.sessionId) + '/mode', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ agent_mode: mode })
       });
     }
+    if (res && !res.ok) throw new Error(await responseError(res));
   } catch (e) {
     console.error('Failed to persist agent mode:', e);
+    if (session) {
+      session.agentMode = previous;
+      session.modeSeq = (session.modeSeq || 0) + 1;
+    }
+    state.agentMode = normalizeAgentMode(previous || 'normal');
+    updateStatusBar();
+    showToast('Could not switch agent mode: ' + e.message, 'error');
+    return;
+  } finally {
+    if (session) session.modePending = false;
   }
-  showToast('Switched to ' + formatAgentModeTitle(mode) + ' mode');
+  const title = formatAgentModeTitle(mode);
+  showToast(appliesLater
+    ? title + ' mode saved — it applies from your next message'
+    : 'Switched to ' + title + ' mode');
+}
+
+// T38: another tab (or the TUI) may change the session's mode. Adopt the
+// server's stored mode unless this client has a switch in flight or just made
+// one that the snapshot may predate.
+function applyServerAgentMode(session, mode) {
+  const next = normalizeAgentMode(mode);
+  if (!next || next === 'subagent') return;
+  if (session.modePending) return;
+  if (next === normalizeAgentMode(session.agentMode)) return;
+  session.agentMode = next;
+  if (session.id === state.sessionId) {
+    state.agentMode = next;
+    updateStatusBar();
+  }
 }
 
 function handleAgentCommand(args) {
@@ -2182,7 +2348,7 @@ function handleHelpCommand() {
         <div class="help-row"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>4</kbd><span>Chat / Files / Stats / Subagents</span></div>
         <div class="help-row"><kbd>?</kbd><span>Show this help (when not typing)</span></div>
         <div class="help-row"><kbd>/agent</kbd><span>Normal / Orchestrator</span></div>
-        <div class="help-row"><kbd>/rename</kbd><span>Rename current session</span></div>
+        <div class="help-row"><kbd>/rename</kbd><span>Edit session name and workspace</span></div>
         <div class="help-row"><kbd>/theme</kbd><span>Switch theme</span></div>
         <div class="help-row"><kbd>/queue</kbd><span>List or drop queued prompts</span></div>
         <div class="help-row"><kbd>/clear-queue</kbd><span>Clear all queued prompts</span></div>
@@ -2294,7 +2460,7 @@ function applyTheme(name, { persist = true } = {}) {
   syncThemeToggle();
   syncThemeSelectLabel();
   // The Spiddy greeting/stage is rendered by renderMessages. Defer to a microtask: init() runs
-  // before later module-level consts (renderCache, HERO_VOICE_SEED) are initialised, and a
+  // before later module-level consts (renderCache) are initialised, and a
   // synchronous render here would hit a TDZ error that init's try/catch silently swallows.
   if (messagesEl) queueMicrotask(() => renderMessages());
   return true;
@@ -2327,11 +2493,21 @@ function handleThemeCommand(args) {
 function handleQueueCommand(args) {
   const session = state.openSessions.find(s => s.id === state.sessionId);
   const queue = (session && session.promptQueue) ? session.promptQueue : [];
+  // T34.1: image prompts are numbered after the server-queued text prompts.
+  const imageQueue = (session && session.imageQueue) ? session.imageQueue : [];
   const raw = (args || '').trim();
   if (raw.startsWith('rm ')) {
     const n = parseInt(raw.slice(3).trim(), 10);
-    if (!session || !n || n < 1 || n > queue.length) {
+    if (!session || !n || n < 1 || n > queue.length + imageQueue.length) {
       showToast('Usage: /queue rm <1-based index>');
+      return;
+    }
+    if (n > queue.length) {
+      const [dropped] = session.imageQueue.splice(n - queue.length - 1, 1);
+      restoreImageQueueItems([dropped]);
+      updateQueueIndicator();
+      renderMessages();
+      showToast('Removed queued image prompt #' + n);
       return;
     }
     const [removed] = session.promptQueue.splice(n - 1, 1);
@@ -2341,22 +2517,27 @@ function handleQueueCommand(args) {
     showToast('Removed queued prompt #' + n);
     return;
   }
-  if (queue.length === 0) {
+  if (queue.length + imageQueue.length === 0) {
     showToast('No queued prompts');
     return;
   }
-  const lines = queue.map((t, i) => (i + 1) + '. ' + t.replace(/\s+/g, ' ').slice(0, 120));
+  const lines = queue.map((t, i) => (i + 1) + '. ' + t.replace(/\s+/g, ' ').slice(0, 120))
+    .concat(imageQueue.map((item, i) => (queue.length + i + 1) + '. ' + imageQueueLabel(item).replace(/\s+/g, ' ').slice(0, 120)));
   addSystemMessage('Queued prompts:\n' + lines.join('\n') + '\n\n/queue rm <n>  or  /clear-queue');
 }
 
 function handleClearQueueCommand() {
   const session = state.openSessions.find(s => s.id === state.sessionId);
-  const n = (session && session.promptQueue) ? session.promptQueue.length : 0;
+  const n = session ? (session.promptQueue || []).length + (session.imageQueue || []).length : 0;
   if (!n) {
     showToast('No queued prompts to clear');
     return;
   }
   session.promptQueue = [];
+  // Cleared image prompts go back to the composer tray rather than vanishing.
+  const dropped = session.imageQueue || [];
+  session.imageQueue = [];
+  restoreImageQueueItems(dropped);
   withdrawQueuedPrompts(session.id);
   updateQueueIndicator();
   renderMessages();
@@ -2439,8 +2620,11 @@ function renderQueuedBlock(queue) {
   const wrap = document.createElement('div');
   wrap.className = 'queued-block';
   let html = '<div class="queued-head"><span class="qcode-spinner"></span><span>Queued · ' + queue.length + '</span><span class="queued-hint">/clear-queue to cancel</span></div>';
-  queue.forEach((text) => {
-    html += '<div class="queued-body">' + esc(text) + '</div>';
+  queue.forEach((item) => {
+    const text = typeof item === 'string' ? item : item.text;
+    const images = typeof item === 'string' ? 0 : item.images;
+    const tag = images ? '<span class="queued-hint">📎 ' + images + ' image' + (images > 1 ? 's' : '') + '</span> ' : '';
+    html += '<div class="queued-body">' + tag + esc(text || '') + '</div>';
   });
   wrap.innerHTML = html;
   return wrap;
@@ -2699,8 +2883,10 @@ async function loadSessionData(id, timeoutMs = kSessionLoadTimeoutMs) {
       const info = await infoRes.json();
       session.title = info.title || '';
       session.workspace = info.workspace || '';
-      session.provider = info.provider || '';
-      session.model = info.model || '';
+      // T36.5: a remembered model switch overrides the server-stored pair.
+      const served = resolveSessionModel(sessionModelStorage(), id, info.provider, info.model);
+      session.provider = served.provider;
+      session.model = served.model;
       session.agentMode = info.agent_mode ? normalizeAgentMode(info.agent_mode) : (id.indexOf('ses_') === 0 ? 'subagent' : 'normal');
       session.reasoning = info.reasoning_mode || session.reasoning || state.reasoning || 'low';
       session.parentSessionId = info.parent_session_id || state.parentSessionId || '';
@@ -2744,6 +2930,7 @@ function loadSessionWithRetry(id) {
 // Lightweight session built from a /sessions row. History is fetched on first open.
 function makeSessionStub(row) {
   const id = row.id;
+  const served = resolveSessionModel(sessionModelStorage(), id, row.provider, row.model);
   const agentMode = row.agent_mode ? normalizeAgentMode(row.agent_mode) : (id.indexOf('ses_') === 0 ? 'subagent' : 'normal');
   return {
     id: id,
@@ -2752,8 +2939,8 @@ function makeSessionStub(row) {
     messages: [],
     generating: false,
     stream: null,
-    provider: row.provider || '',
-    model: row.model || '',
+    provider: served.provider,
+    model: served.model,
     agentMode: agentMode,
     reasoning: row.reasoning_mode || '',
     parentSessionId: row.parent_session_id || '',
@@ -2767,8 +2954,13 @@ function makeSessionStub(row) {
 function ensureSessionLoaded(session) {
   if (!session.stub) return Promise.resolve();
   if (!session.loadPromise) {
+    const modeSeqAtStart = session.modeSeq || 0;
     session.loadPromise = loadSessionWithRetry(session.id).then(full => {
+      // A mode picked while the load was in flight is newer than the snapshot
+      // (a GET sent before the POST can still report the old mode).
+      const pickedMode = (session.modeSeq || 0) !== modeSeqAtStart ? session.agentMode : null;
       Object.assign(session, full, { stub: false });
+      if (pickedMode) session.agentMode = pickedMode;
     }).finally(() => {
       delete session.loadPromise;
     });
@@ -2852,19 +3044,26 @@ async function refreshSession(session, opts) {
     return;
   }
   if (session.stream) return;  // the live stream is authoritative while it runs
+  let idle = false;  // T34.1: set once the server reports the session is not generating
   session.refreshing = true;
   try {
     const res = await fetch('/session/' + session.id, { cache: 'no-store' });
     if (!res.ok) return;
     const info = await res.json();
     if (session.stream) return;
-    if (info.generating) {
-      // Reattach unless it is the turn the user just stopped winding down.
-      if (session.id === state.sessionId && info.turn !== session.stoppedTurn) {
-        attachToRunningTurn(session);
-      }
+    // T36.1: the server's flag decides the indicator for every open session;
+    // a stale local flag (detached or missed end) is cleared here.
+    const generating = reconcileGenerating(session, info);
+    if (generating && session.id === state.sessionId && info.turn !== session.stoppedTurn) {
+      // Reattach to the running turn (page load, reconnect, a turn started elsewhere).
+      attachToRunningTurn(session);
       return;
     }
+    applyServerGenerating(session, generating);
+    if (info.agent_mode) applyServerAgentMode(session, info.agent_mode);
+    // Still running, or winding down after Stop: not idle yet.
+    if (info.generating) return;
+    idle = true;
     const rev = sessionRev(info);
     if (!force && rev === session.serverRev) return;
     session.serverRev = rev;
@@ -2878,12 +3077,52 @@ async function refreshSession(session, opts) {
     const again = session.refreshAgain;
     session.refreshAgain = null;
     if (again) refreshSession(session, { force: again === 'force' });
+    // T34.1: a turn that ended while no stream was attached (detached tab, another client).
+    if (idle) dispatchImageQueue(session);
+  }
+}
+
+// T36.1: the server's generating flag onto a session without attaching a stream;
+// re-renders the sidebar and, for the current session, the header and send button.
+function applyServerGenerating(session, generating) {
+  if (!!session.generating === !!generating) return;
+  session.generating = !!generating;
+  renderSessionTabs();
+  if (session.id === state.sessionId) {
+    setGenerating(session.generating);
+    updateStatusBar();
+  }
+}
+
+// T36.1: a stub (history not loaded yet) only needs the server's running flag,
+// so the sidebar dot shows turns in sessions this tab has not opened.
+async function refreshStubStatus(session) {
+  if (!session || !session.stub || !session.id || session.statusChecking) return;
+  session.statusChecking = true;
+  try {
+    const res = await fetch('/session/' + session.id, { cache: 'no-store' });
+    if (!res.ok) return;
+    const info = await res.json();
+    if (!session.stub || session.stream) return;
+    applyServerGenerating(session, reconcileGenerating(session, info));
+    if (info.agent_mode) applyServerAgentMode(session, info.agent_mode);
+  } catch (_) {
+    // Offline: the connection probe handles it.
+  } finally {
+    session.statusChecking = false;
   }
 }
 
 function refreshActiveSession() {
   if (document.hidden || !connOnline) return;
   refreshSession(state.openSessions.find(s => s.id === state.sessionId));
+  // T36.1: every other open session is checked too, so a dot clears when its
+  // turn ends (detached, stopped in the TUI or another tab) and appears when one starts.
+  for (const s of [...state.openSessions]) {
+    if (s.id === state.sessionId) continue;
+    if (s.stub) refreshStubStatus(s);
+    else refreshSession(s);
+  }
 }
 
 async function loadSessionById(id) {
@@ -2924,7 +3163,7 @@ function handleToolsCommand(args) {
 }
 function handleRenameCommand(args) {
   if (args) { doRenameDirect(args); return; }
-  showRenameModal();
+  showEditSessionModal();
 }
 async function doRenameDirect(title) {
   if (!state.sessionId) { addSystemMessage('No active session.'); return; }
@@ -2936,11 +3175,11 @@ async function doRenameDirect(title) {
 }
 async function handleCompactCommand() {
   if (!state.sessionId) {
-    addSystemMessage("Compact: No active session.");
+    addSystemMessage("Compact: No active session.", "compaction");
     return;
   }
   
-  addSystemMessage("Compacting conversation...");
+  addSystemMessage("Compacting conversation...", "compaction");
   try {
     const res = await fetch('/session/' + state.sessionId + '/compact', {
       method: 'POST',
@@ -2964,14 +3203,14 @@ async function handleCompactCommand() {
           renderMessages();
         }
       } else {
-        addSystemMessage("Compaction failed: " + (data.error || "unknown error"));
+        addSystemMessage("Compaction failed: " + (data.error || "unknown error"), "compaction");
       }
     } else {
       const data = await res.json().catch(() => ({}));
-      addSystemMessage("Compaction failed: " + (data.error || res.statusText));
+      addSystemMessage("Compaction failed: " + (data.error || res.statusText), "compaction");
     }
   } catch (e) {
-    addSystemMessage("Compaction failed: " + e.message);
+    addSystemMessage("Compaction failed: " + e.message, "compaction");
   }
 }
 
@@ -3370,6 +3609,8 @@ function detachStream(session) {
   stream.detached = true;
   if (stream.reader) stream.reader.cancel().catch(() => {});
   session.stream = null;
+  // T36.1: a detached turn gets no endStream; ask the server whether it still runs.
+  if (session.generating) refreshSession(session);
 }
 
 function endStream(session, stream) {
@@ -3385,6 +3626,8 @@ function endStream(session, stream) {
   updateQueueIndicator();
   // Reconcile with what the server persisted for the turn.
   setTimeout(() => refreshSession(session, { force: true }), 300);
+  // T34.1: then send the next image prompt queued during this turn.
+  setTimeout(() => dispatchImageQueue(session), 350);
   // Per-call usage/cost is persisted before the turn ends; refresh an open
   // Stats tab without the skeleton flash.
   if (session.id === state.sessionId && state.activeTab === 'stats') {
@@ -3447,7 +3690,7 @@ function applySessionTitle(session, title) {
 // summary that replaced the history; the turn continues in a new bubble.
 function applyCompaction(session, stream, evt) {
   closeOpenThought(stream.msg);
-  session.messages.push({ role: 'system', content: evt.note || 'Context auto-compacted', createdAt: Date.now() });
+  session.messages.push({ role: 'system', content: evt.note || 'Context auto-compacted', notice: 'compaction', createdAt: Date.now() });
   session.messages.push({ role: 'user', content: evt.text || '', createdAt: Date.now() });
   const msg = { role: 'assistant', content: '', toolEvents: [], timeline: [], createdAt: Date.now() };
   session.messages.push(msg);
@@ -3624,6 +3867,54 @@ function attachToRunningTurn(session) {
   followTurn(session, beginStream(session, null), null);
 }
 
+// T34.1: send the next image prompt queued while a turn ran (FIFO, one turn at
+// a time). runGeneration takes the session, so this works for background tabs
+// too; the guard (shouldDispatchImageQueue) keeps closed or busy sessions out.
+async function dispatchImageQueue(session) {
+  if (!shouldDispatchImageQueue(session, state.openSessions)) return;
+  const item = session.imageQueue.shift();
+  session.dispatchingImage = true;
+  updateQueueIndicator();
+  try {
+    await runGeneration(session, item.text, null, item.imagePayload, item.meta);
+  } finally {
+    session.dispatchingImage = false;
+    // The next queued image prompt waits for this turn to end; endStream's
+    // kick may have fired while this dispatch was still marked in flight.
+    if ((session.imageQueue || []).length) setTimeout(() => dispatchImageQueue(session), 350);
+  }
+}
+
+// Label for a queued image prompt in /queue and the queued block.
+function imageQueueLabel(item) {
+  const n = (item.meta || []).filter(m => m.kind === 'image').length;
+  const count = '📎 ' + n + ' image' + (n === 1 ? '' : 's');
+  return item.text ? count + ' · ' + item.text : count;
+}
+
+// Put cancelled/cleared image prompts back in the composer tray: their
+// attachments (kept on the item) and typed text, when the composer is empty.
+function restoreImageQueueItems(items) {
+  if (!items || !items.length) return;
+  const session = state.openSessions.find(s => s.id === state.sessionId);
+  if (!session) return;
+  let list = composerAttachments.get(session.id);
+  if (!list) { list = []; composerAttachments.set(session.id, list); }
+  const typedParts = [];
+  for (const item of items) {
+    for (const att of item.attachments || []) {
+      if (att.kind === 'image' && att.file) att.thumbUrl = URL.createObjectURL(att.file);
+      list.push(att);
+    }
+    if (item.typed) typedParts.push(item.typed);
+  }
+  if (typedParts.length && !promptInput.value.trim()) {
+    promptInput.value = typedParts.join('\n');
+    resizePromptInput();
+  }
+  renderAttachmentTray();
+}
+
 // Send a prompt while a turn runs: the server queues it and the running turn
 // takes it at its next model request (backend.user.message.injected).
 async function queuePrompt(session, text, attachmentMeta) {
@@ -3678,8 +3969,9 @@ function updateQueueIndicator() {
   if (!indicator || !textEl) return;
 
   const session = state.openSessions.find(s => s.id === state.sessionId);
-  if (session && session.promptQueue && session.promptQueue.length > 0) {
-    const count = session.promptQueue.length;
+  const queued = session ? (session.promptQueue || []).length + (session.imageQueue || []).length : 0;
+  if (queued > 0) {
+    const count = queued;
     textEl.textContent = `${count} prompt${count > 1 ? 's' : ''} in queue`;
     indicator.classList.remove('hidden');
   } else {
@@ -3711,11 +4003,6 @@ async function sendMessage() {
     return;
   }
   const images = attachments.filter(a => a.kind === 'image');
-  // Images are not queued (the server queue stores text only): keep them in the tray.
-  if (images.length && session.generating) {
-    showToast('Wait for the current reply before sending images');
-    return;
-  }
 
   const files = attachments.filter(a => a.kind === 'file');
   const text = appendFileReferences(typed, files.map(a => ({ path: a.path, mime_type: a.mime, size: a.size })));
@@ -3727,10 +4014,21 @@ async function sendMessage() {
     size: a.size,
     previewUrl: a.kind === 'image' ? a.dataUrl : ''
   }));
-  takeComposerAttachments(session.id);
+  const taken = takeComposerAttachments(session.id);
 
   promptInput.value = '';
   resizePromptInput();
+  // T34.1: the server queue is text-only, so an image prompt waits client-side
+  // (FIFO behind any image prompt already waiting) and dispatchImageQueue sends it.
+  if (images.length && (session.generating || (session.imageQueue || []).length)) {
+    if (!session.imageQueue) session.imageQueue = [];
+    session.imageQueue.push({ text, imagePayload, meta, typed, attachments: taken });
+    showToast('Prompt with image queued — sends when the current reply finishes');
+    updateQueueIndicator();
+    if (session.id === state.sessionId) renderMessages();
+    dispatchImageQueue(session);
+    return;
+  }
   if (session.generating) {
     await queuePrompt(session, text, meta);
     return;
@@ -5212,8 +5510,10 @@ function renderStatsTab(data) {
 
   const sid = data.id || state.sessionId || '';
   const title = data.title || 'Untitled Session';
-  const provider = data.provider || '—';
-  const model = data.model || '—';
+  // Current selection first; data.provider/model is the server-stored model.
+  const current = statsModelLabel(data, state.openSessions.find(s => s.id === state.sessionId));
+  const provider = current.provider || '—';
+  const model = current.model || '—';
   const workspace = data.workspace || '';
 
   const kpi = (label, value, sub, cls = '') => `
@@ -5303,14 +5603,11 @@ function reconcileChildren(parent, nodes) {
 }
 
 function heroThemeActive() { return document.documentElement.dataset.hero === 'spiddy'; }
-// The 3D renderer replaces the CSS Spiddy entirely; keep the old markup only as a fallback.
-function hero3dActive() { return heroThemeActive() && mascotStyle === '3d' && !hero3dDisabled; }
 
 // ── Roaming Spiddy ─────────────────────────────────────────────────────────
 // With the Spiddy theme on and a chat open, one Spiddy wanders the chat pane. It thinks
 // while the model works, shows tool poses while tools run, and does random acts when
 // idle. The planning is in roam.js; this block owns the element and a one-second sync.
-function roamActive() { return !!roamCtl && !!roamCtl.el && roamCtl.el.isConnected; }
 function roamReducedMotion() {
   return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -5318,7 +5615,6 @@ function roamTeardown() {
   if (roamTicker) { clearInterval(roamTicker); roamTicker = null; }
   if (roamCtl) { roamCtl.destroy(); roamCtl = null; }
   roamMode = null; roamKey = ''; roamNextAt = 0; roamSpot = null; roamAct = null;
-  roamCtlKind = null;
 }
 function persistMascotState() {
   try { localStorage.setItem(MASCOT_STATE_KEY, mascotState); } catch (_) {}
@@ -5329,11 +5625,9 @@ function cycleMascotState() {
   persistMascotState();
   roamSync();
 }
-// The act pool for the renderer in use: 3D heroes have their own larger, mode-specific pools.
+// The act pool for the mode Spiddy is in (3D heroes have their own larger, mode-specific pools).
 function roamPool(mode = 'idle') {
-  return roamCtlKind === '3d'
-    ? hero3dPoolFor(mode, state.theme)
-    : actPoolFor(mode, state.theme);
+  return hero3dPoolFor(mode, state.theme);
 }
 // Pick a different act from the current pool (the pool for the mode Spiddy is in).
 // Changing the act also resumes a stopped Spiddy.
@@ -5343,15 +5637,11 @@ function roamChangeAct() {
   const next = pickRoamAct(Math.random, roamAct, pool);
   if (!next) return;
   roamAct = next;
-  if (roamCtlKind === '3d') {
-    roamExpressionIdx += 1;
-    roamCtl.update({
-      animation: roamAct || 'idle',
-      expression: hero3dExpressionFor({ mode: roamMode || 'idle', index: roamExpressionIdx }),
-    });
-  } else {
-    roamCtl.update({ act: roamAct });
-  }
+  roamExpressionIdx += 1;
+  roamCtl.update({
+    animation: roamAct || 'idle',
+    expression: hero3dExpressionFor({ mode: roamMode || 'idle', index: roamExpressionIdx }),
+  });
   roamSync();
 }
 // The mascot controls show on hero themes: Anim only while playing, the state toggle always.
@@ -5403,30 +5693,24 @@ function roamBox() {
   const b = main.getBoundingClientRect();
   return { x: a.left - b.left, y: a.top - b.top, width: a.width, height: a.height };
 }
+// The 3D chibi is the only mascot. Without WebGL or three.js there is none: the attempt is
+// made once, the failure is logged once, and nothing is drawn (no CSS fallback).
 function attachRoamCtl() {
   const layer = roamLayer();
-  if (!layer) return null;
-  if (mascotStyle === '3d' && !hero3dDisabled) {
-    try {
-      roamCtl = attachHero3D(layer, {
-        hero: hero3dForTheme(state.theme),
-        expression: 'neutral',
-        animation: 'idle',
-        reducedMotion: roamReducedMotion(),
-      });
-      roamCtlKind = '3d';
-      return roamCtl;
-    } catch (err) {
-      // No WebGL, no three.js, or a driver failure: keep the theme usable with the CSS mascot.
-      hero3dDisabled = true;
-      console.warn('3D mascot unavailable; using the classic CSS mascot.', err);
-      try { localStorage.setItem(MASCOT_STYLE_KEY, 'classic'); } catch (_) {}
-      syncMascotStyleSelect();
-    }
+  if (!layer || hero3dDisabled) return null;
+  try {
+    roamCtl = attachHero3D(layer, {
+      hero: hero3dForTheme(state.theme),
+      expression: 'neutral',
+      animation: 'idle',
+      reducedMotion: roamReducedMotion(),
+    });
+    return roamCtl;
+  } catch (err) {
+    hero3dDisabled = true;
+    console.warn('3D mascot unavailable (WebGL or three.js missing); no mascot is shown.', err);
+    return null;
   }
-  roamCtl = attachMascot(layer, { className: 'mascot-roam', state: { pose: 'think' } });
-  roamCtlKind = 'classic';
-  return roamCtl;
 }
 
 function roamSync() {
@@ -5444,46 +5728,23 @@ function roamSync() {
   const last = session.messages && session.messages[session.messages.length - 1];
   const toolEvents = last && last.role === 'assistant' ? (last.toolEvents || []) : [];
   const mode = roamModeFor({ generating: !!session.generating, toolEvents });
-  const wantKind = (mascotStyle === '3d' && !hero3dDisabled) ? '3d' : 'classic';
-  if (roamCtl && roamCtlKind !== wantKind) {
-    roamCtl.destroy();
-    roamCtl = null;
-    roamCtlKind = null;
-  }
   if (!roamCtl) attachRoamCtl();
   if (!roamCtl) { roamTeardown(); return; }
-  const is3d = roamCtlKind === '3d';
   const box = roamBox();
 
   // Pause: freeze the current frame and stop picking new acts or relocating.
   if (mascotState === 'pause') {
-    if (!roamSpot && box) {
-      roamSpot = planRoam({
-        mode,
-        box: { width: box.width, height: box.height, mascotWidth: ROAM_SIZE.mascotWidth, mascotHeight: ROAM_SIZE.mascotHeight },
-        theme: state.theme,
-        prev: null,
-        prevAct: null,
-        reduced: true,
-        pool: [],
-      }).spot;
-    }
     if (layer) layer.dataset.paused = '1';
-    if (is3d) roamCtl.setPaused(true);
+    roamCtl.setPaused(true);
     if (box) {
-      if (is3d) {
-        const anchor = hero3dAnchor(box);
-        roamCtl.moveTo({ left: anchor.left, top: anchor.top, width: 0, height: 0 });
-      } else if (roamSpot) {
-        roamCtl.el.style.left = (box.x + roamSpot.left) + 'px';
-        roamCtl.el.style.top = (box.y + roamSpot.top) + 'px';
-      }
+      const anchor = hero3dAnchor(box);
+      roamCtl.moveTo({ left: anchor.left, top: anchor.top, width: 0, height: 0 });
     }
     if (!roamTicker) roamTicker = setInterval(roamSync, 1000);
     return;
   }
   if (layer) delete layer.dataset.paused;
-  if (is3d) roamCtl.setPaused(false);
+  roamCtl.setPaused(false);
 
   const now = Date.now();
   // Relocate on schedule, and straight away when the mode changes so the new act starts at once.
@@ -5499,89 +5760,37 @@ function roamSync() {
       prevAct: roamAct,
       reduced,
       // 3D picks its own (hero-specific) act below; skip the CSS act pool.
-      pool: is3d ? [] : undefined,
+      pool: [],
     });
     roamSpot = plan.spot;
-    if (is3d) {
-      roamExpressionIdx += 1;
-      roamAct = reduced ? null : hero3dAnimationFor({ mode, theme: state.theme, toolEvents, rand: Math.random, prev: roamAct });
-    } else {
-      roamAct = plan.act;
-    }
+    roamExpressionIdx += 1;
+    roamAct = reduced ? null : hero3dAnimationFor({ mode, theme: state.theme, toolEvents, rand: Math.random, prev: roamAct });
     roamNextAt = now + plan.delayMs;
   }
   const act = roamAct;
-  const st = roamStateFor({ mode, toolEvents, seed: String(session.id || '') });
-  const themeHero = is3d ? hero3dForTheme(state.theme) : '';
+  const themeHero = hero3dForTheme(state.theme);
   // File/web lookups get their own search dialogue and expression.
   const voiceMode = mode === 'tools' && hero3dHasSearchTool(toolEvents) ? 'search' : mode;
-  const expression = is3d ? hero3dExpressionFor({ mode: voiceMode, index: roamExpressionIdx }) : '';
-  // Every hero speaks only its own lines, in both the 3D and classic renderers.
+  const expression = hero3dExpressionFor({ mode: voiceMode, index: roamExpressionIdx });
+  // Every hero speaks only its own lines.
   const caption = hero3dLineFor(state.theme, voiceMode, String(session.id || '') + ':' + voiceMode + ':' + roamExpressionIdx);
-  const key = (is3d ? '3d|' + themeHero : 'css') + '|' + mode + '|' + st.pose + '|' + st.emotion + '|' + caption + '|' + expression;
+  const key = themeHero + '|' + mode + '|' + caption + '|' + expression;
   if (relocate || key !== roamKey) {
     roamKey = key;
-    if (is3d) {
-      roamCtl.update({
-        hero: themeHero,
-        expression,
-        animation: act || 'idle',
-        caption,
-      });
-    } else {
-      roamCtl.update({ pose: st.pose, emotion: st.emotion, motion: st.motion, caption, act });
-    }
+    roamCtl.update({ hero: themeHero, expression, animation: act || 'idle', caption });
   }
-  if (is3d) roamCtl.setReducedMotion(roamReducedMotion());
+  roamCtl.setReducedMotion(roamReducedMotion());
   if (box) {
-    if (is3d) {
-      // Pinned below the thinking button, top-right of the chat area.
-      const anchor = hero3dAnchor(box);
-      roamCtl.moveTo({ left: anchor.left, top: anchor.top, width: 0, height: 0 });
-    } else if (roamSpot) {
-      roamCtl.el.style.left = (box.x + roamSpot.left) + 'px';
-      roamCtl.el.style.top = (box.y + roamSpot.top) + 'px';
-    }
+    // Pinned below the thinking button, top-right of the chat area.
+    const anchor = hero3dAnchor(box);
+    roamCtl.moveTo({ left: anchor.left, top: anchor.top, width: 0, height: 0 });
   }
   if (!roamTicker) roamTicker = setInterval(roamSync, 1000);
 }
-// One seed per page load: Spiddy varies between visits, not between re-renders.
-const HERO_VOICE_SEED = String(Date.now());
-function heroIntroNode() {
-  const node = document.createElement('div');
-  node.className = 'hero-intro-wrap';
-  node.innerHTML = heroMarkup('intro', { bubble: hero3dLineFor(state.theme, 'greeting', HERO_VOICE_SEED) });
-  return node;
-}
-// The rule-based clip is drawn immediately so the hero never waits on a network call.
-// If a small-model endpoint is configured, its label refines the clip once it arrives.
-// The stage is re-rendered in place; stale results are ignored because the element is
-// checked for connectivity. Results are cached per text by sentiment-llm.js.
-const heroRefineCache = new Map();
-function refineHeroStage(stage, clip, msg) {
-  const text = msg && msg.content ? String(msg.content) : '';
-  if (!text.trim() || !stage) return;
-  const key = text.slice(0, 4000);
-  const apply = (label) => {
-    if (!stage.isConnected || !label) return;
-    const refined = refineClip(clip, label, text);
-    if (refined.emotion === clip.emotion && refined.intensity === clip.intensity && refined.motion === clip.motion) return;
-    const say = hero3dQuipFor(state.theme, { ...refined, text, toolEvents: msg.toolEvents });
-    stage.innerHTML = heroMarkup(refined.pose, { ...refined, caption: say });
-  };
-  if (heroRefineCache.has(key)) { apply(heroRefineCache.get(key)); return; }
-  Promise.resolve(classifySentiment(text, msg.toolEvents)).then(label => {
-    if (!label) return;
-    if (heroRefineCache.size > 120) heroRefineCache.clear();
-    heroRefineCache.set(key, label);
-    apply(label);
-  }).catch(() => {});
-}
-
 function renderMessages() {
   roamSync();
   const session = state.openSessions.find(s => s.id === state.sessionId);
-  if (!session) { reconcileChildren(messagesEl, (hero3dActive() || mascotState === 'remove') ? [] : heroThemeActive() ? [heroIntroNode()] : []); return; }
+  if (!session) { reconcileChildren(messagesEl, []); return; }
   const out = [];
 
   const isSub = session.agentMode === 'subagent' || (session.id && session.id.startsWith('ses_'));
@@ -5609,7 +5818,10 @@ function renderMessages() {
     out.push(banner);
   }
 
-  const queue = session.promptQueue || [];
+  const queue = (session.promptQueue || []).concat((session.imageQueue || []).map(item => ({
+    text: item.text,
+    images: (item.meta || []).filter(m => m.kind === 'image').length
+  })));
   if (state.reasoning === 'off' && session.messages.length > 0) {
     if (!renderCache.hint) {
       const hint = document.createElement('div');
@@ -5622,11 +5834,8 @@ function renderMessages() {
   if (session.messages.length === 0 && queue.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-chat';
-    const emptyMark = (hero3dActive() || mascotState === 'remove')
-      ? ''
-      : heroThemeActive()
-        ? heroMarkup('intro', { bubble: hero3dLineFor(state.theme, 'greeting', HERO_VOICE_SEED) })
-        : '<div class="empty-chat-mark">Q</div>';
+    // The Spiddy theme shows its mascot in the chat pane (roamSync), so no mark here.
+    const emptyMark = (heroThemeActive() || mascotState === 'remove') ? '' : '<div class="empty-chat-mark">Q</div>';
     empty.innerHTML = emptyMark
       + '<h2>What are we building?</h2>'
       + '<p>Ask QCode to explore the workspace, write code, or run a command.</p>'
@@ -5778,7 +5987,100 @@ function decorateCodeBlocks(root) {
   });
 }
 
+// Automatic notices are written by the server, not typed by the user: a
+// finished background task's report, and the compaction note and summary.
+// They render as one slim, left-aligned row that expands on demand, instead
+// of a right-aligned bubble or a full-width dashed box.
+const BACKGROUND_REPORT_RE = /^\[Background task (\S+) \((.*?)\) (finished|failed|killed)\]\n?/;
+const COMPACTION_SUMMARY_MARKER = 'This conversation was compacted into a handoff packet';
+
+function noticeKindOf(msg) {
+  if (msg.notice) return msg.notice;
+  if (msg.role !== 'user' || typeof msg.content !== 'string') return '';
+  if (BACKGROUND_REPORT_RE.test(msg.content)) return 'background';
+  if (msg.content.startsWith(COMPACTION_SUMMARY_MARKER)) return 'compaction';
+  return '';
+}
+
+// One expandable row. The full text (a task's output, or the compaction
+// summary) is only rendered when the row is first opened.
+function buildNoticeRow(msg, kind) {
+  const text = typeof msg.content === 'string' ? msg.content : '';
+  let iconName = 'info';
+  let label = '';
+  let meta = '';
+  let body = '';
+  if (kind === 'background') {
+    iconName = 'bot';
+    const first = BACKGROUND_REPORT_RE.exec(text);
+    const reports = (text.match(/^\[Background task /gm) || []).length;
+    if (first) {
+      const [head, taskId, title, status] = first;
+      label = reports > 1 ? reports + ' background tasks reported'
+        : 'Background task ' + status + ' · ' + title;
+      meta = reports > 1 ? '' : taskId;
+      body = text.slice(head.length);
+    } else {
+      label = text.split('\n')[0];
+      body = text;
+    }
+  } else if (msg.role === 'user') {
+    iconName = 'sparkle';
+    label = 'Conversation compacted';
+    meta = 'earlier messages summarised';
+    body = text;
+  } else {
+    label = text || 'Context auto-compacted';
+  }
+
+  const row = document.createElement('div');
+  row.className = 'notice-row';
+  if (msg.createdAt) row.title = new Date(msg.createdAt).toLocaleString();
+  const headHtml = '<span class="notice-icon" aria-hidden="true">' + icon(iconName, 12) + '</span>'
+    + '<span class="notice-label">' + esc(label) + '</span>'
+    + (meta ? '<span class="notice-meta">' + esc(meta) + '</span>' : '');
+
+  if (!body.trim()) {
+    const line = document.createElement('div');
+    line.className = 'notice-summary notice-static';
+    line.innerHTML = headHtml;
+    row.appendChild(line);
+    return row;
+  }
+
+  const details = document.createElement('details');
+  details.className = 'notice-details';
+  const summary = document.createElement('summary');
+  summary.className = 'notice-summary';
+  summary.innerHTML = headHtml + '<span class="notice-chevron" aria-hidden="true">' + icon('chevron', 11) + '</span>';
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'md-content notice-body';
+  details.addEventListener('toggle', () => {
+    if (details.open && !bodyEl._rendered) {
+      bodyEl._rendered = true;
+      renderMarkdownInto(bodyEl, body);
+    }
+  });
+  details.append(summary, bodyEl);
+  row.appendChild(details);
+  return row;
+}
+
+function renderNoticeMessage(msg, kind) {
+  const div = document.createElement('div');
+  div.className = 'message notice notice-' + kind;
+  div._msgRef = msg;
+  div._shape = messageShape(msg);
+  const content = document.createElement('div');
+  content.className = 'message-content';
+  content.appendChild(buildNoticeRow(msg, kind));
+  div.appendChild(content);
+  return div;
+}
+
 function renderMessage(msg) {
+  const notice = noticeKindOf(msg);
+  if (notice) return renderNoticeMessage(msg, notice);
   const div = document.createElement('div'); div.className = 'message ' + msg.role;
   div._msgRef = msg;
   const content = document.createElement('div'); content.className = 'message-content';
@@ -5930,17 +6232,7 @@ function renderMessage(msg) {
     content.appendChild(renderMessageAttachments(msg.attachments));
   }
   if (msg.content && !hasTextSegments) appendText(msg.content, isLive);
-  const liveRunningTools = (msg.toolEvents || []).some(t => t && t.status === 'running');
-  if (isLive && heroThemeActive() && mascotState !== 'remove' && !hero3dActive() && !roamActive() && (liveRunningTools || (!msg.content && timeline.length === 0))) {
-    const stage = document.createElement('div'); stage.className = 'hero-live';
-    const clip = clipFor({ pose: heroPoseForToolEvents(msg.toolEvents), text: msg.content || '', toolEvents: msg.toolEvents });
-    // The current hero speaks in its own voice while the reply streams; the neutral pose
-    // caption is the fallback.
-    const say = hero3dQuipFor(state.theme, { ...clip, text: msg.content || '', toolEvents: msg.toolEvents });
-    stage.innerHTML = heroMarkup(clip.pose, { ...clip, caption: say });
-    content.appendChild(stage);
-    refineHeroStage(stage, clip, msg);
-  } else if (isLive && !msg.content && timeline.length === 0) {
+  if (isLive && !msg.content && timeline.length === 0) {
     const pending = document.createElement('div'); pending.className = 'msg-pending';
     pending.innerHTML = '<span class="qcode-spinner"></span><span>Working…</span>';
     content.appendChild(pending);
@@ -6564,8 +6856,12 @@ function getMarkedRenderer() {
     </div>`;
   };
   r.codespan = function (code) {
-    const text = typeof code === 'object' ? code.text : code;
-    return `<code class="md-inline-code">${esc(text)}</code>`;
+    // marked's legacy string argument is already HTML-escaped; the newer
+    // token-object form carries raw text. Escaping the string form again
+    // renders `>`, `<`, `&` and quotes as literal entities (`&gt;`, ...).
+    const isToken = code !== null && typeof code === 'object';
+    const text = isToken ? code.text : code;
+    return `<code class="md-inline-code">${isToken ? esc(text) : text}</code>`;
   };
   r.link = function (href, title, text) {
     const h = href || '';
@@ -7007,6 +7303,10 @@ function cancelSession(id) {
   session.stream = null;
   session.generating = false;
   session.promptQueue = [];
+  // Stop drops the queued prompts; queued image prompts go back to the tray.
+  const droppedImages = session.imageQueue || [];
+  session.imageQueue = [];
+  restoreImageQueueItems(droppedImages);
   renderSessionTabs();
 
   if (id === state.sessionId) {
@@ -7105,7 +7405,7 @@ async function switchSession(id) {
       session.model || state.model
     );
     if (resolved.ok) {
-      applyProviderModel(resolved.provider, resolved.model);
+      restoreSessionProviderModel(resolved.provider, resolved.model);
       session.provider = resolved.provider;
       session.model = resolved.model;
     }
@@ -7211,7 +7511,7 @@ async function switchSession(id) {
     session.model || state.model
   );
   if (resolved.ok) {
-    applyProviderModel(resolved.provider, resolved.model);
+    restoreSessionProviderModel(resolved.provider, resolved.model);
     session.provider = resolved.provider;
     session.model = resolved.model;
   }
@@ -7272,6 +7572,7 @@ async function deleteSessionPermanently(id) {
     if (!res.ok) {
       throw new Error(await responseError(res));
     }
+    forgetSessionModel(sessionModelStorage(), id);
     // Remove deleted session and any child sessions linked to it
     const removedIds = new Set([id]);
     for (const s of state.openSessions) {
@@ -7305,6 +7606,17 @@ async function deleteSessionPermanently(id) {
 }
 
 
+
+// Central pin toggle: update state, persist, and re-render the sidebar list.
+// Used by the row pin button and the Edit Session modal checkbox.
+function setSessionPinned(id, on) {
+  state.pinned = Array.isArray(state.pinned) ? state.pinned : [];
+  const i = state.pinned.indexOf(id);
+  if (on && i < 0) state.pinned.push(id);
+  else if (!on && i >= 0) state.pinned.splice(i, 1);
+  try { localStorage.setItem('qcode-pinned', JSON.stringify(state.pinned)); } catch (_) {}
+  renderSessionTabs();
+}
 
 function renderSessionTabs() {
   if (!sessionTabsContainer) return;
@@ -7346,7 +7658,7 @@ function renderSessionTabs() {
           <div class="session-item-title-row">
             ${lead}
             <span class="session-title-text" title="${esc(title)}">${esc(title)}</span>
-            ${isPinned && (isActive || session.generating) ? `<span class="session-icon pin" style="margin-left: auto; margin-right: 2px;">${pinIcon(true)}</span>` : ''}
+            ${isPinned && !isSub && (isRunning || isLoading) ? `<span class="session-icon pin trailing">${pinIcon(true)}</span>` : ''}
           </div>
           ${ws ? `<div class="session-item-workspace" title="${esc(session.workspace)}">${esc(ws)}</div>` : ''}
         </div>
@@ -7354,7 +7666,7 @@ function renderSessionTabs() {
           <button class="session-action-btn pin-session-btn${isPinned ? ' on' : ''}" data-id="${session.id}" title="${isPinned ? 'Unpin' : 'Pin'}" aria-label="${isPinned ? 'Unpin' : 'Pin'} session: ${esc(title)}">${pinIcon(isPinned)}</button>
           ${isSub
             ? `<button class="session-action-btn close-session-tab-btn" data-id="${session.id}" title="Close (keeps saved session)" aria-label="Close session: ${esc(title)}">${icon('x', 13)}</button>`
-            : `<button class="session-action-btn rename-session-btn" data-id="${session.id}" data-title="${esc(title)}" title="Rename" aria-label="Rename session: ${esc(title)}">${SVG_ICONS.rename}</button>`}
+            : `<button class="session-action-btn rename-session-btn" data-id="${session.id}" data-title="${esc(title)}" title="Edit session (name, workspace)" aria-label="Edit session: ${esc(title)}">${SVG_ICONS.rename}</button>`}
           <button class="session-action-btn delete-session-btn" data-id="${session.id}" title="Delete permanently" aria-label="Delete session: ${esc(title)}">${SVG_ICONS.delete}</button>
         </div>
       </div>
@@ -7373,7 +7685,7 @@ function renderSessionTabs() {
   sessionTabsContainer.querySelectorAll('.rename-session-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      showRenameModal(btn.dataset.id, btn.dataset.title);
+      showEditSessionModal(btn.dataset.id);
     });
   });
 
@@ -7396,11 +7708,7 @@ function renderSessionTabs() {
   sessionTabsContainer.querySelectorAll('.pin-session-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      state.pinned = state.pinned || [];
-      const i = state.pinned.indexOf(btn.dataset.id);
-      if (i >= 0) state.pinned.splice(i, 1); else state.pinned.push(btn.dataset.id);
-      try { localStorage.setItem('qcode-pinned', JSON.stringify(state.pinned)); } catch (_) {}
-      renderSessionTabs();
+      setSessionPinned(btn.dataset.id, !btn.classList.contains('on'));
     });
   });
 

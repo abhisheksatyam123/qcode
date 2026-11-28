@@ -656,13 +656,13 @@ test('WebUI Spiddy hero: theme wiring, greeting, and deferred render', () => {
   const styleCss = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
   assert.match(appJs, /"spiddy": \{[\s\S]*?"hero": "spiddy"/, 'spiddy theme must declare hero');
   assert.match(appJs, /if \(t\.hero\) root\.dataset\.hero = t\.hero; else delete root\.dataset\.hero;/, 'applyTheme must mirror hero onto data-hero');
-  assert.match(appJs, /import \{ heroMarkup, heroPoseForToolEvents \} from '\.\/hero\.js';/, 'app.js must import hero.js');
+  assert.doesNotMatch(appJs, /from '\.\/hero\.js'/, 'app.js no longer draws the CSS character from hero.js');
   assert.match(appJs, /queueMicrotask\(\(\) => renderMessages\(\)\);/, 'theme re-render must be deferred past module init (TDZ)');
-  assert.match(appJs, /reconcileChildren\(messagesEl, \(hero3dActive\(\) \|\| mascotState === 'remove'\) \? \[\] : heroThemeActive\(\) \? \[heroIntroNode\(\)\] : \[\]\)/, 'no-session view must not show the mascot when 3D is active or the mascot is removed');
+  assert.match(appJs, /if \(!session\) \{ reconcileChildren\(messagesEl, \[\]\); return; \}/, 'no-session view must not draw a CSS mascot');
   assert.match(styleCss, /html\[data-hero="spiddy"\] \.session-active-dot/, 'session glow rule for Spiddy missing');
 });
 
-test('WebUI hero.js: tool-to-pose mapping and markup safety', async () => {
+test('WebUI hero.js: tool-to-pose mapping (shared by the 3D mascot and roam.js)', async () => {
   const hero = await import(path.join(srcDir, 'hero.js'));
   assert.equal(hero.heroPoseForTool('read'), 'computer');
   assert.equal(hero.heroPoseForTool('webfetch'), 'phone');
@@ -675,9 +675,8 @@ test('WebUI hero.js: tool-to-pose mapping and markup safety', async () => {
     { tool_name: 'webfetch', status: 'running' },
   ]), 'phone', 'most recent running tool wins');
   assert.equal(hero.heroPoseForToolEvents([{ tool_name: 'read', status: 'success' }]), 'think', 'finished tools do not set the pose');
-  assert.match(hero.heroMarkup('computer'), /class="hero hero-computer hero-emo-/, 'root class must start with the pose');
-  assert.equal(hero.heroMarkup('not-a-pose').includes('hero-think'), true, 'unknown poses fall back to think');
-  assert.match(hero.heroMarkup('intro', { bubble: '<b>x</b>' }), /&lt;b&gt;x&lt;\/b&gt;/, 'bubble text must be escaped');
+  assert.equal(hero.heroEmotionForToolEvents([{ tool_name: 'bash', status: 'error' }]), 'worried');
+  assert.equal(hero.heroMarkup, undefined, 'the CSS character markup is gone');
 });
 
 test('WebUI personality.js: Spiddy voice, mood, and risky-command conscience', async () => {
@@ -721,21 +720,11 @@ test('WebUI personality.js: Spiddy voice, mood, and risky-command conscience', a
   assert.equal(p.moodFor({}), 'steady');
 });
 
-test('WebUI personality is wired into the greeting and the live hero caption', async () => {
+test('WebUI personality is wired into the roaming mascot caption', async () => {
   const appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-  const hero = await import(path.join(srcDir, 'hero.js'));
   assert.match(appJs, /import \{ lineFor \} from '\.\/personality\.js';/, 'app.js keeps the personality layer for neutral image-look copy');
-  assert.match(appJs, /bubble: hero3dLineFor\(state\.theme, 'greeting', HERO_VOICE_SEED\)/, 'greeting must use the current hero voice');
-  assert.match(appJs, /const say = hero3dQuipFor\(state\.theme, \{ \.\.\.clip, text: msg\.content \|\| '', toolEvents: msg\.toolEvents \}\)/, 'live stage must ask the current hero for a line');
-  assert.match(appJs, /heroMarkup\(clip\.pose, \{ \.\.\.clip, caption: say \}\)/, 'live stage must pass the line as the caption');
+  assert.match(appJs, /const caption = hero3dLineFor\(state\.theme, voiceMode,/, 'the roaming mascot must speak the current hero voice');
   assert.ok(!/HERO_GREETING/.test(appJs.replace(/\/\/.*$/gm, '')), 'old static greeting constant must be gone');
-
-  // A caption arrives from the personality layer, so it must be escaped like any other text.
-  const markup = hero.heroMarkup('think', { caption: '<img src=x onerror=alert(1)>' });
-  assert.ok(markup.includes('&lt;img src=x onerror=alert(1)&gt;'), 'caption must be escaped');
-  assert.ok(!markup.includes('<img'), 'caption must not inject markup');
-  assert.ok(markup.includes('aria-label="&lt;img'), 'aria-label must be escaped too');
-  assert.match(hero.heroMarkup('think', { caption: 'Custom line' }), /hero-caption">Custom line<span/, 'caption override must render');
 });
 
 test('WebUI sentiment-llm.js: validates model labels, falls back safely, resolves catalog rows', async () => {
@@ -798,12 +787,9 @@ test('WebUI sentiment-llm.js: validates model labels, falls back safely, resolve
     await new Promise(resolve => server.close(resolve));
   }
 
-  // The app draws the rule clip first, then refines in place.
   const appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-  assert.match(appJs, /import \{ classifySentiment, refineClip, getEndpoint, setEndpoint \} from '\.\/sentiment-llm\.js';/);
+  assert.match(appJs, /import \{ getEndpoint, setEndpoint \} from '\.\/sentiment-llm\.js';/);
   assert.match(appJs, /qcodeSpiddy = Object\.assign/, 'console helper for configuring the endpoint must exist');
-  assert.match(appJs, /refineHeroStage\(stage, clip, msg\);/);
-  assert.match(appJs, /const refined = refineClip\(clip, label, text\);/, 'refinement must go through the catalog');
 });
 
 test('WebUI emotions.js: clipForEmotion only returns real catalog rows', async () => {
@@ -889,4 +875,23 @@ test('WebUI mirage.js: local vision client only talks to a configured bridge', a
   const styleCss = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
   assert.match(styleCss, /\.msg-attach-look \{/, 'look button CSS missing');
   assert.match(styleCss, /\.spiddy-look \{/, 'look result CSS missing');
+});
+
+test('WebUI automatic notices: background reports and compaction render as slim left-aligned rows', () => {
+  const appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
+  const styleCss = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
+  // Detection: server-written texts, not user prompts.
+  assert.match(appJs, /BACKGROUND_REPORT_RE = \/\^\\\[Background task/, 'background report regex missing');
+  assert.match(appJs, /COMPACTION_SUMMARY_MARKER = 'This conversation was compacted into a handoff packet'/, 'compaction marker must match kSummaryMarker');
+  assert.match(appJs, /function renderMessage\(msg\) \{\n  const notice = noticeKindOf\(msg\);\n  if \(notice\) return renderNoticeMessage\(msg, notice\);/, 'renderMessage must branch to notice rows first');
+  // Full text is rendered lazily, on first open, and the row is a <details>.
+  assert.match(appJs, /details\.addEventListener\('toggle'/, 'notice body must render on open');
+  assert.match(appJs, /renderMarkdownInto\(bodyEl, body\)/);
+  // Compaction system messages (live note and /compact status lines) are tagged.
+  assert.match(appJs, /notice: 'compaction', createdAt: Date\.now\(\)/);
+  assert.equal((appJs.match(/, "compaction"\);/g) || []).length, 5, '/compact status lines must all be tagged');
+  // Layout: one left-aligned row capped in width, no bubble or dashed box.
+  assert.match(styleCss, /\.message\.notice \.message-content \{ align-items: flex-start; max-width: min\(100%, 560px\)/);
+  assert.match(styleCss, /\.notice-label \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
+  assert.match(styleCss, /\.notice-body \{[^}]*max-height: 360px;/);
 });

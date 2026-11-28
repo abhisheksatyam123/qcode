@@ -6,9 +6,11 @@ choose the emotion:
 
 1. **Rules (default, always on).** `sentimentFor()` in `emotions.js` maps the reply text and
    tool outcomes to an emotion. This is instant, offline, and never blocks rendering.
-2. **A small text LLM (optional).** If an endpoint is configured, `sentiment-llm.js` asks it
-   for a label, validates that label against the catalog vocabulary, and re-renders the hero
-   in place. The rule-based clip appears first; the refined clip replaces it when it arrives.
+2. **A small text LLM (optional, not wired).** `sentiment-llm.js` exports `classifySentiment`
+   and `refineClip`, which validate a model label against the catalog vocabulary. Nothing in
+   the WebUI chat calls them now (the in-chat CSS hero stage that re-rendered on refinement
+   was removed, and the 3D chibi does not use them). `window.qcodeSpiddy.setSentimentEndpoint`
+   still stores an endpoint, but no chat code reads it. The rule-based clip is the only one used.
 
 Either way the animation is selected by `clipForEmotion()`, which only returns rows that
 exist in `CATALOG`. A model cannot invent a clip that is not in the DB.
@@ -48,7 +50,10 @@ python3 tools/spiddy_sentiment_bridge.py --backend transformers \
 `{"emotion": "goofy", "intensity": "mid", "confidence": 0.8, "source": "llm"}`.
 `GET /health` reports the active backend. CORS is open so the WebUI can call it.
 
-## Point the WebUI at it
+## Point the WebUI at it (currently has no effect on chat)
+
+The console hook below still stores the endpoint, but the WebUI chat no longer calls the
+model (see the note in step 2 above). Kept for the sentiment wiring if it is reattached:
 
 In the browser console on the qcode WebUI:
 
