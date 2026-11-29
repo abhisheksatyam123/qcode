@@ -69,6 +69,28 @@ TEST(SubagentNoFallbackTest, LockoutIsNotRetried) {
   EXPECT_TRUE(reply.contains("error"));
 }
 
+// Hydrogen/Antigravity "Individual quota reached" (429) is a lockout too: it
+// must not be retried in place, even though the text contains "429".
+TEST(SubagentNoFallbackTest, IndividualQuotaIsNotRetried) {
+  const std::string lead = "quota_lead";
+  session::ensure_session_row(lead, "Lead", "p", "m", "/ws");
+
+  int calls = 0;
+  ToolExecutionContext context;
+  context.session_id = lead;
+  context.subagent_runner = [&calls](const JsonValue&, std::shared_ptr<std::atomic<bool>>) {
+    ++calls;
+    return JsonValue{{"error",
+                      "Antigravity API error (429): Individual quota reached. Please upgrade your subscription..."}};
+  };
+
+  const JsonValue reply = TaskTool::execute(
+      JsonValue{{"prompt", "do the thing"}, {"description", "quota"}}, context);
+
+  EXPECT_EQ(calls, 1);
+  EXPECT_TRUE(reply.contains("error"));
+}
+
 TEST(SubagentNoFallbackTest, TimeoutIsRetriedInPlace) {
   const std::string lead = "timeout_lead";
   session::ensure_session_row(lead, "Lead", "p", "m", "/ws");

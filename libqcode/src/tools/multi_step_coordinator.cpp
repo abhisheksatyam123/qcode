@@ -319,7 +319,7 @@ GenerateResult MultiStepCoordinator::execute_multi_step(
 
       // Check transient error (5xx, 429, timeout, network failure, Endpoint unavailable).
       // A quota lockout is never transient: retrying would sleep through the Retry-After.
-      const bool is_lockout = err.find("lockout") != std::string::npos;
+      const bool is_lockout = qcode::is_quota_lockout_message(err);
       const bool is_transient = !is_lockout && (
           qcode::is_error_message_retryable(err) ||
           err.find("500") != std::string::npos ||

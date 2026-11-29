@@ -37,5 +37,21 @@ inline std::chrono::seconds first_event_timeout_for_payload(
   return scaled;
 }
 
+// Read timeout for the streaming socket, derived from the consumer's idle limit.
+//
+// The transport must notice a dead connection before the consumer gives up on
+// the stream: otherwise the transport's retry (which runs only while no content
+// has been pushed) lands after the consumer has already abandoned the step.
+// Returns min(`read_cap`, idle_limit - 15 s), never below 30 s. `read_cap` is
+// the ordinary socket read timeout (120 s for Anthropic streams).
+inline std::chrono::seconds stream_read_timeout_for_idle_limit(
+    std::chrono::seconds idle_limit,
+    std::chrono::seconds read_cap = std::chrono::seconds(120)) {
+  constexpr std::chrono::seconds kMargin{15};
+  constexpr std::chrono::seconds kFloor{30};
+  const auto from_idle = idle_limit - kMargin;
+  return std::max(kFloor, std::min(read_cap, from_idle));
+}
+
 }  // namespace providers
 }  // namespace qcode

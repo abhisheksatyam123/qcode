@@ -27,6 +27,22 @@ TEST(RetryableErrorsTest, PlainRateLimitStillRetryable) {
   EXPECT_TRUE(is_error_message_retryable("rate limit exceeded"));
 }
 
+// Antigravity daily quota: resets hours later, so retrying only burns time.
+TEST(RetryableErrorsTest, IndividualQuotaReachedIsNotRetryable) {
+  const std::string msg =
+      "Antigravity API error (429): Individual quota reached. Please upgrade your subscription...";
+  EXPECT_FALSE(is_error_message_retryable(msg));
+  EXPECT_TRUE(is_quota_lockout_message(msg));
+  EXPECT_FALSE(is_error_message_retryable("QUOTA REACHED for this project"));
+}
+
+TEST(RetryableErrorsTest, QuotaLockoutMarkersAreCaseInsensitive) {
+  EXPECT_TRUE(is_quota_lockout_message("Rate limit / quota lockout: Retry-After of 9s"));
+  EXPECT_TRUE(is_quota_lockout_message("Individual Quota reached"));
+  EXPECT_FALSE(is_quota_lockout_message("rate limit exceeded"));
+  EXPECT_FALSE(is_quota_lockout_message("Timeout waiting for next event"));
+}
+
 TEST(RetryableErrorsTest, RequestTimeoutStillRetryable) {
   EXPECT_TRUE(is_error_message_retryable("Request timeout"));
 }

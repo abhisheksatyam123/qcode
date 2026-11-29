@@ -1,4 +1,5 @@
 #include <qcode/tools/task_tool.h>
+#include <qcode/core/errors.h>
 #include <qcode/core/logger.h>
 
 #include <qcode/session/session_store.h>
@@ -383,7 +384,7 @@ bool is_transient_error(const std::string& text) {
   std::string lower = text;
   std::transform(lower.begin(), lower.end(), lower.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  if (lower.find("lockout") != std::string::npos) return false;
+  if (qcode::is_quota_lockout_message(text)) return false;
   for (const char* marker :
        {"429", "rate limit", "rate_limit", "overloaded", "502", "503", "504", "timed out",
         "timeout", "connection reset", "temporarily unavailable"}) {

@@ -94,6 +94,8 @@ class OpenAIStreamImpl : public internal::StreamResultImpl {
   std::atomic<bool> is_complete_{false};
   std::atomic<bool> should_stop_{false};
   std::atomic<bool> finish_event_pushed_{false};
+  // Set once the idle-timeout error is logged for this stream (reset per stream).
+  std::atomic<bool> idle_timeout_logged_{false};
   bool usage_reported_ = false;  // stream thread only
   // The in-flight request's client, for stop_stream() to cancel. Guarded by
   // cancel_mutex_, which also backs the abortable retry backoff wait.

@@ -56,6 +56,7 @@ void OpenAIStreamImpl::start_stream(const std::string& url,
   should_stop_ = false;
   is_complete_ = false;
   finish_event_pushed_ = false;
+  idle_timeout_logged_ = false;
   touch_activity();
 
   std::size_t request_bytes = 0;
@@ -155,7 +156,10 @@ std::optional<StreamEvent> OpenAIStreamImpl::poll_event(
       std::chrono::steady_clock::now().time_since_epoch() -
       std::chrono::steady_clock::duration(last_activity_.load());
   if (!is_complete_ && idle > idle_limit) {
-    LOG_ERROR("No stream data for {} seconds", idle_limit.count());
+    // Logged once per stream: callers poll this every few ms after a stall.
+    if (!idle_timeout_logged_.exchange(true)) {
+      LOG_ERROR("No stream data for {} seconds", idle_limit.count());
+    }
     return StreamEvent(kStreamEventTypeError, "Timeout waiting for next event");
   }
   return std::nullopt;

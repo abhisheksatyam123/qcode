@@ -329,6 +329,13 @@ auto handle_generate = [bus, providers_list, default_workspace](const std::strin
                                   {"system_prompt", FieldType::String},
                                   {"reasoning_mode", FieldType::String}, {"agent_mode", FieldType::String},
                                   {"attachments", FieldType::Array}})) return;
+    // Generating on an unknown session must not run a turn: with no session
+    // row every message insert fails (FK) and the model call is still paid for.
+    // Sessions are created first (POST /sessions), so no caller relies on lazy rows.
+    if (!qcode::session::session_exists(session_id)) {
+        send_error(res, 404, "session not found");
+        return;
+    }
 
     const bool is_resume = body.value("resume", false);
     std::string text = body.value("text", "");

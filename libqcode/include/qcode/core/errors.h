@@ -247,6 +247,23 @@ namespace qcode {
 }
 
 /**
+ * @brief True for a quota lockout: a provider that will not serve again for
+ * minutes or hours (daily/individual quota exhausted, or an explicit
+ * "lockout" Retry-After). Retrying cannot help; callers fail fast or fail over.
+ *
+ * Example: "Antigravity API error (429): Individual quota reached. Please upgrade...".
+ * Case-insensitive.
+ */
+[[nodiscard]] inline bool is_quota_lockout_message(std::string_view msg) {
+  std::string lower;
+  lower.reserve(msg.size());
+  for (char c : msg) lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+  return lower.find("lockout") != std::string::npos ||
+         lower.find("quota reached") != std::string::npos ||
+         lower.find("individual quota") != std::string::npos;
+}
+
+/**
  * @brief Check if an error message body contains transient/rate-limit error indicators.
  * @param msg Error message to inspect.
  * @return True if the error message matches known transient failure patterns.
@@ -260,7 +277,7 @@ namespace qcode {
   // Extended rate-limit lockout ("Rate limit / quota lockout: upstream requested
   // Retry-After of Ns"). Its wait is far beyond any retry budget, so it fails
   // fast. Checked first: the text also contains "rate limit".
-  if (lower.find("lockout") != std::string::npos) return false;
+  if (is_quota_lockout_message(msg)) return false;
 
   // Rate limiting / capacity
   const bool rate_or_capacity =

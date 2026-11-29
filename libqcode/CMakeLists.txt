@@ -235,6 +235,9 @@ if(TARGET ssl)
   add_dependencies(qcode-engine ssl crypto)
 endif()
 
+# dlopen/dlsym for the optional libsecret keyring fallback (config.cpp).
+target_link_libraries(qcode-engine PRIVATE ${CMAKE_DL_LIBS})
+
 target_link_libraries(qcode-engine PRIVATE
     ${QCODE_BORINGSSL_SSL_LIB}
     ${QCODE_BORINGSSL_CRYPTO_LIB}

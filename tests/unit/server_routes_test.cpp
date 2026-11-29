@@ -640,6 +640,28 @@ TEST_F(ServerRoutesTest, GenerateAcceptsEmptyTextWithAttachment) {
     }
 }
 
+// A turn on an unknown session must be refused before any provider or model
+// call, and must not create the session row lazily (I2: a ~4-min turn ran with
+// every message insert failing on the FK).
+TEST_F(ServerRoutesTest, GenerateOnUnknownSessionIsNotFoundAndCreatesNothing) {
+    const std::string unknown = "bef47264-0000-4000-8000-000000000000";
+    nlohmann::json body = {{"text", "hello"}, {"provider", "anthropic"}, {"model", "claude-haiku-5-5"}};
+
+    auto res = client_->Post("/session/" + unknown + "/generate", body.dump(), "application/json");
+    ASSERT_TRUE(res != nullptr);
+    EXPECT_EQ(res->status, 404);
+    EXPECT_EQ(nlohmann::json::parse(res->body).value("error", ""), "session not found");
+
+    auto deprecated = client_->Post("/generate", nlohmann::json{{"session_id", unknown}, {"text", "hello"}}.dump(),
+                                    "application/json");
+    ASSERT_TRUE(deprecated != nullptr);
+    EXPECT_EQ(deprecated->status, 404);
+
+    auto info = client_->Get("/session/" + unknown);
+    ASSERT_TRUE(info != nullptr);
+    EXPECT_EQ(info->status, 404);
+}
+
 // T24: a session whose workspace was moved/deleted must report "folder not
 // found" on the Changes endpoint (same as the Explorer), not "not a git repo".
 TEST_F(ServerRoutesTest, GitChangesReportsMissingWorkspaceAsNotFound) {

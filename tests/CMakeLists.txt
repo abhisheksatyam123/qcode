@@ -22,10 +22,12 @@ add_executable(qcode_tests
     unit/prompt_files_test.cpp
     unit/multi_step_coordinator_test.cpp
     unit/net_dial_test.cpp
+    unit/antigravity_keyring_test.cpp
     unit/tool_catalog_test.cpp
     unit/environment_info_test.cpp
     unit/subagent_no_fallback_test.cpp
     unit/image_fit_test.cpp
+    unit/stream_read_timeout_test.cpp
     unit/commands_test.cpp
     unit/bash_guardrail_test.cpp
     unit/bash_tool_scope_test.cpp

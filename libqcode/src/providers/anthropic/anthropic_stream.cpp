@@ -69,6 +69,7 @@ void AnthropicStreamImpl::start_stream(const std::string& url,
     stop_requested_ = false;
     stream_complete_ = false;
     content_pushed_ = false;
+    idle_timeout_logged_ = false;
     reset_attempt_state();
     touch_activity();
 
@@ -133,8 +134,10 @@ StreamEvent AnthropicStreamImpl::get_next_event() {
         std::chrono::steady_clock::now().time_since_epoch() -
         std::chrono::steady_clock::duration(last_activity_.load());
     if (last_activity_.load() != 0 && idle > timeout) {
-      LOG_ERROR("Timeout waiting for next stream event after {} seconds",
-                timeout.count());
+      if (!idle_timeout_logged_.exchange(true)) {
+        LOG_ERROR("Timeout waiting for next stream event after {} seconds",
+                  timeout.count());
+      }
       return StreamEvent(kStreamEventTypeError,
                          "Timeout waiting for next event");
     }
@@ -166,7 +169,10 @@ std::optional<StreamEvent> AnthropicStreamImpl::poll_event(std::chrono::millisec
       std::chrono::steady_clock::duration(last_activity_.load());
   // last_activity_ == 0: no request started yet, nothing to time out.
   if (!stream_complete_ && last_activity_.load() != 0 && idle > idle_limit) {
-    LOG_ERROR("No stream data for {} seconds", idle_limit.count());
+    // Logged once per stream: callers poll this every few ms after a stall.
+    if (!idle_timeout_logged_.exchange(true)) {
+      LOG_ERROR("No stream data for {} seconds", idle_limit.count());
+    }
     return StreamEvent(kStreamEventTypeError, "Timeout waiting for next event");
   }
   return std::nullopt;
@@ -225,7 +231,13 @@ void AnthropicStreamImpl::run_stream(const std::string& url,
   int ttfb_ms = -1;
 
   try {
-    auto cli = qcode::http::acquire_stream_client(target, 30, 120);
+    // Socket read timeout sits below the consumer's idle limit, so a dead
+    // connection is detected while the consumer still waits and the retry
+    // below can run (see stream_read_timeout_for_idle_limit).
+    const auto read_timeout = qcode::providers::stream_read_timeout_for_idle_limit(
+        event_timeout_);
+    auto cli = qcode::http::acquire_stream_client(
+        target, 30, static_cast<int>(read_timeout.count()));
 
     httplib::Request req;
     req.method = "POST";

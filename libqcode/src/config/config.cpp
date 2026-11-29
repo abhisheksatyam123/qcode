@@ -24,6 +24,13 @@
 
 #include <qcode/core/logger.h>
 
+#if defined(__linux__)
+#include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 namespace qcode {
 
 using ordered_json = nlohmann::ordered_json;
@@ -233,6 +240,147 @@ static std::string form_encode(std::string_view value) {
     return encoded.str();
 }
 
+#if defined(__linux__)
+// Antigravity keyring fallback (I1). libsecret has no dev headers in this
+// build, so its tiny ABI surface is declared locally and resolved with dlopen.
+namespace {
+
+struct AntigravitySecretSchemaAttribute {
+    const char* name;
+    int type;  // SECRET_SCHEMA_ATTRIBUTE_STRING = 0
+};
+
+struct AntigravitySecretSchema {
+    const char* name;
+    int flags;  // SECRET_SCHEMA_DONT_MATCH_NAME = 1 << 1
+    AntigravitySecretSchemaAttribute attributes[32];
+    int reserved;
+    void* reserved1;
+    void* reserved2;
+    void* reserved3;
+    void* reserved4;
+    void* reserved5;
+    void* reserved6;
+    void* reserved7;
+};
+
+using AntigravitySecretLookupFn = char* (*)(const AntigravitySecretSchema*, void*,
+                                            void**, ...);
+using AntigravitySecretFreeFn = void (*)(char*);
+using AntigravityGErrorFreeFn = void (*)(void*);
+
+constexpr std::time_t kKeyringFailureBackoffSec = 60;
+
+// Returns the stored Antigravity token JSON from the Secret Service keyring
+// (service=gemini, username=antigravity), or "" on any failure. Never logs
+// the secret. A failed attempt is not repeated for kKeyringFailureBackoffSec.
+std::string lookup_antigravity_keyring_secret() {
+    if (const char* disable = std::getenv("QCODE_DISABLE_KEYRING");
+        disable != nullptr && *disable != '\0' && std::string(disable) != "0") {
+        return "";
+    }
+
+    static std::mutex keyring_mutex;
+    static std::time_t last_failure = 0;
+    {
+        std::lock_guard<std::mutex> lock(keyring_mutex);
+        if (last_failure > 0 &&
+            std::time(nullptr) - last_failure < kKeyringFailureBackoffSec) {
+            return "";
+        }
+    }
+    const auto fail = []() {
+        std::lock_guard<std::mutex> lock(keyring_mutex);
+        last_failure = std::time(nullptr);
+        return std::string{};
+    };
+
+    void* secret_lib = dlopen("libsecret-1.so.0", RTLD_NOW | RTLD_LOCAL);
+    if (secret_lib == nullptr) return fail();
+    auto lookup = reinterpret_cast<AntigravitySecretLookupFn>(
+        dlsym(secret_lib, "secret_password_lookup_sync"));
+    auto free_password = reinterpret_cast<AntigravitySecretFreeFn>(
+        dlsym(secret_lib, "secret_password_free"));
+    if (lookup == nullptr || free_password == nullptr) return fail();
+
+    AntigravitySecretSchema schema{};
+    schema.name = "org.freedesktop.Secret.Generic";
+    schema.flags = 1 << 1;  // SECRET_SCHEMA_DONT_MATCH_NAME
+    schema.attributes[0] = {"service", 0};
+    schema.attributes[1] = {"username", 0};
+    schema.attributes[2] = {nullptr, 0};
+
+    void* error = nullptr;
+    char* password = lookup(&schema, nullptr, &error, "service", "gemini",
+                            "username", "antigravity",
+                            static_cast<const char*>(nullptr));
+    if (error != nullptr) {
+        // GError is opaque here; free it through glib when it is available.
+        if (void* glib = dlopen("libglib-2.0.so.0", RTLD_NOW | RTLD_LOCAL)) {
+            if (auto g_error_free = reinterpret_cast<AntigravityGErrorFreeFn>(
+                    dlsym(glib, "g_error_free"))) {
+                g_error_free(error);
+            }
+        }
+        if (password != nullptr) free_password(password);
+        return fail();
+    }
+    if (password == nullptr) return fail();
+    std::string secret(password);
+    free_password(password);
+    return secret;
+}
+
+// Restores the token file from the keyring when it is missing. Writes
+// <path>.tmp with mode 0600 and renames it into place. Returns false on any
+// failure, leaving the caller on the normal (missing file) path.
+bool restore_antigravity_token_from_keyring(const std::filesystem::path& token_path) {
+    const auto secret = lookup_antigravity_keyring_secret();
+    if (secret.empty()) return false;
+    try {
+        const auto document = ordered_json::parse(secret);
+        if (!document.contains("token") || !document["token"].is_object()) {
+            return false;
+        }
+    } catch (const std::exception&) {
+        return false;
+    }
+
+    std::error_code ec;
+    if (token_path.has_parent_path()) {
+        std::filesystem::create_directories(token_path.parent_path(), ec);
+    }
+    auto temp_path = token_path;
+    temp_path += ".tmp";
+    const int fd = ::open(temp_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return false;
+    bool ok = ::fchmod(fd, 0600) == 0;
+    std::size_t offset = 0;
+    while (ok && offset < secret.size()) {
+        const auto written = ::write(fd, secret.data() + offset, secret.size() - offset);
+        if (written <= 0) {
+            ok = false;
+        } else {
+            offset += static_cast<std::size_t>(written);
+        }
+    }
+    if (ok) ok = ::fsync(fd) == 0;
+    if (::close(fd) != 0) ok = false;
+    if (ok) {
+        std::filesystem::rename(temp_path, token_path, ec);
+        ok = !ec;
+    }
+    if (!ok) {
+        std::filesystem::remove(temp_path, ec);
+        return false;
+    }
+    LOG_INFO("Antigravity token restored from the keyring");
+    return true;
+}
+
+}  // namespace
+#endif  // defined(__linux__)
+
 std::string get_antigravity_token(bool force_refresh) {
     if (const char* token = std::getenv("ANTIGRAVITY_API_KEY");
         token != nullptr && *token != '\0') {
@@ -240,17 +388,27 @@ std::string get_antigravity_token(bool force_refresh) {
     }
 
     std::filesystem::path token_path;
+    bool default_token_path = false;
     if (const char* configured = std::getenv("ANTIGRAVITY_TOKEN_FILE")) {
         token_path = configured;
     } else if (const char* home = std::getenv("HOME")) {
         token_path = std::filesystem::path(home) /
                      ".gemini/antigravity-cli/antigravity-oauth-token";
+        default_token_path = true;
     }
     if (token_path.empty()) return "";
 
     ordered_json document;
     try {
         std::ifstream input(token_path);
+#if defined(__linux__)
+        if (!input && default_token_path &&
+            restore_antigravity_token_from_keyring(token_path)) {
+            input.open(token_path);
+        }
+#else
+        (void)default_token_path;
+#endif
         if (!input) return "";
         document = ordered_json::parse(input);
     } catch (const std::exception& error) {
