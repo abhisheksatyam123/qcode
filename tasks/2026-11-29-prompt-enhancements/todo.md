@@ -66,3 +66,4 @@
 - 2026-11-29 15:22 [sub] done (opencode-go:deepseek-v4.1-flash): Audit build CI repo hygiene
 - 2026-11-29 15:24 [sub] done (opencode-go:deepseek-v4.1-flash): Audit runtime robustness
 - 2026-11-29 15:27 [sub] done (opencode-go:deepseek-v4.1-flash): Audit tests and docs (deepseek)
+- 2026-11-29 16:27 [sub] done (opencode-go:deepseek-v4.1-flash): Investigate BusRuntime UAF
