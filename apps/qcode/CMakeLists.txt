@@ -117,6 +117,8 @@ set(QCODE_WEBUI_OUT "${CMAKE_CURRENT_BINARY_DIR}/webui")
 set(QCODE_WEBUI_STAMP "${CMAKE_CURRENT_BINARY_DIR}/webui-assets.stamp")
 add_custom_command(
     OUTPUT "${QCODE_WEBUI_STAMP}"
+    # copy_directory never deletes, so start from empty to drop files removed from src.
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${QCODE_WEBUI_OUT}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${QCODE_WEBUI_SRC}"
         "${QCODE_WEBUI_OUT}"

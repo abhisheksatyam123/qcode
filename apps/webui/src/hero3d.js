@@ -596,27 +596,6 @@ export function hero3dLineFor(heroOrTheme, mode = 'idle', seed = '') {
   return lines[hero3dHash(seed) % lines.length];
 }
 
-// A hero-specific line for a mascot clip (pose + emotion), mirroring the personality quip
-// selection without borrowing another hero's voice.
-const HERO3D_CLIP_MODE = {
-  intro: 'greeting',
-  think: 'think',
-  computer: 'search',
-  phone: 'search',
-  tools: 'tools',
-  build: 'tools',
-};
-
-export function hero3dQuipFor(heroOrTheme, clip = {}) {
-  const c = clip && typeof clip === 'object' ? clip : {};
-  const emotion = c.emotion || '';
-  let mode = HERO3D_CLIP_MODE[c.pose] || 'think';
-  if (emotion === 'worried' || emotion === 'sad' || emotion === 'angry') mode = 'error';
-  else if (emotion === 'excited' || emotion === 'proud' || emotion === 'happy') mode = 'success';
-  const seed = [c.pose, c.emotion, c.intensity, c.motion, c.text || ''].join('|');
-  return hero3dLineFor(heroOrTheme, mode, seed);
-}
-
 function clampCaption(value, max = 140) {
   if (value === null || value === undefined) return '';
   const text = String(value).replace(/\s+/g, ' ').trim();
@@ -633,42 +612,6 @@ export function normalizeHero3DState(input = {}) {
   const animation = ALL_ANIMATIONS.has(requested) ? requested : 'idle';
   return { hero, expression, animation, caption: clampCaption(src.caption) };
 }
-
-// Chat emotions (emotions.js) -> the nine 3D facial expressions.
-const EMOTION_EXPRESSION = {
-  happy: 'happy',
-  excited: 'happy',
-  proud: 'happy',
-  goofy: 'happy',
-  sad: 'sad',
-  worried: 'sad',
-  angry: 'angry',
-  surprised: 'spideysense',
-  sleepy: 'zipped',
-  focused: 'neutral',
-  confused: 'neutral',
-  dizzy: 'neutral',
-};
-
-export function expressionForEmotion(emotion) {
-  return EMOTION_EXPRESSION[emotion] || 'neutral';
-}
-
-// True when a WebGL context can be created. The UI shows no mascot when this is false.
-export function hero3dAvailable() {
-  if (!THREE || !THREE.WebGLRenderer) return false;
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return false;
-    const lose = gl.getExtension('WEBGL_lose_context');
-    if (lose) lose.loseContext();
-    return true;
-  } catch (_) {
-    return false;
-  }
-}
-
 
 // Procedural canvas textures. They are independent of the renderer, so one cache is shared by
 // every mount (theme switches recreate the scene but reuse these).

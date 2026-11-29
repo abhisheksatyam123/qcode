@@ -21,14 +21,9 @@ The Cactus package ships three models:
 | `Cactus-Compute/whistle` | `cactus.Whistle()` | speech to text |
 
 **Mirage cannot do sentiment.** It is an image-text-to-text model; there is no text-only
-path. Spiddy's animation label therefore comes from:
-
-1. `apps/webui/src/emotions.js` — rule classifier (default, instant, offline), or
-2. `apps/webui/src/sentiment-llm.js` — optional small **text** model via
-   `tools/spiddy_sentiment_bridge.py` (llama.cpp or transformers), see
-   `docs/spiddy-sentiment.md`. Not wired into the WebUI chat: `classifySentiment` and
-   `refineClip` have no callers. The `qcodeSpiddy.setSentimentEndpoint` hook still stores
-   an endpoint, but nothing calls it for chat replies.
+path. Mirage only describes images. The former 2D-mascot sentiment pipeline (rule classifier,
+optional text-model bridge and the `qcodeSpiddy.setSentimentEndpoint` hook) was removed with
+the CSS mascot, so nothing in the WebUI picks an animation from a sentiment label.
 
 ## Run the Mirage bridge
 
@@ -75,7 +70,7 @@ qcodeSpiddy.setMirageWasmBase('/mirage-wasm')   // directory holding the three f
 ```
 
 ```js
-import { describeImage, setMirageWasmBase, loadMirageWasm, mirageWasmReady } from './mirage.js';
+import { describeImage, setMirageWasmBase, loadMirageWasm } from './mirage.js';
 
 setMirageWasmBase('/mirage-wasm');
 await loadMirageWasm();            // optional warm-up; cached for the page

@@ -4,8 +4,7 @@
 // comment on an attached image ("let me take a look"). It is optional and local; with no
 // endpoint configured nothing is requested and the UI stays unchanged.
 //
-// Mirage is NOT a sentiment model; the animation label still comes from emotions.js
-// (rules) or sentiment-llm.js (small text model). See docs/cactus-spiddy.md.
+// Mirage only describes images; it does not choose Spiddy's animation. See docs/cactus-spiddy.md.
 export const MIRAGE_ENDPOINT_KEY = 'qcode-mirage-endpoint';
 export const DEFAULT_MIRAGE_TIMEOUT_MS = 45000;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -55,10 +54,6 @@ export function setMirageWasmBase(url) {
     return false;
   }
 }
-
-// A bridge endpoint OR a wasm asset base makes Mirage usable.
-export function mirageAvailable() { return !!getMirageEndpoint() || !!getMirageWasmBase(); }
-export function mirageWasmReady() { return WASM.state === 'ready'; }
 
 // Rough byte size of a data URL payload, without decoding it.
 export function dataUrlBytes(dataUrl) {

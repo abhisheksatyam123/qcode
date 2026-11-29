@@ -1,8 +1,7 @@
 // Roaming Spiddy: the mascot that wanders the chat window while the Spiddy theme is on.
 // Pure planning only (no DOM): app.js owns the element and the timer, and passes in
 // the state, a random source, and the chat box size. Tests: test/roam.test.js.
-import { heroPoseForToolEvents, heroEmotionForToolEvents, HERO_ACTS } from './hero.js';
-import { lineFor } from './personality.js';
+import { HERO_ACTS } from './hero.js';
 
 export const ROAM_MODES = ['idle', 'think', 'tools', 'success', 'error'];
 // Spiddy's footprint in px: the hero plus its caption (the 3D mascot sits in a 160px-wide box).
@@ -20,29 +19,6 @@ export function roamModeFor({ generating = false, toolEvents = [] } = {}) {
   if (last && last.status === 'error') return 'error';
   if (last && last.status === 'success') return 'success';
   return 'idle';
-}
-
-// What Spiddy shows in a mode. No randomness except the caption, which is stable per seed.
-export function roamStateFor({ mode = 'idle', toolEvents = [], seed = '' } = {}) {
-  const m = ROAM_MODES.includes(mode) ? mode : 'idle';
-  if (m === 'tools') {
-    return {
-      pose: heroPoseForToolEvents(toolEvents),
-      emotion: heroEmotionForToolEvents(toolEvents),
-      motion: 'bounce',
-      caption: lineFor('tools', seed + ':tools'),
-    };
-  }
-  if (m === 'think') {
-    return { pose: 'think', emotion: 'focused', motion: 'bounce', caption: lineFor('think', seed + ':think') };
-  }
-  if (m === 'success') {
-    return { pose: 'build', emotion: 'proud', motion: 'bounce', caption: lineFor('success', seed + ':success') };
-  }
-  if (m === 'error') {
-    return { pose: 'tools', emotion: 'worried', motion: 'shake', caption: lineFor('error', seed + ':error') };
-  }
-  return { pose: 'think', emotion: 'happy', motion: 'sway', caption: lineFor('idle', seed + ':idle') };
 }
 
 // Delay until Spiddy moves again. Busy chats move a little less often so it does not

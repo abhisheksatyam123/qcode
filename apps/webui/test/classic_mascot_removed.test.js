@@ -45,9 +45,16 @@ test('mascot.js is deleted and hero.js keeps only the shared helpers', () => {
   assert.equal(fs.existsSync(path.join(src, 'mascot.js.gz')), false);
   const hero = read('hero.js');
   assert.doesNotMatch(hero, /heroMarkup|HERO_CAPTIONS|HERO_EMOTIONS/);
-  assert.match(hero, /export function heroPoseForToolEvents/);
-  assert.match(hero, /export function heroEmotionForToolEvents/);
+  assert.doesNotMatch(hero, /heroPoseForTool|heroEmotionForToolEvents|POSE_EMOTION/, 'the 2D pose helpers are gone');
   assert.match(hero, /export const HERO_ACTS/);
+});
+
+test('the 2D sentiment pipeline and its vendored leftovers are deleted', () => {
+  const gone = ['emotions.js', 'sentiment-llm.js', 'vendor', 'fonts/KaTeX_Main-Regular.ttf', 'fonts/KaTeX_Main-Regular.woff'];
+  for (const f of gone) assert.equal(fs.existsSync(path.join(src, f)), false, f + ' must be deleted');
+  assert.equal(fs.existsSync(path.join(src, 'fonts', 'KaTeX_Main-Regular.woff2')), true, 'KaTeX woff2 is still served');
+  const app = read('app.js');
+  assert.doesNotMatch(app, /sentiment-llm|setSentimentEndpoint/);
 });
 
 test('style.css has no classic CSS mascot rules left', () => {

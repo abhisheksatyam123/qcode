@@ -46,9 +46,6 @@ std::optional<double> temperature(const Model& model);
 /// Returns model-family-specific topP default, or nullopt for default  
 std::optional<double> top_p(const Model& model);
 
-/// Returns model-family-specific topK default, or nullopt for default
-std::optional<int> top_k(const Model& model);
-
 // ── Message normalization ──
 
 /// Normalize messages for a specific provider/model:

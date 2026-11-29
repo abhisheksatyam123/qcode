@@ -43,7 +43,6 @@ using ::qcode::ProviderTransform::openrouter_wire_model_id;
 using ::qcode::ProviderTransform::reasoning_variants;
 using ::qcode::ProviderTransform::resolve_session_variant;
 using ::qcode::ProviderTransform::temperature;
-using ::qcode::ProviderTransform::top_k;
 using ::qcode::ProviderTransform::top_p;
 using ::qcode::ProviderTransform::variant_wire_effort;
 using ::qcode::ProviderTransform::zen_api_protocol;

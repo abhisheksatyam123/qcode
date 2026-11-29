@@ -62,9 +62,6 @@ apps/android/app/.cxx/
 third_party/
 
 
-# Vendored build artifacts in webui
-apps/webui/src/vendor/*.min.js
-apps/webui/src/vendor/*.min.css
 *.gz
 
 # Cloudflare wrangler cache created by the Gemini web bridge tooling

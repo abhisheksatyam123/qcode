@@ -514,15 +514,6 @@ std::optional<double> top_p(const Model& model) {
   return std::nullopt;
 }
 
-std::optional<int> top_k(const Model& model) {
-  const std::string id = to_lower(model.name);
-  if (contains(id, "minimax-m2")) {
-    return (contains(id, "m2.") || contains(id, "m25") || contains(id, "m21")) ? 40 : 20;
-  }
-  if (contains(id, "gemini")) return 64;
-  return std::nullopt;
-}
-
 // ── Message normalization ──
 // Ported from opencode's ProviderTransform.message() + request-shaping-helpers
 

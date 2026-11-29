@@ -89,16 +89,12 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
-import { getEndpoint, setEndpoint } from './sentiment-llm.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
 import { describeImage, getMirageEndpoint, setMirageEndpoint, getMirageWasmBase, setMirageWasmBase } from './mirage.js';
 
-// Console handle for the optional model-backed sentiment (docs/spiddy-sentiment.md).
-// e.g. qcodeSpiddy.setSentimentEndpoint('http://127.0.0.1:9101/classify')
+// Console handle for the optional Mirage vision bridge (docs/cactus-spiddy.md).
 try {
   window.qcodeSpiddy = Object.assign(window.qcodeSpiddy || {}, {
-    setSentimentEndpoint: setEndpoint,
-    getSentimentEndpoint: getEndpoint,
     setMirageEndpoint: setMirageEndpoint,
     getMirageEndpoint: getMirageEndpoint,
     setMirageWasmBase: setMirageWasmBase,
@@ -935,13 +931,6 @@ async function loadProviders() {
   } catch (e) {
     showToast('Failed to load providers: ' + e.message);
   }
-}
-
-function formatModelDropdownLabel(m) {
-  const parts = [m.name];
-  if (m.context_window > 0) parts.push(formatContextTokens(m.context_window));
-  if (m.is_free) parts.push('free');
-  return parts.join(' · ');
 }
 
 function onProviderChange(idx) {

@@ -10,7 +10,6 @@
 #include <qcode/core/stream_options.h>
 
 // Include the real OpenAI client implementation for testing
-#include "core/zen_bun_proxy.h"
 #include "providers/openai/openai_client.h"
 #include "providers/openai/openai_request_builder.h"
 

@@ -2,8 +2,8 @@
 
 How the WebUI mascot is drawn, driven, and how its vision assets are fetched. The 3D
 chibi is the only mascot. Code: `apps/webui/src/hero3d.js` (renderer, models, moves,
-dialogue), `hero.js` (act list and tool/sentiment-to-pose helpers), `roam.js` (move
-pools and roam planning), `emotions.js` (chat emotion classifier), and
+dialogue), `hero.js` (the act list), `roam.js` (move
+pools and roam planning), and
 `vendor-three.min.js` (three.js).
 
 ## 1. 3D renderer
@@ -16,11 +16,11 @@ composer (`HERO3D_ANCHOR` in `app.js` reads the `#input-area` top edge and the
 `#messages` right edge, so it stays outside the text while messages scroll).
 
 ```js
-import { attachHero3D, hero3dForTheme, expressionForEmotion } from './hero3d.js';
+import { attachHero3D, hero3dForTheme } from './hero3d.js';
 
 const hero = attachHero3D(document.getElementById('slot'), {
   hero: hero3dForTheme('spiddy-night'), // batman
-  expression: expressionForEmotion('worried'), // sad
+  expression: 'sad',
   animation: 'batglide',
   caption: 'Monitoring the build',
   reducedMotion: false,

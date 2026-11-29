@@ -188,6 +188,14 @@ if(EXISTS "${QCODE_REPO_ROOT}/third_party/boringssl/CMakeLists.txt")
     endforeach()
   endfunction()
   qcode_disable_warnings_in_dir("${CMAKE_BINARY_DIR}/third_party/boringssl")
+  # BoringSSL forces -ggdb on all its targets (third_party/boringssl/CMakeLists.txt),
+  # and -flto carries that DWARF into the qcode binary (~32 MB of .debug_*). Override it
+  # with -g0 (last flag wins) for non-Debug builds only, so Debug/test builds keep symbols.
+  foreach(_bssl_tgt crypto ssl decrepit fipsmodule pki)
+    if(TARGET ${_bssl_tgt})
+      target_compile_options(${_bssl_tgt} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:-g0>")
+    endif()
+  endforeach()
   set(QCODE_BORINGSSL_INCLUDE_DIR
       "${QCODE_REPO_ROOT}/third_party/boringssl/include")
   set(QCODE_BORINGSSL_LIBRARIES ssl crypto)

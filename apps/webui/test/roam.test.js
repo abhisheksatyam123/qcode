@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { roamModeFor, roamStateFor, roamDelayMs, pickRoamAct, pickRoamSpot, planRoam, actPoolFor, ROAM_MARGIN, ROAM_MODES, ROAM_POOLS, THEME_POOLS } from '../src/roam.js';
+import { roamModeFor, roamDelayMs, pickRoamAct, pickRoamSpot, planRoam, actPoolFor, ROAM_MARGIN, ROAM_MODES, ROAM_POOLS, THEME_POOLS } from '../src/roam.js';
 import { HERO_ACTS } from '../src/hero.js';
 
 const running = [{ status: 'running', tool_name: 'grep' }];
@@ -21,20 +21,6 @@ test('mode: last tool outcome sets success or error after a turn; generation sti
   assert.equal(roamModeFor({ generating: true, toolEvents: [{ status: 'error' }] }), 'think');
   assert.equal(roamModeFor({ toolEvents: [null, { status: 'success' }] }), 'success');
   assert.deepEqual(ROAM_MODES, ['idle', 'think', 'tools', 'success', 'error']);
-});
-
-test('state per mode: tools use the tool pose, think is thinking, idle is chilling', () => {
-  assert.equal(roamStateFor({ mode: 'tools', toolEvents: [{ status: 'running', tool_name: 'read' }] }).pose, 'computer');
-  assert.equal(roamStateFor({ mode: 'think' }).pose, 'think');
-  assert.equal(roamStateFor({ mode: 'idle' }).pose, 'think');
-  assert.equal(roamStateFor({ mode: 'idle' }).motion, 'sway');
-  assert.equal(roamStateFor({ mode: 'bogus' }).motion, 'sway', 'unknown mode falls back to idle');
-});
-
-test('caption is stable for a seed and differs across modes', () => {
-  const a = roamStateFor({ mode: 'think', seed: 's1' }).caption;
-  assert.equal(a, roamStateFor({ mode: 'think', seed: 's1' }).caption);
-  assert.equal(typeof roamStateFor({ mode: 'tools', toolEvents: running, seed: 's1' }).caption, 'string');
 });
 
 test('delay ranges: busy chats move less often than idle ones', () => {

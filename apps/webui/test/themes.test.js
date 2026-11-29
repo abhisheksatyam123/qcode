@@ -78,7 +78,7 @@ test('roaming Spiddy is wired: layer, sync, and the in-message stage yields to i
 // Every name app.js imports from a local module must be exported by it. A missing export
 // fails at module load in the browser, so unit tests on the module alone would not catch it.
 test('app.js imports only names that its local modules export', async () => {
-  const modules = ['roam.js', 'hero.js', 'personality.js', 'emotions.js', 'sentiment-llm.js', 'mirage.js'];
+  const modules = ['roam.js', 'hero.js', 'personality.js', 'mirage.js'];
   const re = /import\s*\{([^}]+)\}\s*from\s*'\.\/([\w.-]+)';/g;
   let m; let checked = 0;
   while ((m = re.exec(app))) {
@@ -92,5 +92,5 @@ test('app.js imports only names that its local modules export', async () => {
       checked++;
     }
   }
-  assert.ok(checked > 10, 'checked ' + checked + ' imports');
+  assert.ok(checked >= 10, 'checked ' + checked + ' imports');
 });

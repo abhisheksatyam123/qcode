@@ -13,8 +13,6 @@ import {
   HERO3D_MOVES,
   hero3dForTheme,
   normalizeHero3DState,
-  expressionForEmotion,
-  hero3dAvailable,
   HERO3D_MODE_POOLS,
   HERO3D_EXPRESSION_CYCLE,
   HERO3D_VOICE,
@@ -23,7 +21,6 @@ import {
   hero3dHasSearchTool,
   hero3dExpressionFor,
   hero3dLineFor,
-  hero3dQuipFor,
 } from '../src/hero3d.js';
 
 test('hero3d: each hero theme maps to its 3D model', () => {
@@ -59,20 +56,6 @@ test('hero3d: state normalization falls back, aliases glide, and clamps captions
   assert.ok(long.caption.startsWith('one two'));
   assert.ok(long.caption.length <= 140);
   assert.equal(normalizeHero3DState({ caption: '   ' }).caption, '');
-});
-
-test('hero3d: chat emotions map onto the nine 3D expressions', () => {
-  assert.equal(expressionForEmotion('happy'), 'happy');
-  assert.equal(expressionForEmotion('proud'), 'happy');
-  assert.equal(expressionForEmotion('worried'), 'sad');
-  assert.equal(expressionForEmotion('angry'), 'angry');
-  assert.equal(expressionForEmotion('surprised'), 'spideysense');
-  assert.equal(expressionForEmotion('sleepy'), 'zipped');
-  assert.equal(expressionForEmotion('focused'), 'neutral');
-  assert.equal(expressionForEmotion('unknown'), 'neutral');
-  for (const emotion of ['happy', 'sad', 'angry', 'surprised', 'sleepy', 'focused']) {
-    assert.ok(HERO3D_EXPRESSIONS.includes(expressionForEmotion(emotion)));
-  }
 });
 
 test('hero3d: each hero has 20-30 moves, including think and search', () => {
@@ -169,34 +152,6 @@ test('hero3d: each hero speaks only its own dialogue', () => {
   }
   assert.equal(hero3dLineFor('spiddy', 'idle', 'x'), hero3dLineFor('spidey', 'idle', 'x'));
   assert.ok(HERO3D_VOICE.spidey.idle.includes(hero3dLineFor('no-such-theme', 'idle', 'x')), 'unknown theme falls back to Spidey');
-});
-
-test('hero3d: greetings and classic quips use the current hero voice', () => {
-  for (const hero of HERO3D_HEROES) {
-    assert.ok(HERO3D_VOICE[hero].greeting.length >= 3, hero + ' has greetings');
-    for (let i = 0; i < 12; i++) {
-      assert.ok(HERO3D_VOICE[hero].greeting.includes(hero3dLineFor(hero, 'greeting', 'g:' + i)));
-    }
-    const cases = [
-      [{ pose: 'intro' }, 'greeting'],
-      [{ pose: 'think', emotion: 'focused' }, 'think'],
-      [{ pose: 'computer', emotion: 'focused' }, 'search'],
-      [{ pose: 'phone', emotion: 'focused' }, 'search'],
-      [{ pose: 'build', emotion: 'focused' }, 'tools'],
-      [{ pose: 'tools', emotion: 'focused' }, 'tools'],
-      [{ pose: 'build', emotion: 'proud' }, 'success'],
-      [{ pose: 'tools', emotion: 'worried' }, 'error'],
-    ];
-    for (const [clip, mode] of cases) {
-      const line = hero3dQuipFor(hero, { ...clip, text: 'same text' });
-      assert.ok(HERO3D_VOICE[hero][mode].includes(line), hero + ' ' + mode + ' quip came from another pool: ' + line);
-      assert.equal(line, hero3dQuipFor(hero, { ...clip, text: 'same text' }), 'same clip is stable');
-    }
-  }
-});
-
-test('hero3d: WebGL is reported unavailable when three.js is not loaded (Node)', () => {
-  assert.equal(hero3dAvailable(), false);
 });
 
 test('hero3d: WebUI wires the renderer, vendor script and settings toggle', () => {
