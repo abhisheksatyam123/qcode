@@ -1,0 +1,363 @@
+Running main() from /home/abhi/project/qcode/third_party/googletest/googletest/src/gtest_main.cc
+OpenAIClientTest.
+  ConstructorWithValidApiKey
+  ConstructorWithEmptyApiKey
+  ConstructorWithCustomBaseUrl
+  ConstructorWithHttpUrl
+  VersionedBaseUrlDoesNotDuplicateV1
+  ResponsesProtocolUsesResponsesEndpoint
+  SupportedModelsIsNotABuiltinCatalog
+  SupportsAnyNonEmptyModel
+  GenerateTextWithInvalidApiKey
+  GenerateTextWithBadUrl
+  ConfigurationInfoContainsExpectedData
+  ProviderNameIsConsistent
+  ValidateOptionsValidation
+  StreamTextBasicValidation
+OpenAIRequestBuilderTest.
+  ZenFreeModelsSendOpenCodeClientHeaders
+  ZenFreeModelsGenerateValidSessionId
+  ZenSessionIdCarriesCurrentDescendingTimestamp
+  ZenChildSessionUsesParentAffinity
+  ZenSessionAffinityIsStableAcrossRequests
+  ZenRequestDoesNotInventTools
+  ZenToolsUseStrictFalseAndImplicitAutoChoice
+  ZenSystemPromptIncludesEnvironmentBlock
+  ZenTitlePromptOmitsEnvironmentBlock
+  ZenMessagesArrayGetsEnvironmentBlock
+  ZenRequestOmitsPromptCacheKey
+  NonZenUrlsDoNotGetOpenCodeClientHeaders
+GeminiTransformTest.
+  HydrogenCarriesThinkingLevelAndModelId
+  HydrogenThinkingLevelsFollowEffort
+  TransportPrefixesAreStripped
+  OffEffortSendsNoThinkingConfig
+  NormalizedUsageCarriesCachedTokens
+AntigravityEnvelopeTest.
+  OnlyRequestIdVariesBetweenSteps
+  NoCacheControlOrSessionFieldsAreInjected
+  CachedContentTokensReachGenerateResultUsage
+AnthropicClientTest.
+  ConstructorWithValidApiKey
+  ConstructorWithEmptyApiKey
+  ConstructorWithCustomBaseUrl
+  ConstructorWithHttpUrl
+  SupportedModelsIsNotABuiltinCatalog
+  SupportsAnyNonEmptyModel
+  GenerateTextWithInvalidApiKey
+  GenerateTextWithBadUrl
+  ConfigurationInfoContainsExpectedData
+  ProviderNameIsConsistent
+  ValidateOptionsValidation
+  StreamTextBasicValidation
+AnthropicZenHeadersTest.
+  MessagesTransportGetsOpenCodeIdentity
+  GoMessagesKeepsConfiguredKeyOverPublicFallback
+RegistryTest.
+  CoreProvidersRegisterAndResolveOpenRouter
+  GenericProviderResolves
+  UnknownProviderFailsWithoutConfiguredEndpoint
+  OpenRouterRequiresKey
+  OpenAIRequiresKeyAndPointsAtConfig
+  OpenRouterSucceedsWithKey
+  UnconfiguredProvidersRejected
+  OpenAIResolvesWithKey
+  AnthropicResolvesWithApiKey
+  CustomOpenAICompatibleResolvesWithBaseUrl
+  CustomProviderCanBeRegistered
+  ResolutionFailureHelper
+  OpenCodeResolvesWithoutKey
+  OpenCodeResolvesWithConfiguredKey
+  OpenCodeGoRequiresKey
+  OpenCodeGoResolvesWithGoKey
+  OpenCodeOpenRouterE2E
+  OpenCodeGoE2E
+  OpenCodeZenE2E
+MockProviderTest.
+  ReturnsConfiguredResponse
+ProviderFactoryTest.
+  CreatesAntigravityProvider
+  CreatesOpenAIProvider
+  CreatesAnthropicProvider
+  CreatesCursorProvider
+  ReturnsNullptrForUnknownProvider
+TuiBusTest.
+  CoalescesAdjacentMessageChunks
+  PreservesFinalEventBoundaryAndRewakes
+  RewakesWhenDrainBatchLimitLeavesEvents
+TuiStoreTest.
+  FormatsErrorWithoutDuplicatePrefix
+  IgnoresStaleSessionEventsAfterSwitch
+AgentModeTest.
+  NormalToolSetHasNoTaskTool
+  ModeCommandSwitchesBetweenTheTwoModes
+  SubagentSessionKeepsItsRole
+OpenAISseFastPathTest.
+  CompactChunksMatchFullParse
+  SpacedChunksMatchFullParse
+  EscapesMatchFullParse
+  FinishAndUsageChunksMatchFullParse
+  ToolCallAndReasoningChunksMatchFullParse
+  UnicodeEscapeFallsBackAndStillDecodes
+  ResponsesTextDeltasMatchFullParse
+  ResponsesDeltaWithExtraDeltaKeyFallsBack
+  GeminiTextChunksMatchFullParse
+  PlainDeltaDecodesToItsText
+AnthropicSseFastPathTest.
+  CompactTextDeltasMatchFullParse
+  SpacedAndMultiDigitIndexMatchFullParse
+  EscapesMatchFullParse
+  ThinkingAndToolDeltasMatchFullParse
+  UnicodeEscapeFallsBackAndStillDecodes
+  PlainDeltaDecodesToItsText
+TaskToolContractTest.
+  BackgroundSubagentGoesFromRunningToDone
+  KillBeforeTheRunReturnsReportsKilledWithPartialOutput
+TaskNotesTest.
+  IndexActiveLineWins
+  IndexActiveWithMissingFolderFallsThrough
+  StatusActiveFallbackUsesModificationTime
+  NewestTodoWinsWhenNoStatusActive
+  LegacyFallbackOrder
+  DefaultsToNewLayoutWhenNothingExists
+  EnsureCreatesFolderSubdirsAndIndexLine
+  DefaultTemplateHasAllSections
+  Slugify
+  CreateTaskSlugUniquenessAndActiveDemotion
+  HandoffPathUsesTaskArtifactsForNewLayout
+  HandoffPathKeepsScratchpadForLegacyLayout
+  SubagentTaskBulletMatchesTheLayout
+CompactionTaskFolderTest.
+  FolderLinePresentForNewLayout
+  FolderLineAbsentForLegacyLayout
+  OversizeTodoKeepsResultAndNewestLogLines
+  HugeSectionsKeepResultAndDropLog
+  LegacyOversizeKeepsHeadAndTail
+  CompactionDirectiveMentionsTaskFolderAndResult
+BusJsonCodecTest.
+  SerializeMessageDelta
+  SerializeToolCallEvents
+  SerializeStatusAndError
+  SerializeTokenUsageAndReasoning
+  SerializeUnknownEventReturnsNullopt
+  DispatchPromptSubmitted
+  DispatchModelAndSessionSelected
+  DispatchInvalidTypeReturnsFalse
+SessionStoreTest.
+  CreateListRenameDelete
+  SaveAndLoadMessages
+  OverwriteRefusesStaleHistoryWrittenElsewhere
+  InvalidSessionIdRejected
+  RoundTripToolTurnKeepsTextAndThoughtSignature
+  MergesParallelToolCallsIntoOneAssistantTurn
+  RoundTripAssistantReasoningPreserved
+  SubagentsAreScopedToParentSession
+  DeleteParentCascadesToChildSessions
+  SubagentSessionsAreFilteredFromInteractiveLists
+  ParentAndChildSessionQueries
+  SessionListsCarryCountsActivityAndModes
+  DeletedSessionPagesAreReturnedToTheFile
+  CompactConvertsLegacyFileToIncrementalVacuum
+  ConcurrentProcessesMigrateAndWriteOneDatabase
+  SaveAndQueuePopReportTheirResult
+  UpgradesAnOlderDatabaseInOneTransaction
+  LoadLastSessionMessage
+  SignedReasoningRowsKeepTheirSignature
+  ParallelToolResultsReloadInCallOrder
+  SubagentUsageRollsUpChildSessions
+SessionStore.
+  ConcurrentChildWriter
+InstructionsTest.
+  LoadsGlobalProjectAndConfigSourcesInOrder
+  PrefersAgentsMdOverClaudeMd
+  WalksUpToNearestFileAndStopsAtGitRoot
+  TruncatesAt32KiBAndMarksIt
+  Exactly32KiBIsNotTruncated
+  DedupsByCanonicalPathAcrossSources
+  MissingFilesAndEmptyWorkspaceAreSafe
+  FormatSectionNamesPathAndScope
+  BuildForModeAppendsInstructionsOnlyWithWorkspace
+  SubagentRulesBlockHasTheCoreRules
+PromptFilesTest.
+  EveryBuiltinPromptIsEmbeddedAndNonEmpty
+  BuiltinPromptsStayWithinWordBudgets
+  DefaultAssembledPromptsMatchCapturedGoldens
+  SubagentTemplateIsStaticAndPlaceholdersStillExpand
+  SiblingSubagentsShareTheWholePrefixExceptTheTail
+  OverrideFileWinsAndReportsItsPath
+  OverrideStripsExactlyOneTrailingNewline
+  OverrideDirDefaultsToConfigHomeAndRejectsNonFiles
+  OverrideIsReadFreshOnEveryCall
+MultiStepCoordinatorTest.
+  PersistsAndReplaysReasoningAcrossToolSteps
+  PersistsSignedReasoningFromResponseMessage
+  ReasoningStaysInTheChildSession
+  SingleStepPersistsReasoning
+NetDialTest.
+  EmptyHostNeedsNoFamilyChoice
+  IpLiteralNeedsNoFamilyChoice
+  ClosedPortHasNoReachableFamily
+  ListeningHostYieldsAWorkingFamily
+  ProbeAnswerIsCached
+ToolCatalogTest.
+  DescriptorsIncludeBashAndImage
+  OrchestratorAndSubagentToolSets
+  BuildDefinitionsHonorsConfig
+  FormatHelpersNonEmpty
+ToolExecutorTest.
+  ToolExistsAndMissingCall
+EnvironmentInfoTest.
+  BlockHasHeaderDateOsAndWorkspace
+  NonGitDirectoryIsNotAnError
+  EmptyWorkspaceIsHandled
+  GitRepoReportsBranchWithoutDirtyCount
+  GitSummaryIsCachedPerWorkspace
+  TurnSystemPromptAppendsOneEnvironmentBlock
+  CompactionReplaySystemMatchesTheLiveTurn
+  ToolContractAndroidNoteMatchesTheBuildPlatform
+ModelFallbackVisibilityTest.
+  FallbackBannerAndMetadataReachTheLead
+  NoFallbackMeansNoFallbackMetadata
+ImageFitTest.
+  ShrinksOversizedImageKeepingAspect
+  LeavesSmallImagesAlone
+  LargePngWithinDimensionsIsReencodedAsSmallerJpeg
+  WithinDimsReencodeNeverGrowsThePayload
+  CapDropsOldestImagesToStayWithinByteBudget
+  FirstEventTimeoutScalesWithRequestPayload
+  IgnorePayloadsWithoutAnImageHeader
+  LiftFitsToolResultImagesBeforeTheyReachTheProvider
+  NormalizeFitsOversizedAttachments
+  CapKeepsNewestImagesAndOnlyTouchesImageParts
+  OpenAIRequestSendsOnlyTheNewestTwentyImages
+  LoadOneStoresDownscaledImageAndSaysSo
+CommandsTest.
+  BuiltinSlashCommandsIncludeModel
+  BuildModelEntriesFlattensProviders
+  ResolveProviderModelIndicesMatchesCleanly
+  ModelSlashCommandSwitchesModel
+BashGuardrailTest.
+  BlocksRecursiveForcedRemovalOfRootAndHome
+  AllowsOrdinaryRemoval
+  BlocksForcePushAndHardReset
+  AllowsNormalGit
+  BlocksDiskAndPowerCommands
+  ExecuteRefusesBlockedCommandInBothModes
+BashToolScopeTest.
+  DefaultsEnableScopingWithDocumentedLimits
+  ZeroDisablesScoping
+  CustomLimitsAndEmptyFallback
+  AvailabilityDecision
+  UnscopedArgvIsPlainShellInvocation
+  ScopedArgvUsesTransientScopeAndPreservesCommand
+  ExecuteEchoThroughToolPath
+  AbortKillsScopedChildAndScopeDisappears
+  ScopedChildCgroupIsOwnScope
+  BackgroundKillEndsChildAndScope
+  TimeoutKillsScopedChildAndScope
+ServerRoutesTest.
+  WebUiStaticFilesServed
+  SystemHealthAndVersion
+  ProvidersAndTelemetryRoutes
+  SessionLifecycleAndStats
+  WorkspaceFsOperations
+  FileUploadSavesBytesUnderWorkspaceUploads
+  FileUploadSanitizesNames
+  FileUploadSuffixesCollidingNames
+  FileUploadRejectsImagesAndOversizedBodies
+  FileUploadChecksSessionAndNameArguments
+  GenerateAcceptsEmptyTextWithAttachment
+  GitChangesReportsMissingWorkspaceAsNotFound
+  TasksAndSubagentSessionLookup
+  SessionLogsEndpointReturnsIsolatedSessionLogs
+  SessionQueuedPromptsExposedAndClearedWhenIdle
+  UnknownModelIsRejectedInsteadOfSubstituted
+  SessionSystemPromptEndpoint
+RazorpaySignatureTest.
+  MatchesReferenceHmacAndRejectsOtherInputs
+PaymentRoutesTest.
+  ConfigExposesKeyIdButNeverTheSecret
+  ConfigFailsWhenKeyIdMissing
+  CreateOrderValidatesAmountBeforeCallingRazorpay
+  CreateOrderFailsWithoutCredentials
+  VerifyAcceptsMatchingSignature
+  VerifyRejectsSignatureMismatchAsNotPaid
+  VerifyRejectsMissingOrEmptyFields
+  VerifyFailsWithoutSecret
+  CheckoutPageAndScriptAreServed
+OpenAIIntegrationTest.
+  BasicTextGeneration
+  TextGenerationWithSystemPrompt
+  TextGenerationWithParameters
+  ConversationWithMessages
+  DifferentModelSupport
+  InvalidApiKey
+  InvalidModel
+  RateLimitHandling
+  BasicStreaming
+  ConcurrentRequests
+  LargePromptHandling
+  CustomBaseUrl
+  EmptyPrompt
+  VeryLongResponse
+  NetworkTimeout
+  NetworkFailure
+  DefaultModelGeneration
+  DefaultModelStreaming
+EnvironmentConfigTest.
+  ConfigurationFromEnvironment
+  DefaultClientCreation
+AnthropicIntegrationTest.
+  BasicTextGeneration
+  TextGenerationWithSystemPrompt
+  TextGenerationWithParameters
+  ConversationWithMessages
+  DifferentModelSupport
+  InvalidApiKey
+  InvalidModel
+  RateLimitHandling
+  BasicStreaming
+  ConcurrentRequests
+  LargePromptHandling
+  CustomBaseUrl
+  EmptyPrompt
+  VeryLongResponse
+  NetworkTimeout
+  NetworkFailure
+  MaxTokensRequired
+  SystemMessageHandling
+  DefaultModelGeneration
+  DefaultModelStreaming
+AnthropicEnvironmentConfigTest.
+  ConfigurationFromEnvironment
+OpenAISpecificToolTest.
+  ToolChoiceNoneSupport
+AnthropicSpecificToolTest.
+  MaxTokensRequiredWithTools
+ProviderTests/ToolCallingIntegrationTest.
+  SingleToolCall/openai  # GetParam() = "openai"
+  SingleToolCall/anthropic  # GetParam() = "anthropic"
+  MultipleDifferentToolCalls/openai  # GetParam() = "openai"
+  MultipleDifferentToolCalls/anthropic  # GetParam() = "anthropic"
+  ForcedToolChoice/openai  # GetParam() = "openai"
+  ForcedToolChoice/anthropic  # GetParam() = "anthropic"
+  AutoToolChoice/openai  # GetParam() = "openai"
+  AutoToolChoice/anthropic  # GetParam() = "anthropic"
+  NoToolChoice/openai  # GetParam() = "openai"
+  NoToolChoice/anthropic  # GetParam() = "anthropic"
+  RequiredToolChoice/openai  # GetParam() = "openai"
+  RequiredToolChoice/anthropic  # GetParam() = "anthropic"
+  ComplexToolParameters/openai  # GetParam() = "openai"
+  ComplexToolParameters/anthropic  # GetParam() = "anthropic"
+  ToolExecutionResults/openai  # GetParam() = "openai"
+  ToolExecutionResults/anthropic  # GetParam() = "anthropic"
+  AsyncToolExecution/openai  # GetParam() = "openai"
+  AsyncToolExecution/anthropic  # GetParam() = "anthropic"
+  ToolExecutionError/openai  # GetParam() = "openai"
+  ToolExecutionError/anthropic  # GetParam() = "anthropic"
+  InvalidToolArguments/openai  # GetParam() = "openai"
+  InvalidToolArguments/anthropic  # GetParam() = "anthropic"
+  ConcurrentToolCalls/openai  # GetParam() = "openai"
+  ConcurrentToolCalls/anthropic  # GetParam() = "anthropic"
+  ToolSchemaValidation/openai  # GetParam() = "openai"
+  ToolSchemaValidation/anthropic  # GetParam() = "anthropic"

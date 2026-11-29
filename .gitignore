@@ -74,3 +74,4 @@ apps/webui/src/vendor/*.min.css
 # test/build logs stay local (also matched by the `*.log` rule above).
 tasks/**/artifacts/*.log
 tasks/**/artifacts/.*keep
+tasks/**/artifacts/gtest_run.txt
