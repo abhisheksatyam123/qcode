@@ -1,0 +1,6 @@
+orch session 1 turn 1: "cache_read_tokens":0 "input_tokens":3649 
+orch session 1 turn 2: "cache_read_tokens":1600 "input_tokens":3680 
+orch session 1 turn 3: "cache_read_tokens":1631 "input_tokens":3711 
+orch session 2 turn 1: "cache_read_tokens":1600 "input_tokens":3649 
+orch session 2 turn 2: "cache_read_tokens":1631 "input_tokens":3680 
+orch session 2 turn 3: "cache_read_tokens":1662 "input_tokens":3711 

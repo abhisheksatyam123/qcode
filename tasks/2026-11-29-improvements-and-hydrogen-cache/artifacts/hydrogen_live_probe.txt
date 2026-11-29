@@ -1,0 +1,6 @@
+session 1 (7535682f-56a0-4d9e-8ee7-e131fbddd8dd):
+  prompt: 209, cached: 0
+  deleted 200
+session 2 (3ef119ab-fe13-48c6-bf18-8d3f8f0020d8):
+  prompt: 209, cached: 0
+  deleted 200

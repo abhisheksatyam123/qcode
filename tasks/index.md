@@ -6,3 +6,4 @@
 - [done] 2026-11-29-task-folders — Per-task folders for task files and artifacts — 9a0b9238
 - [done] 2026-11-29-dead-code-and-size — Remove unused code; reduce binary size and RAM — 4bb621c1
 - [done] 2026-11-29-subagent-model-selection — Subagent model selection: strict model, full catalog for lead — f247c432
+- [active] 2026-11-29-improvements-and-hydrogen-cache — Further improvements; Hydrogen prompt caching check

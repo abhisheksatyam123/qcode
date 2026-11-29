@@ -1,0 +1,15 @@
+sessions scanned: 4
+model                                             calls      input cache_read   hit%
+opencode-go/deepseek-v4.1-flash                    3424  248271370  169600256   68.3
+anthropic/claude-opus-5-5                          1212  145571588  136376567   93.7
+anthropic/claude-haiku-5-5                          506   19340086   18230104   94.3
+antigravity/gemini-4-hydrogen-sonar                  92    1115330     901903   80.9
+antigravity/gemini-4-hydrogen                         4          0          0    0.0
+opencode-go/crouton-alpha-free                        4          0          0    0.0
+cursor/auto                                           1          0          0    0.0
+
+hydrogen rows (session, part, calls, input, cache_read, created_at):
+  ('2ab102da-58b', 'usage', 2, 0, 0, 1794732878)
+  ('2ab102da-58b', 'subagents', 1, 0, 0, 1794732878)
+  ('2ab102da-58b', 'subagents', 92, 1115330, 901903, 1794732878)
+  ('278c967d-7ed', 'usage', 1, 0, 0, 1795889117)
