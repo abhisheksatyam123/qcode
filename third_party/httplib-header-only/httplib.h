@@ -9505,8 +9505,17 @@ inline void ClientImpl::set_connection_timeout(time_t sec, time_t usec) {
 }
 
 inline void ClientImpl::set_read_timeout(time_t sec, time_t usec) {
+  std::lock_guard<std::mutex> guard(socket_mutex_);
   read_timeout_sec_ = sec;
   read_timeout_usec_ = usec;
+
+  // A pooled keep-alive socket keeps the SO_RCVTIMEO it was created with.
+  // SSL_read blocks in recv() on that value (e.g. for a partial TLS record),
+  // so apply the new timeout to the live socket as well.
+  if (socket_.is_open()) {
+    detail::set_socket_opt_time(socket_.sock, SOL_SOCKET, SO_RCVTIMEO,
+                                read_timeout_sec_, read_timeout_usec_);
+  }
 }
 
 inline void ClientImpl::set_write_timeout(time_t sec, time_t usec) {
@@ -9799,34 +9808,59 @@ inline bool SSLSocketStream::wait_writable() const {
 inline ssize_t SSLSocketStream::read(char *ptr, size_t size) {
   if (SSL_pending(ssl_) > 0) {
     return SSL_read(ssl_, ptr, static_cast<int>(size));
-  } else if (wait_readable()) {
-    auto ret = SSL_read(ssl_, ptr, static_cast<int>(size));
-    if (ret < 0) {
-      auto err = SSL_get_error(ssl_, ret);
-      auto n = 1000;
+  }
+
+  // The initial wait and every retry after SSL_ERROR_WANT_READ share one
+  // budget: read_timeout (capped by max_timeout). A TLS 1.3 NewSessionTicket
+  // or a partial record makes wait_readable() return early, and SSL_read then
+  // blocks in recv() for SO_RCVTIMEO and reports WANT_READ. Restarting the
+  // full timeout on each retry doubled the wait, so retries use only the
+  // remaining budget and stop once it is spent.
+  const auto entry = std::chrono::steady_clock::now();
+  auto wait_for_budget = [&](bool retry) -> bool {
+    time_t budget_msec = read_timeout_sec_ * 1000 + read_timeout_usec_ / 1000;
+    if (max_timeout_msec_ > 0) {
+      budget_msec = (std::min)(budget_msec, max_timeout_msec_ - duration());
+    }
+    if (retry) {
+      const auto elapsed_msec =
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now() - entry)
+              .count();
+      budget_msec -= static_cast<time_t>(elapsed_msec);
+      if (budget_msec <= 0) { return false; }
+    }
+    if (budget_msec < 0) { budget_msec = 0; }
+    return select_read(sock_, budget_msec / 1000, (budget_msec % 1000) * 1000) >
+           0;
+  };
+
+  if (!wait_for_budget(false)) { return -1; }
+
+  auto ret = SSL_read(ssl_, ptr, static_cast<int>(size));
+  if (ret < 0) {
+    auto err = SSL_get_error(ssl_, ret);
+    auto n = 1000;
 #ifdef _WIN32
-      while (--n >= 0 && (err == SSL_ERROR_WANT_READ ||
-                          (err == SSL_ERROR_SYSCALL &&
-                           WSAGetLastError() == WSAETIMEDOUT))) {
+    while (--n >= 0 && (err == SSL_ERROR_WANT_READ ||
+                        (err == SSL_ERROR_SYSCALL &&
+                         WSAGetLastError() == WSAETIMEDOUT))) {
 #else
-      while (--n >= 0 && err == SSL_ERROR_WANT_READ) {
+    while (--n >= 0 && err == SSL_ERROR_WANT_READ) {
 #endif
-        if (SSL_pending(ssl_) > 0) {
-          return SSL_read(ssl_, ptr, static_cast<int>(size));
-        } else if (wait_readable()) {
-          std::this_thread::sleep_for(std::chrono::microseconds{10});
-          ret = SSL_read(ssl_, ptr, static_cast<int>(size));
-          if (ret >= 0) { return ret; }
-          err = SSL_get_error(ssl_, ret);
-        } else {
-          return -1;
-        }
+      if (SSL_pending(ssl_) > 0) {
+        return SSL_read(ssl_, ptr, static_cast<int>(size));
+      } else if (wait_for_budget(true)) {
+        std::this_thread::sleep_for(std::chrono::microseconds{10});
+        ret = SSL_read(ssl_, ptr, static_cast<int>(size));
+        if (ret >= 0) { return ret; }
+        err = SSL_get_error(ssl_, ret);
+      } else {
+        return -1;
       }
     }
-    return ret;
-  } else {
-    return -1;
   }
+  return ret;
 }
 
 inline ssize_t SSLSocketStream::write(const char *ptr, size_t size) {

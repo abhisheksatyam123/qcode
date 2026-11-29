@@ -160,10 +160,19 @@ int qcode::app::run_tui(int argc, char* argv[]) {
         std::string session_id;  // whose entries `ready` holds
         std::optional<std::vector<qcode::SubagentEntry>> ready;
         std::atomic<bool> running{false};
+        // A refresh was requested while one was in flight: run one more
+        // after it (the UI loop picks this up), instead of dropping it.
+        std::atomic<bool> pending{false};
     };
     auto subagent_refresh = std::make_shared<SubagentRefresh>();
+    // Set by TaskTool's status observer on each subagent transition
+    // (running/killed/done/error), so the panel refreshes at once.
+    auto subagent_status_dirty = std::make_shared<std::atomic<bool>>(false);
     auto refresh_subagents = [&state, frame_pacer, subagent_refresh, app_running]() {
-        if (subagent_refresh->running.exchange(true)) return;
+        if (subagent_refresh->running.exchange(true)) {
+            subagent_refresh->pending = true;
+            return;
+        }
         const std::string sid = state.session_id ? *state.session_id : "";
         std::thread([sid, subagent_refresh, app_running, frame_pacer] {
             auto subagent_data = qcode::TaskTool::list_tasks(sid);
@@ -206,6 +215,12 @@ int qcode::app::run_tui(int argc, char* argv[]) {
     // A background subagent finished: redraw, so an idle session picks up
     // its report (see the queue start below).
     qcode::TaskTool::set_notice_listener([frame_pacer]() { frame_pacer->request(); });
+    qcode::TaskTool::set_status_observer(
+        [subagent_status_dirty, frame_pacer, app_running](
+            const std::string&, const std::string&, const std::string&) {
+            subagent_status_dirty->store(true);
+            if (app_running->load()) frame_pacer->request();
+        });
     qcode::tui::TuiGitMonitor git_monitor;
 
     // ── Spinner: advance frame periodically + queue watchdog ──
@@ -1552,6 +1567,11 @@ int qcode::app::run_tui(int argc, char* argv[]) {
             git_monitor.request_refresh(screen);
             refresh_subagents();
         }
+        // Subagent transitions and refreshes that overlapped an in-flight one.
+        if (subagent_status_dirty->exchange(false) ||
+            (!subagent_refresh->running.load() && subagent_refresh->pending.exchange(false))) {
+            refresh_subagents();
+        }
 
         // Start queued work only after the prior worker has fully exited.
         // Build the request (provider catalog + system prompt) only when a
@@ -1680,6 +1700,7 @@ int qcode::app::run_tui(int argc, char* argv[]) {
     LOG_DEBUG("Main: app exiting, signalling threads...");
     *app_running = false;
     qcode::TaskTool::set_notice_listener(nullptr);
+    qcode::TaskTool::set_status_observer(nullptr);
     generation.shutdown();
     qcode::TaskTool::shutdown_background(std::chrono::seconds(3));
     qcode::session_title::shutdown(std::chrono::seconds(2));

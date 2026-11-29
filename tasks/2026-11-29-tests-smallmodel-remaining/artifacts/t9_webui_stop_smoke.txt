@@ -1,0 +1,5 @@
+stop button visible on a running row
+kill route answered 200
+row turned killed in 286 ms
+OK: Stop on a running subagent turned its row killed
+OK: web Stop button killed the running subagent; the lead finished.

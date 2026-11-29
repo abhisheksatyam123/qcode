@@ -102,7 +102,6 @@ try {
   });
 } catch (_) {}
 import { lineFor } from './personality.js';
-import { attachHero3D, hero3dForTheme, hero3dAnimationFor, hero3dPoolFor, hero3dExpressionFor, hero3dLineFor, hero3dHasSearchTool } from './hero3d.js';
 import { roamModeFor, planRoam, pickRoamAct, ROAM_SIZE } from './roam.js';
 // ── SVG Icons ──
 const SVG_ICONS = {
@@ -640,6 +639,34 @@ let roamExpressionIdx = 0; // advances each 3D tick so every expression is used
 // The CSS mascot is gone; drop its stored choice once so it never lingers in storage.
 try { localStorage.removeItem('qcode-mascot-style'); } catch (_) {}
 let hero3dDisabled = false; // set once if WebGL/three.js is unavailable: then no mascot is shown
+// three.js and hero3d.js are loaded lazily, only when a hero theme shows the mascot. Neither is
+// fetched or parsed for the other themes. hero3dMod is the loaded hero3d.js module (null until then).
+let hero3dMod = null;
+let hero3dLoadPromise = null;
+function loadVendorThree() {
+  if (globalThis.THREE) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = '/vendor-three.min.js';
+    script.onload = () => (globalThis.THREE ? resolve() : reject(new Error('vendor-three.min.js did not define THREE')));
+    script.onerror = () => reject(new Error('failed to load /vendor-three.min.js'));
+    document.head.appendChild(script);
+  });
+}
+// Loads three.js, then hero3d.js, once. A failure disables the mascot for the session.
+function loadHero3D() {
+  if (hero3dMod) return Promise.resolve(hero3dMod);
+  if (!hero3dLoadPromise) {
+    hero3dLoadPromise = loadVendorThree()
+      .then(() => import('./hero3d.js'))
+      .then(mod => { hero3dMod = mod; return mod; }, err => {
+        hero3dDisabled = true;
+        console.warn('3D mascot unavailable (three.js failed to load); no mascot is shown.', err);
+        throw err;
+      });
+  }
+  return hero3dLoadPromise;
+}
 
 const THEMES = {
   "qcode": {
@@ -3980,7 +4007,7 @@ function applyInjectedPrompt(session, stream, text) {
   if (session.id === state.sessionId) { renderMessages(); scrollToBottom(); }
 }
 
-// A small model named the session (server session_title).
+// The session was auto-titled (server session_title).
 function applySessionTitle(session, title) {
   if (!title) return;
   session.title = title;
@@ -5921,12 +5948,13 @@ function cycleMascotState() {
 }
 // The act pool for the mode Spiddy is in (3D heroes have their own larger, mode-specific pools).
 function roamPool(mode = 'idle') {
-  return hero3dPoolFor(mode, state.theme);
+  if (!hero3dMod) return [];
+  return hero3dMod.hero3dPoolFor(mode, state.theme);
 }
 // Pick a different act from the current pool (the pool for the mode Spiddy is in).
 // Changing the act also resumes a stopped Spiddy.
 function roamChangeAct() {
-  if (!roamCtl || !roamCtl.el || mascotState !== 'play') return;
+  if (!hero3dMod || !roamCtl || !roamCtl.el || mascotState !== 'play') return;
   const pool = roamPool(roamMode || 'idle');
   const next = pickRoamAct(Math.random, roamAct, pool);
   if (!next) return;
@@ -5934,7 +5962,7 @@ function roamChangeAct() {
   roamExpressionIdx += 1;
   roamCtl.update({
     animation: roamAct || 'idle',
-    expression: hero3dExpressionFor({ mode: roamMode || 'idle', index: roamExpressionIdx }),
+    expression: hero3dMod.hero3dExpressionFor({ mode: roamMode || 'idle', index: roamExpressionIdx }),
   });
   roamSync();
 }
@@ -5991,10 +6019,10 @@ function roamBox() {
 // made once, the failure is logged once, and nothing is drawn (no CSS fallback).
 function attachRoamCtl() {
   const layer = roamLayer();
-  if (!layer || hero3dDisabled) return null;
+  if (!layer || hero3dDisabled || !hero3dMod) return null;
   try {
-    roamCtl = attachHero3D(layer, {
-      hero: hero3dForTheme(state.theme),
+    roamCtl = hero3dMod.attachHero3D(layer, {
+      hero: hero3dMod.hero3dForTheme(state.theme),
       expression: 'neutral',
       animation: 'idle',
       reducedMotion: roamReducedMotion(),
@@ -6019,6 +6047,17 @@ function roamSync() {
   if (layer) layer.hidden = false;
   const session = heroThemeActive() ? state.openSessions.find(s => s.id === state.sessionId) : null;
   if (!session || !document.getElementById('main')) { roamTeardown(); return; }
+  // First use on a hero theme: load three.js + hero3d.js, then sync again. A failed load has
+  // set hero3dDisabled, so the retry below tears the mascot down instead of looping.
+  if (!hero3dMod) {
+    if (!hero3dDisabled && heroThemeActive() && mascotState !== 'remove') {
+      loadHero3D().then(() => roamSync(), () => roamSync());
+    } else {
+      roamTeardown();
+    }
+    return;
+  }
+  const h3d = hero3dMod;
   const last = session.messages && session.messages[session.messages.length - 1];
   const toolEvents = last && last.role === 'assistant' ? (last.toolEvents || []) : [];
   const mode = roamModeFor({ generating: !!session.generating, toolEvents });
@@ -6058,16 +6097,16 @@ function roamSync() {
     });
     roamSpot = plan.spot;
     roamExpressionIdx += 1;
-    roamAct = reduced ? null : hero3dAnimationFor({ mode, theme: state.theme, toolEvents, rand: Math.random, prev: roamAct });
+    roamAct = reduced ? null : h3d.hero3dAnimationFor({ mode, theme: state.theme, toolEvents, rand: Math.random, prev: roamAct });
     roamNextAt = now + plan.delayMs;
   }
   const act = roamAct;
-  const themeHero = hero3dForTheme(state.theme);
+  const themeHero = h3d.hero3dForTheme(state.theme);
   // File/web lookups get their own search dialogue and expression.
-  const voiceMode = mode === 'tools' && hero3dHasSearchTool(toolEvents) ? 'search' : mode;
-  const expression = hero3dExpressionFor({ mode: voiceMode, index: roamExpressionIdx });
+  const voiceMode = mode === 'tools' && h3d.hero3dHasSearchTool(toolEvents) ? 'search' : mode;
+  const expression = h3d.hero3dExpressionFor({ mode: voiceMode, index: roamExpressionIdx });
   // Every hero speaks only its own lines.
-  const caption = hero3dLineFor(state.theme, voiceMode, String(session.id || '') + ':' + voiceMode + ':' + roamExpressionIdx);
+  const caption = h3d.hero3dLineFor(state.theme, voiceMode, String(session.id || '') + ':' + voiceMode + ':' + roamExpressionIdx);
   const key = themeHero + '|' + mode + '|' + caption + '|' + expression;
   if (relocate || key !== roamKey) {
     roamKey = key;

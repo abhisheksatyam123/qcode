@@ -637,69 +637,6 @@ test('WebUI new session modal has one folder picker, no suggestions dropdown', (
   assert.doesNotMatch(styleCss, /workspace-suggest/, 'dropdown CSS must be removed');
 });
 
-test('WebUI QCode Pop identity is opt-in via data-ui and leaves classic themes alone', () => {
-  const appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-  const indexHtml = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
-  const styleCss = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
-  assert.match(appJs, /"qcode": \{\s*"title": "QCode Pop",\s*"ui": "pop"/, 'qcode theme must be the Pop identity');
-  assert.match(appJs, /root\.dataset\.ui = t\.ui \|\| 'classic';/, 'applyTheme must set data-ui');
-  assert.doesNotMatch(appJs, /"spiderman": \{/, 'spiderman overlay theme must be removed');
-  assert.match(appJs, /set\('--pop-bubble', t\.bubble \|\| t\.warning\);/, 'applyTheme must set --pop-bubble');
-  assert.match(appJs, /'Classic'/, 'ported palettes must be grouped under Classic');
-  assert.doesNotMatch(indexHtml, /id="theme-fx"/, 'header spider overlay must be removed');
-  assert.match(styleCss, /html\[data-ui="pop"\] \.message\.user \.md-content \{/, 'pop user bubble rule missing');
-  assert.doesNotMatch(styleCss, /fx-spider/, 'spider CSS must be removed');
-});
-
-test('WebUI Spiddy hero: theme wiring, greeting, and deferred render', () => {
-  const appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-  const styleCss = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
-  assert.match(appJs, /"spiddy": \{[\s\S]*?"hero": "spiddy"/, 'spiddy theme must declare hero');
-  assert.match(appJs, /if \(t\.hero\) root\.dataset\.hero = t\.hero; else delete root\.dataset\.hero;/, 'applyTheme must mirror hero onto data-hero');
-  assert.doesNotMatch(appJs, /from '\.\/hero\.js'/, 'app.js no longer draws the CSS character from hero.js');
-  assert.match(appJs, /queueMicrotask\(\(\) => renderMessages\(\)\);/, 'theme re-render must be deferred past module init (TDZ)');
-  assert.match(appJs, /if \(!session\) \{ reconcileChildren\(messagesEl, \[\]\); return; \}/, 'no-session view must not draw a CSS mascot');
-  assert.match(styleCss, /html\[data-hero="spiddy"\] \.session-active-dot/, 'session glow rule for Spiddy missing');
-});
-
-test('WebUI hero.js: only the shared routine names remain', async () => {
-  const hero = await import(path.join(srcDir, 'hero.js'));
-  assert.ok(Array.isArray(hero.HERO_ACTS) && hero.HERO_ACTS.length > 0);
-  assert.equal(hero.heroPoseForTool, undefined, 'the 2D tool-to-pose map is gone');
-  assert.equal(hero.heroPoseForToolEvents, undefined, 'the 2D tool-to-pose map is gone');
-  assert.equal(hero.heroEmotionForToolEvents, undefined, 'the 2D emotion map is gone');
-  assert.equal(hero.heroMarkup, undefined, 'the CSS character markup is gone');
-});
-
-test('WebUI personality.js: lineFor voice lines and removed exports stay gone', async () => {
-  const p = await import(path.join(srcDir, 'personality.js'));
-  for (const [kind, lines] of Object.entries(p.VOICE)) {
-    assert.ok(Array.isArray(lines) && lines.length > 0, `voice list ${kind} must not be empty`);
-    for (const line of lines) assert.ok(line.trim().length > 0, `empty line in ${kind}`);
-  }
-  // Stable for the same seed, varied across seeds (no flicker on re-render, no repetition).
-  assert.equal(p.lineFor('look', 'abc'), p.lineFor('look', 'abc'));
-  const seen = new Set('0123456789'.split('').map(s => p.lineFor('look', s)));
-  assert.ok(seen.size > 1, 'different seeds should produce different lines');
-  // Unknown kinds fall back to idle rather than throwing.
-  assert.ok(p.lineFor('nope', 'x').length > 0);
-
-  // The routing/conscience helpers had no product caller and are removed.
-  assert.equal(p.voiceFor, undefined, 'voiceFor is gone');
-  assert.equal(p.riskyToolEvent, undefined, 'riskyToolEvent is gone');
-  assert.equal(p.conscienceFor, undefined, 'conscienceFor is gone');
-  assert.equal(p.SPIDDY, undefined, 'the unused SPIDDY constant is gone');
-  assert.equal(p.quipFor, undefined, 'quipFor is gone');
-  assert.equal(p.moodFor, undefined, 'moodFor is gone');
-});
-
-test('WebUI personality is wired into the roaming mascot caption', async () => {
-  const appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-  assert.match(appJs, /import \{ lineFor \} from '\.\/personality\.js';/, 'app.js keeps the personality layer for neutral image-look copy');
-  assert.match(appJs, /const caption = hero3dLineFor\(state\.theme, voiceMode,/, 'the roaming mascot must speak the current hero voice');
-  assert.ok(!/HERO_GREETING/.test(appJs.replace(/\/\/.*$/gm, '')), 'old static greeting constant must be gone');
-});
-
 test('WebUI mirage.js: local vision client only talks to a configured bridge', async () => {
   const http = await import('node:http');
   const mirage = await import(path.join(srcDir, 'mirage.js'));

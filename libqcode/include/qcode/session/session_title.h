@@ -9,9 +9,9 @@
 #include <utility>
 #include <vector>
 
-// Session titles written by a small model, like opencode's title agent: the
-// first prompt of a session that still has its default title is sent to a
-// small, cheap model, and the session is renamed to its answer.
+// Session titles written by the session's own model, like opencode's title agent:
+// the first prompt of a session that still has its default title is sent to
+// that model, and the session is renamed to its answer.
 namespace qcode::session_title {
 
 // "Session - <model>", the id itself, or empty: never named by the user.
@@ -22,11 +22,9 @@ bool is_default_title(const std::string& title, const std::string& session_id);
 // Empty when nothing usable is left.
 std::string clean_title(std::string raw);
 
-// Models to ask, in order: opencode.json "small_model" ("provider/model" or
-// "provider:model"), then the session's own model ("provider:model").
+// Models to ask: the session's own model ("provider:model"), if it is in the catalog.
 std::vector<std::pair<const ProviderInfo*, const ModelInfo*>> candidates(
-    const std::vector<ProviderInfo>& providers, const std::string& small_model,
-    const std::string& session_model = "");
+    const std::vector<ProviderInfo>& providers, const std::string& session_model = "");
 
 // Name `session_id` from `first_prompt` on a background thread when it is a
 // top-level session with a default title (once per session per process).

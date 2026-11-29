@@ -1,0 +1,24 @@
+/home/abhi/projects/qcode/tasks/2026-11-29-tests-smallmodel-remaining/artifacts/t8_verify.py:24: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  with tarfile.open(BACKUP) as t: t.extractall(tmp)
+== 1. sizes (bytes) ==
+jniLibs/arm64-v8a : before   16926215  files 23  after    5868032  files  3
+assets/python/lib top-level .so*: before   30567360  files 49  after    9412160  files 14
+assets/python/lib/python3.14 (untouched) bytes: 16351662
+TOTAL top-level native bytes: before 47493575 after 15280192 saved 32213383 (32.21 MB)
+
+== 2. duplicate sha256 across jniLibs/arm64-v8a + assets/python/lib top-level ==
+files: 17 duplicate groups: 0
+
+== bootstrap links parsed from PythonBootstrap.java ==
+native: ['libpython3.14.so', 'libandroid-support.so']
+aliases: [('libbz2.so', 'libbz2.so.1.0'), ('libcrypto.so', 'libcrypto.so.3'), ('libexpat.so', 'libexpat.so.1'), ('liblzma.so', 'liblzma.so.5'), ('libncursesw.so', 'libncursesw.so.6'), ('libtinfo.so', 'libncursesw.so.6'), ('libtinfo.so.6', 'libncursesw.so.6'), ('libpanelw.so', 'libpanelw.so.6'), ('libreadline.so', 'libreadline.so.8'), ('libssl.so', 'libssl.so.3'), ('libz.so', 'libz.so.1'), ('libzstd.so', 'libzstd.so.1')]
+
+== 3. NEEDED resolution ==
+ELF files scanned: 95  resolution counts: {'jniLibs': 158, 'system': 106, 'assets/lib': 20}
+unresolved: 1
+   assets/python/lib/python3.14/lib-dynload/_dbm.cpython-314-aarch64-linux-android.so -> libgdbm_compat.so
+
+NEEDED of jniLibs members:
+   libandroid-support.so ['libc.so']
+   libpython3.14.so ['libandroid-support.so', 'libm.so', 'libdl.so', 'liblog.so', 'libc.so']
+   libqcode_python3.so ['libandroid-support.so', 'libpython3.14.so', 'libc.so']

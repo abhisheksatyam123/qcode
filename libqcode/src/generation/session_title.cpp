@@ -1,6 +1,5 @@
 #include <qcode/session/session_title.h>
 
-#include <qcode/config/config.h>
 #include <qcode/core/logger.h>
 #include <qcode/core/perf.h>
 #include <qcode/generation/call_usage.h>
@@ -8,12 +7,9 @@
 #include <qcode/generation/turn_prefix.h>
 #include <qcode/session/session_store.h>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <cctype>
 #include <condition_variable>
-#include <fstream>
 #include <mutex>
 #include <set>
 #include <thread>
@@ -52,19 +48,6 @@ struct Jobs {
 Jobs& jobs() {
   static auto* j = new Jobs();
   return *j;
-}
-
-std::string config_small_model() {
-  try {
-    std::ifstream in(config_path());
-    if (!in) return {};
-    const auto doc = nlohmann::json::parse(in, nullptr, false);
-    if (doc.is_object() && doc.contains("small_model") && doc["small_model"].is_string()) {
-      return doc["small_model"].get<std::string>();
-    }
-  } catch (...) {
-  }
-  return {};
 }
 
 std::string trim(std::string s) {
@@ -128,8 +111,7 @@ std::string clean_title(std::string raw) {
 }
 
 std::vector<std::pair<const ProviderInfo*, const ModelInfo*>> candidates(
-    const std::vector<ProviderInfo>& providers, const std::string& small_model,
-    const std::string& session_model) {
+    const std::vector<ProviderInfo>& providers, const std::string& session_model) {
   std::vector<std::pair<const ProviderInfo*, const ModelInfo*>> out;
   // "provider/model" (opencode) or "provider:model"; model ids may hold '/'.
   auto add = [&](const std::string& spec) {
@@ -150,9 +132,6 @@ std::vector<std::pair<const ProviderInfo*, const ModelInfo*>> candidates(
     }
     return false;
   };
-  if (!small_model.empty() && !add(small_model)) {
-    LOG_WARN("session title: small_model '{}' is not in the catalog", small_model);
-  }
   if (!session_model.empty()) add(session_model);
   return out;
 }
@@ -176,10 +155,10 @@ void maybe_generate_async(
     logger::ScopedThreadSession bind(session_id);
     std::string title;
     try {
-      for (const auto& [provider, model] : candidates(*providers, config_small_model(), [&] {
-             const auto [prov, model] = session::get_session_provider_model(session_id);
-             return prov.empty() || model.empty() ? std::string() : prov + ":" + model;
-           }())) {
+      const auto [prov, sess_model] = session::get_session_provider_model(session_id);
+      const std::string session_spec =
+          prov.empty() || sess_model.empty() ? std::string() : prov + ":" + sess_model;
+      for (const auto& [provider, model] : candidates(*providers, session_spec)) {
         ResolvedModelClient rc = resolve_model_client(*provider, model, model->id, session_id);
         if (!rc.ok()) {
           LOG_WARN("session title: {}", rc.error);

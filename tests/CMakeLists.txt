@@ -6,8 +6,6 @@ add_executable(qcode_tests
     unit/gemini_transform_test.cpp
     unit/anthropic_client_test.cpp
     unit/registry_test.cpp
-    unit/mock_provider_test.cpp
-    unit/provider_factory_test.cpp
     unit/tui_bus_test.cpp
     unit/agent_mode_test.cpp
     unit/openai_sse_fast_path_test.cpp
@@ -45,14 +43,7 @@ add_executable(qcode_tests
     ${CMAKE_SOURCE_DIR}/apps/qcode/server/src/routes/route_fs.cpp
     unit/server_routes_test.cpp
 
-    # Integration tests
-    integration/openai_integration_test.cpp
-    integration/anthropic_integration_test.cpp
-    integration/tool_calling_integration_test.cpp
-
     # Test helpers
-    utils/mock_openai_client.cpp
-    utils/mock_anthropic_client.cpp
     utils/test_fixtures.cpp
 )
 
@@ -139,16 +130,6 @@ gtest_discover_tests(qcode_tests
     PROPERTIES
         TIMEOUT 30
 )
-
-# ClickHouse integration tests are opt-in.
-if(BUILD_CLICKHOUSE_TESTS)
-    target_sources(qcode_tests PRIVATE
-        integration/clickhouse_integration_test.cpp
-    )
-    target_link_libraries(qcode_tests PRIVATE
-        ClickHouse::Client
-    )
-endif()
 
 # Unified qcode dispatcher smoke tests: every mode must be reachable and exit
 # cleanly without hanging when no server/TTY is available.

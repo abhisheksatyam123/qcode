@@ -11,9 +11,6 @@ add_subdirectory(stduuid-cmake)
 
 if(BUILD_TESTS)
     add_subdirectory(googletest-cmake)
-    if(BUILD_CLICKHOUSE_TESTS)
-        add_subdirectory(clickhouse-cmake)
-    endif()
 endif()
 
 add_subdirectory(sqlite)

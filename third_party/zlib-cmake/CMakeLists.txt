@@ -1,5 +1,9 @@
 # Configure zlib build options
 set(ZLIB_BUILD_EXAMPLES OFF CACHE INTERNAL "Disable zlib examples")
+# Force a static-only zlib: ZLIB::ZLIB must alias zlibstatic (not shared zlib).
+set(ZLIB_BUILD_SHARED OFF CACHE BOOL "Build zlib shared library" FORCE)
+set(ZLIB_BUILD_STATIC ON CACHE BOOL "Build zlib static library" FORCE)
+set(ZLIB_BUILD_TESTING OFF CACHE BOOL "Build zlib tests" FORCE)
 
 # Add zlib as subdirectory
 add_subdirectory(

@@ -230,45 +230,5 @@ TEST_F(AnthropicClientTest, StreamTextBasicValidation) {
   EXPECT_TRUE(true);  // Just verify no crash occurred
 }
 
-// Internal Method Tests - These test the private implementation
-// NOTE: These tests have been commented out because the internal methods
-// they test (build_request_json, message_role_to_string, parse_stop_reason)
-// are not exposed in the actual implementation. The integration tests in
-// tests/integration/ provide better coverage by testing the public interface.
-
-/*
-TEST_F(AnthropicClientTest, TestInternalJsonBuilding) {
-  auto options = createBasicAnthropicOptions();
-
-  // Test the internal JSON building method (exposed via QCODE_TESTING)
-  auto json = client_->build_request_json(options);
-
-  EXPECT_EQ(json["model"], kTestAnthropicModel);
-  EXPECT_TRUE(json.contains("messages"));
-  EXPECT_TRUE(json["messages"].is_array());
-  EXPECT_FALSE(json["messages"].empty());
-  EXPECT_TRUE(json.contains("max_tokens"));
-}
-
-TEST_F(AnthropicClientTest, TestMessageRoleConversion) {
-  // Test the internal message role conversion method
-  EXPECT_EQ(client_->message_role_to_string(kMessageRoleSystem), "system");
-  EXPECT_EQ(client_->message_role_to_string(kMessageRoleUser), "user");
-  EXPECT_EQ(client_->message_role_to_string(kMessageRoleAssistant),
-            "assistant");
-}
-
-TEST_F(AnthropicClientTest, TestStopReasonParsing) {
-  // Test the internal stop reason parsing method (Anthropic uses different
-  // names)
-  EXPECT_EQ(client_->parse_stop_reason("end_turn"), kFinishReasonStop);
-  EXPECT_EQ(client_->parse_stop_reason("max_tokens"), kFinishReasonLength);
-  EXPECT_EQ(client_->parse_stop_reason("stop_sequence"), kFinishReasonStop);
-  EXPECT_EQ(client_->parse_stop_reason("tool_use"), kFinishReasonToolCalls);
-  EXPECT_EQ(client_->parse_stop_reason("unknown"),
-            kFinishReasonStop);  // Anthropic defaults unknown to stop
-}
-*/
-
 }  // namespace test
 }  // namespace qcode

@@ -202,12 +202,15 @@ std::optional<FallbackTarget> select_fallback_candidate(
   };
   std::vector<ScoredCandidate> scored;
 
-  auto evaluate_catalog = [&](bool require_working) {
+  // A main-turn failover runs a tool-calling loop, so only models that are
+  // working for delegation (tool_call enabled, not a retired Zen id) qualify.
+  // There is no unfiltered second pass: an empty result means no fallback.
+  auto evaluate_catalog = [&]() {
     scored.clear();
     for (const auto& prov : providers) {
       if (!is_provider_authenticated(prov)) continue;
       for (const auto& mod : prov.models) {
-        if (require_working && !is_model_working(prov, mod)) continue;
+        if (!is_model_working(prov, mod)) continue;
         const std::string key = prov.id + ":" + mod.id;
         if (excluded_keys.count(key) || (prov.id == current_provider_id && mod.id == current_model_id)) {
           continue;
@@ -250,10 +253,7 @@ std::optional<FallbackTarget> select_fallback_candidate(
     }
   };
 
-  evaluate_catalog(true);
-  if (scored.empty()) {
-    evaluate_catalog(false);
-  }
+  evaluate_catalog();
 
   if (scored.empty()) return std::nullopt;
 

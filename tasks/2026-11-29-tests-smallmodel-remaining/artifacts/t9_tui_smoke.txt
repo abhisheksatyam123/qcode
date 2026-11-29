@@ -1,0 +1,50 @@
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 279: OrchestratorSmokeTui
+1/1 Test #279: OrchestratorSmokeTui .............   Passed   11.52 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+smoke    =  11.52 sec*proc (1 test)
+
+Total Test time (real) =  11.53 sec
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 279: OrchestratorSmokeTui
+1/1 Test #279: OrchestratorSmokeTui .............   Passed   16.63 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+smoke    =  16.63 sec*proc (1 test)
+
+Total Test time (real) =  16.64 sec
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 279: OrchestratorSmokeTui
+1/1 Test #279: OrchestratorSmokeTui .............   Passed   11.96 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+smoke    =  11.96 sec*proc (1 test)
+
+Total Test time (real) =  11.97 sec
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 279: OrchestratorSmokeTui
+1/1 Test #279: OrchestratorSmokeTui .............   Passed   12.56 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+smoke    =  12.56 sec*proc (1 test)
+
+Total Test time (real) =  12.57 sec
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 279: OrchestratorSmokeTui
+1/1 Test #279: OrchestratorSmokeTui .............   Passed   12.49 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+smoke    =  12.49 sec*proc (1 test)
+
+Total Test time (real) =  12.50 sec

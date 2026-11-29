@@ -243,7 +243,7 @@ void GenerationController::spawn_unlocked(std::string prompt,
     if (request.append_user_message) {
         store_.append_chat_message("User", prompt);
         session::save_message(store_.session_id(), "User", prompt);
-        // A small model names a session that still has its default title.
+        // Auto-title a session that still has its default title using its own model.
         session_title::maybe_generate_async(
             std::make_shared<const std::vector<ProviderInfo>>(providers),
             store_.session_id(), prompt,

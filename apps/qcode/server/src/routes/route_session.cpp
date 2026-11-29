@@ -573,7 +573,7 @@ auto handle_generate = [bus, providers_list, default_workspace](const std::strin
         stream = attach_stream(session);
         qcode::session::save_message(session->id, "User", user_row);
     }
-    // A small model names a session that still has its default title.
+    // Auto-title a session that still has its default title using its own model.
     qcode::session_title::maybe_generate_async(
         providers_list, session->id, text,
         [bus](const std::string& sid, const std::string& title) {

@@ -63,3 +63,17 @@ test('unpinned rows still expose only the hollow pin action button', () => {
       `${query} block must hide the unpinned pin button`);
   }
 });
+
+// Folded from session_pin_touch.test.js (T43): the Edit Session modal offers a "Pin to top" toggle.
+test('Edit Session modal has a Pin to top checkbox reflecting state.pinned', () => {
+  assert.match(appJs, /<input type="checkbox" id="es-pin"[^>]*\$\{state\.pinned\.includes\(sid\) \? ' checked' : ''\}/);
+  assert.match(appJs, /<span>Pin to top<\/span>/);
+});
+
+test('pin toggle is shared by the row button and the modal, and survives the no-change path', () => {
+  assert.match(appJs, /function setSessionPinned\(id, on\) \{/);
+  assert.match(appJs, /localStorage\.setItem\('qcode-pinned', JSON\.stringify\(state\.pinned\)\)/);
+  assert.match(appJs, /setSessionPinned\(btn\.dataset\.id, !btn\.classList\.contains\('on'\)\)/);
+  // No-op payload (nothing changed) must still apply a pin toggle before closing.
+  assert.match(appJs, /if \(!payload\) \{\s*\n\s*if \(wantPinned !== wasPinned\) setSessionPinned\(sid, wantPinned\);/);
+});

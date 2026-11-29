@@ -117,7 +117,7 @@ struct ConversationCompacted {
     };
 };
 
-// A small model named the session (session_title.h); the row is renamed.
+// The session was auto-titled (session_title.h); the row is renamed.
 struct SessionTitleChanged {
     static constexpr const char* type = "backend.session.title.changed";
     struct Payload {

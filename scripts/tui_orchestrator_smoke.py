@@ -100,6 +100,17 @@ def fail(msg: str, term: Terminal) -> None:
     sys.exit(1)  # main's finally closes the terminal
 
 
+def wait_idle(term: Terminal, timeout: float) -> bool:
+    """True once the lead is no longer busy. The header shows "interrupt" only while a turn runs
+    (views.cpp, hdr_status), so its absence means the first turn has finished."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if "interrupt" not in term.text():
+            return True
+        term.pump(0.2)
+    return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--binary", required=True, type=Path)
@@ -142,6 +153,11 @@ def main() -> int:
                 fail("the header counts do not show 1 killed", term)
             if "[done]" not in term.text():
                 fail("A should still show done", term)
+
+            # The first turn (SMOKE TUI) may still be writing its final answer after C is killed.
+            # Wait until it is idle, so the next prompt starts at once instead of queueing behind it.
+            if not wait_idle(term, 30):
+                fail("the first turn (SMOKE TUI) did not finish after k", term)
 
             # Esc: a second turn starts a background subagent; Esc interrupts it.
             term.send(DOWN)  # focus the prompt; the Subagents tab stays open

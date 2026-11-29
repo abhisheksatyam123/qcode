@@ -37,17 +37,6 @@ jobs:
       matrix:
         build_type: [debug, release]
 
-    services:
-      clickhouse:
-        image: clickhouse/clickhouse-server
-        ports:
-          - 18123:8123
-          - 19000:9000
-        env:
-          CLICKHOUSE_PASSWORD: changeme
-        options: >-
-          --ulimit nofile=262144:262144
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
@@ -91,16 +80,7 @@ jobs:
 
     - name: Run tests
       working-directory: build/host-${{ matrix.build_type }}
-      run: |
-        [ -n "${OPENAI_API_KEY:-}" ] || unset OPENAI_API_KEY
-        [ -n "${ANTHROPIC_API_KEY:-}" ] || unset ANTHROPIC_API_KEY
-        ctest --build-config ${{ matrix.build_type == 'debug' && 'Debug' || 'Release' }} --output-on-failure --parallel
-      # Live provider tests (real APIs, flaky under network load) run only for
-      # manual dispatches or PRs labelled `live-tests`. Everything else is hermetic.
-      env:
-        QCODE_LIVE_TESTS: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live-tests')) && '1' || '' }}
-        OPENAI_API_KEY: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live-tests')) && secrets.OPENAI_API_KEY || '' }}
-        ANTHROPIC_API_KEY: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live-tests')) && secrets.ANTHROPIC_API_KEY || '' }}
+      run: ctest --build-config ${{ matrix.build_type == 'debug' && 'Debug' || 'Release' }} --output-on-failure --parallel
 
   asan:
     name: ASan/UBSan

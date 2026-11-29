@@ -12,7 +12,9 @@
 #include <qcode/session/usage_stats.h>
 #include <qcode/tools/task_tool.h>
 #include "server_routes.h"
+#include "dynamic_thread_pool.h"
 
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -1330,4 +1332,132 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
 
     std::error_code ec;
     fs::remove_all(fake_home, ec);
+}
+
+// ---------------------------------------------------------------------------
+// DynamicThreadPool (HTTP worker pool)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Polls `pred` until it returns true or `timeout` elapses.
+template <typename Pred>
+bool wait_until(Pred pred, std::chrono::milliseconds timeout = std::chrono::seconds(5)) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (pred()) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    return pred();
+}
+
+// On scope exit, releases blocked pool tasks and joins the pool while the
+// flag they read is still alive, even when an ASSERT returns early
+// (otherwise ~DynamicThreadPool would hang on still-blocked workers).
+struct ReleaseOnExit {
+    std::atomic<bool>& flag;
+    qcode::server::DynamicThreadPool& pool;
+    ~ReleaseOnExit() {
+        flag.store(true);
+        pool.shutdown();
+    }
+};
+
+} // namespace
+
+TEST(DynamicThreadPoolTest, StartsWithMinThreadsAndScalesUpToMax) {
+    qcode::server::DynamicThreadPool pool(2, 8, std::chrono::seconds(30));
+    EXPECT_EQ(pool.thread_count(), 2u);
+
+    std::atomic<int> started{0};
+    std::atomic<bool> release{false};
+    ReleaseOnExit release_guard{release, pool};
+    constexpr int kBlocking = 6;
+    for (int i = 0; i < kBlocking; ++i) {
+        ASSERT_TRUE(pool.enqueue([&] {
+            started.fetch_add(1);
+            while (!release.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }));
+    }
+
+    // Blocking tasks beyond min_threads must get their own workers.
+    ASSERT_TRUE(wait_until([&] { return started.load() == kBlocking; }));
+    EXPECT_EQ(pool.thread_count(), static_cast<size_t>(kBlocking));
+
+    release.store(true);
+    pool.shutdown();
+}
+
+TEST(DynamicThreadPoolTest, ScalingIsCappedAtMaxThreads) {
+    qcode::server::DynamicThreadPool pool(1, 3, std::chrono::seconds(30));
+
+    std::atomic<int> started{0};
+    std::atomic<bool> release{false};
+    ReleaseOnExit release_guard{release, pool};
+    for (int i = 0; i < 5; ++i) {
+        ASSERT_TRUE(pool.enqueue([&] {
+            started.fetch_add(1);
+            while (!release.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }));
+    }
+
+    ASSERT_TRUE(wait_until([&] { return started.load() == 3; }));
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    EXPECT_EQ(pool.thread_count(), 3u);
+    EXPECT_EQ(started.load(), 3);
+
+    release.store(true);
+    pool.shutdown();
+    EXPECT_EQ(started.load(), 5);
+}
+
+TEST(DynamicThreadPoolTest, RetiresExcessIdleWorkersToMinThreads) {
+    qcode::server::DynamicThreadPool pool(2, 8, std::chrono::milliseconds(50));
+
+    std::atomic<int> started{0};
+    std::atomic<bool> release{false};
+    ReleaseOnExit release_guard{release, pool};
+    constexpr int kBlocking = 6;
+    for (int i = 0; i < kBlocking; ++i) {
+        ASSERT_TRUE(pool.enqueue([&] {
+            started.fetch_add(1);
+            while (!release.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }));
+    }
+    ASSERT_TRUE(wait_until([&] { return started.load() == kBlocking; }));
+    ASSERT_EQ(pool.thread_count(), static_cast<size_t>(kBlocking));
+
+    // Let the excess workers go idle; they must retire after idle_timeout.
+    release.store(true);
+    EXPECT_TRUE(wait_until([&] { return pool.thread_count() == 2u; }));
+    EXPECT_EQ(pool.thread_count(), 2u);
+
+    // Core workers stay alive and still serve requests.
+    std::atomic<bool> ran{false};
+    ASSERT_TRUE(pool.enqueue([&] { ran.store(true); }));
+    EXPECT_TRUE(wait_until([&] { return ran.load(); }));
+    EXPECT_EQ(pool.thread_count(), 2u);
+
+    pool.shutdown();
+}
+
+TEST(DynamicThreadPoolTest, ShutdownJoinsCleanlyWithQueuedAndRunningTasks) {
+    qcode::server::DynamicThreadPool pool(2, 4, std::chrono::milliseconds(20));
+
+    std::atomic<int> done{0};
+    for (int i = 0; i < 20; ++i) {
+        ASSERT_TRUE(pool.enqueue([&] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            done.fetch_add(1);
+        }));
+    }
+
+    // Shutdown while tasks are still queued/running: must join without hanging
+    // and drain the queue.
+    pool.shutdown();
+    EXPECT_EQ(done.load(), 20);
+    EXPECT_EQ(pool.thread_count(), 0u);
+
+    // Once shut down, no new work is accepted.
+    EXPECT_FALSE(pool.enqueue([] {}));
 }

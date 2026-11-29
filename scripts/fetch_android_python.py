@@ -10,6 +10,7 @@ from __future__ import annotations
 import fnmatch
 import io
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -20,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps" / "android" / "app" / "src" / "main" / "assets" / "python"
 BASE = "https://packages.termux.dev/apt/termux-main"
+JNI = ROOT / "apps" / "android" / "app" / "src" / "main" / "jniLibs" / "arm64-v8a"
 
 # Filenames resolved from Termux Packages index (aarch64).
 DEBS = [
@@ -65,6 +67,100 @@ def extract_deb(data: bytes, dest: Path) -> None:
             raise RuntimeError("data.tar* missing in deb")
         with tarfile.open(data_tar) as tf:
             tf.extractall(dest)
+
+
+# jniLibs/arm64-v8a is packaged into nativeLibraryDir, which qcode_jni.cpp puts on
+# LD_LIBRARY_PATH. Only the interpreter and the libs it loads directly live there.
+JNI_LIBS = ("libqcode_python3.so", "libpython3.14.so", "libandroid-support.so")
+# Never shipped in assets/python/lib: already in jniLibs/nativeLibraryDir, or NDK/system.
+EXTERNAL_LIBS = frozenset({"libpython3.14.so", "libandroid-support.so", "libc++_shared.so"})
+SYSTEM_LIBS = frozenset({"libc.so", "libm.so", "libdl.so", "liblog.so"})
+
+
+def readelf_dynamic(path: Path) -> str:
+    return subprocess.run(
+        ["readelf", "-d", str(path)], capture_output=True, text=True
+    ).stdout
+
+
+def elf_needed(path: Path) -> list[str]:
+    """NEEDED entries of an ELF file ([] for non-dynamic files)."""
+    return re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", readelf_dynamic(path))
+
+
+def elf_soname(path: Path) -> str | None:
+    m = re.search(r"\(SONAME\)\s+Library soname: \[([^\]]+)\]", readelf_dynamic(path))
+    return m.group(1) if m else None
+
+
+def stage_jni(out: Path, jni: Path) -> None:
+    """Rebuild jniLibs/arm64-v8a with exactly JNI_LIBS (no other .so)."""
+    if jni.exists():
+        shutil.rmtree(jni)
+    jni.mkdir(parents=True)
+    shutil.copy2(out / "bin" / "python3", jni / "libqcode_python3.so")
+    (jni / "libqcode_python3.so").chmod(0o755)
+    subprocess.check_call(
+        ["patchelf", "--set-rpath", "$ORIGIN", str(jni / "libqcode_python3.so")])
+    for name in JNI_LIBS[1:]:
+        src = out / "lib" / name
+        if not src.is_file():
+            raise SystemExit(f"missing {name} in staged lib/")
+        shutil.copy2(src, jni / name)
+    # AGP packages only "*.so": every name here is unversioned, SONAME matches filename.
+    for elf in jni.glob("*.so"):
+        for n in elf_needed(elf):
+            if ".so." in n:
+                base = n.split(".so.")[0] + ".so"
+                if (jni / base).exists():
+                    subprocess.check_call(
+                        ["patchelf", "--replace-needed", n, base, str(elf)])
+        soname = elf_soname(elf)
+        if soname and soname != elf.name:
+            subprocess.check_call(["patchelf", "--set-soname", elf.name, str(elf)])
+    print("staged native libs into", jni)
+
+
+def prune_asset_libs(lib: Path, roots: list[Path]) -> dict[str, str]:
+    """Leave exactly one copy per library that the python runtime needs in assets lib/.
+
+    Walks NEEDED entries transitively from `roots` (interpreter, lib-dynload modules,
+    libpython). Each kept file is written once, named by its SONAME (filename if none).
+    Unversioned aliases (libz.so -> libz.so.1, ...) are created at runtime by
+    PythonBootstrap.java, so they are not duplicated here.
+    Returns {name: source-file-name} for what was kept.
+    """
+    groups: dict[str, Path] = {}
+    for f in sorted(lib.glob("*.so*")):
+        if f.is_file():
+            groups.setdefault(elf_soname(f) or f.name, f)
+
+    keep: dict[str, Path] = {}
+    todo: list[str] = []
+    for root in roots:
+        if root.is_file():
+            todo += elf_needed(root)
+    while todo:
+        name = todo.pop()
+        if name in keep or name in EXTERNAL_LIBS or name in SYSTEM_LIBS:
+            continue
+        src = groups.get(name)
+        if src is None:
+            print(f"WARN NEEDED {name} is not shipped (dependent module will fail to load)")
+            continue
+        keep[name] = src
+        todo += elf_needed(src)
+
+    blobs = {name: src.read_bytes() for name, src in keep.items()}
+    for f in lib.glob("*.so*"):
+        if f.is_file():
+            f.unlink()
+    for name, data in sorted(blobs.items()):
+        target = lib / name
+        target.write_bytes(data)
+        target.chmod(0o755)
+    print("kept asset libs:", ", ".join(sorted(keep)))
+    return {name: src.name for name, src in keep.items()}
 
 
 def main() -> None:
@@ -174,47 +270,15 @@ def main() -> None:
         if so.is_file():
             subprocess.check_call(["patchelf", "--set-rpath", "$ORIGIN", str(so)])
 
-    
-    # Also stage interpreter + shared libs into jniLibs so Android 10+ can exec
-    # them from nativeLibraryDir (app files dir is noexec for targetSdk>=29).
-    jni = ROOT / "apps" / "android" / "app" / "src" / "main" / "jniLibs" / "arm64-v8a"
-    if jni.exists():
-        shutil.rmtree(jni)
-    jni.mkdir(parents=True)
-    shutil.copy2(OUT / "bin" / "python3", jni / "libqcode_python3.so")
-    (jni / "libqcode_python3.so").chmod(0o755)
-    subprocess.check_call(["patchelf", "--set-rpath", "$ORIGIN", str(jni / "libqcode_python3.so")])
-    # AGP only packages "*.so" (not "*.so.3"); keep unversioned names only.
-    for so in (OUT / "lib").glob("*.so"):
-        if so.is_file() and so.name.endswith(".so") and ".so." not in so.name:
-            shutil.copy2(so, jni / so.name)
-    # Rewrite any remaining versioned NEEDED entries to unversioned basenames.
-    import re
-    def needed(path: Path) -> list[str]:
-        out = subprocess.check_output(["readelf", "-d", str(path)], text=True)
-        vals = []
-        for line in out.splitlines():
-            if "NEEDED" in line:
-                m = re.search(r"\[([^\]]+)\]", line)
-                if m:
-                    vals.append(m.group(1))
-        return vals
-    for elf in jni.glob("*.so"):
-        for n in needed(elf):
-            if ".so." in n:
-                base = n.split(".so.")[0] + ".so"
-                if (jni / base).exists():
-                    subprocess.check_call(
-                        ["patchelf", "--replace-needed", n, base, str(elf)])
-        # Align SONAME to filename for linker lookups.
-        out = subprocess.check_output(["readelf", "-d", str(elf)], text=True)
-        m = re.search(r"SONAME\s+Library soname:\s+\[([^\]]+)\]", out)
-        if m and m.group(1) != elf.name:
-            subprocess.check_call(["patchelf", "--set-soname", elf.name, str(elf)])
-    print("staged native libs into", jni)
-
-print("vendored python into", OUT)
-    print("size_mb", round(sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) / 1e6, 1))
+    stage_jni(OUT, JNI)
+    prune_asset_libs(
+        OUT / "lib",
+        roots=[OUT / "bin" / "python3", OUT / "bin" / "python",
+               OUT / "lib" / "libpython3.14.so",
+               *sorted((OUT / "lib" / "python3.14" / "lib-dynload").glob("*.so"))],
+    )
+    print("vendored python into", OUT)
+    print("size_mb", round(sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) / 1e6, 1))
 
 
 if __name__ == "__main__":

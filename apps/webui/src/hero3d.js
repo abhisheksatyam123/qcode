@@ -5,13 +5,13 @@
 // signature move choreography. The pure helpers below have no DOM/WebGL access and are
 // unit-tested directly; attachHero3D is the only function that touches the page.
 //
-// Three.js is served from /vendor-three.min.js and loaded before app.js. The renderer is
+// Three.js is served from /vendor-three.min.js and is loaded lazily by app.js, only when a hero
+// theme is active. This module reads globalThis.THREE inside each function that needs it (never at
+// module top level), so importing it before three.js has loaded is safe. The renderer is
 // transparent, pointer-events: none, and sized to its container, so it can sit in the same
 // overlay layer (#spiddy-roam) without intercepting chat input.
 //
 // Contract: docs/mascot.md.
-
-const THREE = globalThis.THREE;
 
 export const HERO3D_HEROES = ['spidey', 'batman', 'ironman', 'hulk', 'legobatman'];
 export const HERO3D_EXPRESSIONS = [
@@ -621,6 +621,7 @@ export function normalizeHero3DState(input = {}) {
 const headTexCache = {};
 let webbedRedTexture = null;
 function getHeadTexture(hero, expr) {
+  const THREE = globalThis.THREE; // read lazily: three.js may load after this module
     const key = `${hero}:${expr}`;
     if (headTexCache[key]) return headTexCache[key];
 
@@ -868,6 +869,7 @@ function getHeadTexture(hero, expr) {
 
 const torsoTexCache = {};
 function getTorsoTexture(hero) {
+  const THREE = globalThis.THREE; // read lazily: three.js may load after this module
     if (torsoTexCache[hero]) return torsoTexCache[hero];
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
@@ -1006,6 +1008,7 @@ function getTorsoTexture(hero) {
   }
 
 function makeWebbedRedTexture() {
+  const THREE = globalThis.THREE; // read lazily: three.js may load after this module
     if (webbedRedTexture) return webbedRedTexture;
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
@@ -1022,6 +1025,7 @@ function makeWebbedRedTexture() {
   }
 
 export function attachHero3D(container, options = {}) {
+  const THREE = globalThis.THREE; // read lazily: three.js may load after this module
   if (!container || typeof container.appendChild !== 'function') {
     throw new TypeError('attachHero3D: container must be a DOM element');
   }

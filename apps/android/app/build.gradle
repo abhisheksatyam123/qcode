@@ -53,13 +53,11 @@ android {
     packagingOptions {
         jniLibs {
             useLegacyPackaging true
-            // Python runtime ships some of the same SONAMEs as CMake deps (zlib/openssl).
+            // jniLibs carries only libqcode_python3/libpython3.14/libandroid-support (no duplicate
+            // SONAMEs); the other Python libs ship in assets/python/lib, so no pickFirsts needed.
+            // libc++_shared.so comes from the NDK/CMake build (ANDROID_STL=c++_shared).
             pickFirsts += [
                     '**/libc++_shared.so',
-                    '**/libz.so',
-                    '**/libssl.so',
-                    '**/libcrypto.so',
-                    '**/libsqlite3.so',
             ]
         }
     }

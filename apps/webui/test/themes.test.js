@@ -73,6 +73,12 @@ test('roaming Spiddy is wired: layer, sync, and the in-message stage yields to i
   assert.ok(app.includes('function roamSync()'), 'sync stays');
   assert.ok(fs.readFileSync(path.join(here, '../src/index.html'), 'utf8').includes('id="spiddy-roam"'));
   assert.ok(css.includes('.spiddy-roam-layer'));
+  // three.js and hero3d.js load lazily: only a hero theme with the mascot on triggers them.
+  const html = fs.readFileSync(path.join(here, '../src/index.html'), 'utf8');
+  assert.doesNotMatch(html, /<script src="\/vendor-three\.min\.js"/, 'non-hero themes must not download three.js on startup');
+  assert.doesNotMatch(app, /from '\.\/hero3d\.js'/, 'app.js must not statically import hero3d.js');
+  assert.match(app, /function heroThemeActive\(\) \{ return document\.documentElement\.dataset\.hero === 'spiddy'; \}/);
+  assert.match(app, /if \(!hero3dDisabled && heroThemeActive\(\) && mascotState !== 'remove'\) \{/, 'lazy load gated on hero theme and mascot not removed');
 });
 
 // Every name app.js imports from a local module must be exported by it. A missing export

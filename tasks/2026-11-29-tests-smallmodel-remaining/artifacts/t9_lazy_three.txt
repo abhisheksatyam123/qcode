@@ -1,0 +1,3 @@
+{"theme":"spiddy","hero":"spiddy","THREE":"object","roam":true,"canvases":1,"eagerScript":true,"threeRequests":1,"hero3dRequests":1,"errors":[]}
+{"theme":"qcode","hero":null,"THREE":"undefined","roam":true,"canvases":0,"eagerScript":false,"threeRequests":0,"hero3dRequests":0,"errors":[]}
+LAZY_THREE_OK

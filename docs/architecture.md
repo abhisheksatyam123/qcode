@@ -31,12 +31,11 @@ The TUI, server, and CLI are static frontend libraries linked into one target,
 controlled by `QCODE_BUILD_APP`. The TUI runs generation in-process; prompt mode
 talks to a running server over HTTP.
 - `docs/`: architecture, build guides, and [server HTTP API](server-api.md)
-- `tests/`: Google Test suite (`unit/`, `integration/`, `utils/`)
+- `tests/`: Google Test suite (`unit/`, `utils/`)
 - `third_party/`: vendored httplib, nlohmann_json, sqlite, googletest, zlib, brotli, … (FTXUI is fetched via CMake FetchContent, not this tree)
 - `scripts/`: `build.py`, `format.py`, `lint.py`, plus Android Python fetch and a model-capabilities helper
 - `cmake/`: `find_package` install config template (`qcode-config.cmake.in`)
 - `build/`: ignored output root (`build/<preset>/`; see `CMakePresets.json` and `docs/building.md`)
-- `test-services/`: optional ClickHouse docker-compose for `BUILD_CLICKHOUSE_TESTS`
 
 ## `libqcode` Modules
 
@@ -117,7 +116,7 @@ There are two kinds of agent: the orchestrator (a top-level session, addressed a
 5. **Durable sessions**: each run is a child session (`ses_...`) with its prompt, tool calls and report; `TaskTool::list_tasks()` (and `GET /tasks`) shows running and finished ones. Deleting the orchestrator session stops and deletes its subagents.
 6. **Background tasks** run on their own thread with their own abort flag (the lead's turn ending or Esc does not stop them; `kill` or deleting the session does). A blocking task is part of the caller's turn.
 7. **Resume**: `task { task_id, prompt }` continues a finished subagent of the same team with its stored conversation (from its latest compaction summary on), on the model it last used unless `model` is given. A running subagent gets a `message` instead.
-8. **Session titles**: the first prompt of a top-level session whose title is still the default (`Session - <model>`) goes to opencode.json `small_model` (`"provider/model"`), else the session's own model, with opencode's title-agent prompt (`qcode/session/session_title.h`). The rename is published as `SessionTitleChanged`.
+8. **Session titles**: the first prompt of a top-level session whose title is still the default (`Session - <model>`) is sent to the session's own model, with opencode's title-agent prompt (`qcode/session/session_title.h`). The rename is published as `SessionTitleChanged`.
 
 ## Workspace Task Files
 

@@ -22,10 +22,6 @@ inline const char* env_or_null(const char* name) {
   return (v != nullptr && v[0] != '\0') ? v : nullptr;
 }
 
-/// Live-network tests (real provider APIs) run only when QCODE_LIVE_TESTS is
-/// set. CI sets it for PRs labelled `live-tests` and for manual runs.
-inline bool live_tests_enabled() { return env_or_null("QCODE_LIVE_TESTS") != nullptr; }
-
 /// Answers every POST on 127.0.0.1 with a fixed status and body. Lets error-path
 /// tests exercise a real HTTP round trip without leaving the machine.
 class LocalStatusServer {

@@ -8,6 +8,7 @@
 #include <qcode/session/session_store.h>
 
 #include "server_routes.h"
+#include "dynamic_thread_pool.h"
 
 #include <android/log.h>
 #include <httplib.h>
@@ -383,6 +384,9 @@ Java_com_qcode_android_QCodeBridge_nativeStartServer(JNIEnv* env, jclass,
     QLOG("Loaded %zu provider(s) for server", providers->size());
 
     g_server = std::make_unique<httplib::Server>();
+    g_server->new_task_queue = [] {
+      return new qcode::server::DynamicThreadPool(4, 64);
+    };
     qcode::server::ServerSetupOptions options;
     options.webui_dir = webui_dir;
     // Prefer the notes vault as the default study workspace when available.

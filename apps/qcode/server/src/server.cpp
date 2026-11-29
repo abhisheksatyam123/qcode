@@ -11,6 +11,7 @@
 
 #include "server_routes.h"
 #include "routes/session_runtime.h"
+#include "dynamic_thread_pool.h"
 
 #include <httplib.h>
 #include <execinfo.h>
@@ -194,7 +195,12 @@ int qcode::app::run_server(int argc, char* argv[]) {
     signal(SIGTERM, handle_signal);
 
     httplib::Server svr;
-    // Each connection holds a pool worker (CPPHTTPLIB_THREAD_POOL_COUNT) while
+    // Start with 4 HTTP workers and grow on demand up to 64 (idle extras
+    // retire), instead of httplib's eager fixed-size pool.
+    svr.new_task_queue = [] {
+      return new qcode::server::DynamicThreadPool(4, 64);
+    };
+    // Each connection holds a pool worker (DynamicThreadPool) while
     // open, and a turn's NDJSON stream for the whole turn: release idle
     // keep-alive connections quickly so they do not starve real requests.
     svr.set_keep_alive_timeout(2);

@@ -416,44 +416,5 @@ TEST_F(OpenAIClientTest, StreamTextBasicValidation) {
   EXPECT_TRUE(true);  // Just verify no crash occurred
 }
 
-// Internal Method Tests - These test the private implementation
-// NOTE: These tests have been commented out because the internal methods
-// they test (build_request_json, message_role_to_string, parse_finish_reason)
-// are not exposed in the actual implementation. The integration tests in
-// tests/integration/ provide better coverage by testing the public interface.
-
-/*
-TEST_F(OpenAIClientTest, TestInternalJsonBuilding) {
-  auto options = createBasicOptions();
-
-  // Test the internal JSON building method (exposed via QCODE_TESTING)
-  auto json = client_->build_request_json(options);
-
-  EXPECT_EQ(json["model"], kTestModel);
-  EXPECT_TRUE(json.contains("messages"));
-  EXPECT_TRUE(json["messages"].is_array());
-  EXPECT_FALSE(json["messages"].empty());
-}
-
-TEST_F(OpenAIClientTest, TestMessageRoleConversion) {
-  // Test the internal message role conversion method
-  EXPECT_EQ(client_->message_role_to_string(kMessageRoleSystem), "system");
-  EXPECT_EQ(client_->message_role_to_string(kMessageRoleUser), "user");
-  EXPECT_EQ(client_->message_role_to_string(kMessageRoleAssistant),
-            "assistant");
-}
-
-TEST_F(OpenAIClientTest, TestFinishReasonParsing) {
-  // Test the internal finish reason parsing method
-  EXPECT_EQ(client_->parse_finish_reason("stop"), kFinishReasonStop);
-  EXPECT_EQ(client_->parse_finish_reason("length"), kFinishReasonLength);
-  EXPECT_EQ(client_->parse_finish_reason("content_filter"),
-            kFinishReasonContentFilter);
-  EXPECT_EQ(client_->parse_finish_reason("tool_calls"), kFinishReasonToolCalls);
-  EXPECT_EQ(client_->parse_finish_reason("unknown"), kFinishReasonError);
-}
-*/
-
-
 }  // namespace test
 }  // namespace qcode

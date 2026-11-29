@@ -154,17 +154,22 @@ test('hero3d: each hero speaks only its own dialogue', () => {
   assert.ok(HERO3D_VOICE.spidey.idle.includes(hero3dLineFor('no-such-theme', 'idle', 'x')), 'unknown theme falls back to Spidey');
 });
 
-test('hero3d: WebUI wires the renderer, vendor script and settings toggle', () => {
+test('hero3d: WebUI wires the renderer lazily, vendor script and settings toggle', () => {
   const root = path.join(__dirname, '..');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'src', 'style.css'), 'utf8');
   const hero3dSrc = fs.readFileSync(path.join(root, 'src', 'hero3d.js'), 'utf8');
 
-  assert.match(app, /import \{ attachHero3D, hero3dForTheme, hero3dAnimationFor, hero3dPoolFor, hero3dExpressionFor, hero3dLineFor, hero3dHasSearchTool \} from '\.\/hero3d\.js'/);
-  assert.match(app, /hero3dAnimationFor\(\{ mode, theme: state\.theme, toolEvents/);
-  assert.match(app, /hero3dPoolFor\(mode, state\.theme\)/);
-  assert.match(app, /attachHero3D\(layer/);
+  // hero3d.js is loaded lazily (never a static import), and the calls go through hero3dMod / h3d.
+  assert.doesNotMatch(app, /from '\.\/hero3d\.js'/, 'app.js must not statically import hero3d.js');
+  assert.match(app, /import\('\.\/hero3d\.js'\)/, 'hero3d.js is loaded with a dynamic import');
+  assert.match(app, /let hero3dMod = null;/);
+  assert.match(app, /function loadHero3D\(\)/);
+  assert.match(app, /if \(!hero3dMod\) \{/, 'roamSync waits for the module before drawing');
+  assert.match(app, /hero3dMod\.attachHero3D\(layer/);
+  assert.match(app, /h3d\.hero3dAnimationFor\(\{ mode, theme: state\.theme, toolEvents/);
+  assert.match(app, /hero3dMod\.hero3dPoolFor\(mode, state\.theme\)/);
   assert.doesNotMatch(app, /roamCtlKind/, 'one renderer: no kind switch');
   assert.match(app, /HERO3D_ANCHOR = \{ right: \d+, lift: \d+ \}/);
   assert.match(app, /input\.getBoundingClientRect\(\)\.top - main\.getBoundingClientRect\(\)\.top/, '3D mascot anchors just above the composer');
@@ -172,7 +177,10 @@ test('hero3d: WebUI wires the renderer, vendor script and settings toggle', () =
   assert.match(hero3dSrc, /camera\.position\.set\(0, 0, 64\)/, '3D mascot renders at quarter of the demo size');
   assert.match(app, /roamCtl\.moveTo\(\{ left: anchor\.left/);
   assert.match(app, /hero3dDisabled = true;/, 'a failed 3D attach must mark the mascot off');
-  assert.match(html, /src="\/vendor-three\.min\.js"/);
+  // three.js is NOT loaded on startup: app.js injects it only when a hero theme needs it.
+  assert.doesNotMatch(html, /<script src="\/vendor-three\.min\.js"/, 'index.html must not eagerly load three.js');
+  assert.match(app, /script\.src = '\/vendor-three\.min\.js';/, 'app.js loads three.js on demand');
+  assert.match(app, /if \(globalThis\.THREE\) return Promise\.resolve\(\);/, 'three.js load is skipped when already present');
   assert.match(css, /\.hero3d-canvas/);
   assert.match(css, /\.hero3d-caption/);
   assert.match(html, /id="mascot-state-btn"/);

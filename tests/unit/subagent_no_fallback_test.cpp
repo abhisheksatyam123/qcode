@@ -2,6 +2,8 @@
 // the error goes back to the lead as an error carrying the task_id (the lead
 // may resume it with another model). No silent fallback, no "fallback" metadata,
 // and a provider lockout is not retried in place.
+#include <qcode/config/provider_info.h>
+#include <qcode/generation/generation_service.h>
 #include <qcode/session/session_store.h>
 #include <qcode/tools/task_tool.h>
 
@@ -9,7 +11,9 @@
 
 #include <atomic>
 #include <memory>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace qcode {
 namespace {
@@ -108,6 +112,61 @@ TEST(SubagentNoFallbackTest, TimeoutIsRetriedInPlace) {
 
   EXPECT_EQ(calls, 3);  // 1 attempt + kMaxTransientRetries (2)
   EXPECT_TRUE(reply.contains("error"));
+}
+
+// ──────────────────────────────────────────────────────────────
+//  Main-turn failover: select_fallback_candidate must never pick a model
+//  that cannot run a tool loop (tool_call: false) or a retired Zen id.
+// ──────────────────────────────────────────────────────────────
+
+ModelInfo make_model(const std::string& id, bool tool_call) {
+  ModelInfo model;
+  model.id = id;
+  model.name = id;
+  model.tool_call = tool_call;
+  model.input_cost = 1.0;   // priced, so the free-only rule does not apply
+  model.output_cost = 1.0;
+  return model;
+}
+
+ProviderInfo make_provider(const std::string& id, std::vector<ModelInfo> models) {
+  ProviderInfo provider;
+  provider.id = id;
+  provider.name = id;
+  provider.api_key = "test-key";  // authenticated
+  provider.models = std::move(models);
+  return provider;
+}
+
+TEST(SubagentNoFallbackTest, FailoverNeverPicksToolCallFalseModel) {
+  // Only other authenticated model has tool_call = false: no fallback at all.
+  const std::vector<ProviderInfo> providers = {
+      make_provider("acme", {make_model("main", true)}),
+      make_provider("beta", {make_model("no-tools", false)}),
+  };
+  EXPECT_FALSE(select_fallback_candidate(providers, "acme", "main").has_value());
+}
+
+TEST(SubagentNoFallbackTest, FailoverPicksToolCallTrueOverToolCallFalse) {
+  const std::vector<ProviderInfo> providers = {
+      make_provider("acme", {make_model("main", true)}),
+      make_provider("beta", {make_model("no-tools", false), make_model("with-tools", true)}),
+  };
+  const auto target = select_fallback_candidate(providers, "acme", "main");
+  ASSERT_TRUE(target.has_value());
+  EXPECT_EQ(target->model_id, "with-tools");
+  ASSERT_NE(target->model_info, nullptr);
+  EXPECT_TRUE(target->model_info->tool_call);
+}
+
+TEST(SubagentNoFallbackTest, FailoverExcludesRetiredZenModelEvenWhenNoOtherCandidate) {
+  // minimax-m2.5-free is a retired Zen id (see zen_id_is_retired in config.cpp).
+  // It has tool_call = true and is free, so only is_model_working excludes it.
+  const std::vector<ProviderInfo> providers = {
+      make_provider("acme", {make_model("main", true)}),
+      make_provider("opencode", {make_model("minimax-m2.5-free", true)}),
+  };
+  EXPECT_FALSE(select_fallback_candidate(providers, "acme", "main").has_value());
 }
 
 }  // namespace
