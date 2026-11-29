@@ -14,8 +14,8 @@ BusRuntime::~BusRuntime() {
         wake_callback_ = nullptr;
     }
     {
-        std::lock_guard<std::mutex> lock(drain_callbacks_mutex_);
-        drain_callbacks_.clear();
+        std::lock_guard<std::mutex> lock(drain_callbacks_->mutex);
+        drain_callbacks_->callbacks.clear();
     }
 }
 
@@ -92,26 +92,28 @@ Subscription BusRuntime::on_drain_complete(Callback callback) {
     const auto id =
         next_drain_callback_id_.fetch_add(1, std::memory_order_relaxed);
     {
-        std::lock_guard<std::mutex> lock(drain_callbacks_mutex_);
-        drain_callbacks_.emplace_back(id, std::move(callback));
+        std::lock_guard<std::mutex> lock(drain_callbacks_->mutex);
+        drain_callbacks_->callbacks.emplace_back(id, std::move(callback));
     }
-    return Subscription([this, id]() { remove_drain_callback(id); });
-}
-
-void BusRuntime::remove_drain_callback(uint64_t id) {
-    std::lock_guard<std::mutex> lock(drain_callbacks_mutex_);
-    const auto it = std::find_if(
-        drain_callbacks_.begin(), drain_callbacks_.end(),
-        [id](const auto& entry) { return entry.first == id; });
-    if (it != drain_callbacks_.end()) drain_callbacks_.erase(it);
+    // See subscribe_impl: the token only holds the registry weakly, so it is a
+    // no-op when the bus (and with it the registry) is already gone.
+    return Subscription([registry = std::weak_ptr<DrainRegistry>(drain_callbacks_), id]() {
+        const auto live = registry.lock();
+        if (!live) return;
+        std::lock_guard<std::mutex> lock(live->mutex);
+        const auto it = std::find_if(
+            live->callbacks.begin(), live->callbacks.end(),
+            [id](const auto& entry) { return entry.first == id; });
+        if (it != live->callbacks.end()) live->callbacks.erase(it);
+    });
 }
 
 void BusRuntime::notify_drain_complete() {
     std::vector<Callback> callbacks;
     {
-        std::lock_guard<std::mutex> lock(drain_callbacks_mutex_);
-        callbacks.reserve(drain_callbacks_.size());
-        for (const auto& [id, callback] : drain_callbacks_) {
+        std::lock_guard<std::mutex> lock(drain_callbacks_->mutex);
+        callbacks.reserve(drain_callbacks_->callbacks.size());
+        for (const auto& [id, callback] : drain_callbacks_->callbacks) {
             static_cast<void>(id);
             callbacks.emplace_back(callback);
         }
@@ -128,16 +130,24 @@ Subscription BusRuntime::subscribe_impl(
     uint64_t id = next_sub_id_.fetch_add(1, std::memory_order_relaxed);
 
     {
-        std::lock_guard<std::mutex> lock(subscribers_mutex_);
-        subscribers_[type].push_back({id, std::move(callback)});
+        std::lock_guard<std::mutex> lock(subscribers_->mutex);
+        subscribers_->subscribers[type].push_back({id, std::move(callback)});
     }
 
-    return Subscription([this, type, id]() {
-        std::lock_guard<std::mutex> lock(subscribers_mutex_);
-        auto& vec = subscribers_[type];
-        for (auto it = vec.begin(); it != vec.end(); ++it) {
-            if (it->id == id) {
-                vec.erase(it);
+    // The token keeps the registry weakly: a Subscription that outlives the bus
+    // must not touch the registry through a dangling `this` (heap-use-after-free
+    // during session/static teardown). Locking the shared_ptr keeps the registry
+    // alive while the entry is erased.
+    return Subscription([registry = std::weak_ptr<SubscriberRegistry>(subscribers_), type, id]() {
+        const auto live = registry.lock();
+        if (!live) return;  // the bus is already gone: nothing to unregister
+        std::lock_guard<std::mutex> lock(live->mutex);
+        const auto it = live->subscribers.find(type);
+        if (it == live->subscribers.end()) return;
+        auto& vec = it->second;
+        for (auto it2 = vec.begin(); it2 != vec.end(); ++it2) {
+            if (it2->id == id) {
+                vec.erase(it2);
                 break;
             }
         }
@@ -167,14 +177,14 @@ size_t BusRuntime::drain() {
             // Collect subscribers under lock, invoke outside lock
             std::vector<SubscriberEntry> targets;
             {
-                std::lock_guard<std::mutex> lock(subscribers_mutex_);
-                auto it = subscribers_.find(env.type);
-                if (it != subscribers_.end()) {
+                std::lock_guard<std::mutex> lock(subscribers_->mutex);
+                auto it = subscribers_->subscribers.find(env.type);
+                if (it != subscribers_->subscribers.end()) {
                     targets = it->second;
                 }
                 // Wildcard subscribers
-                auto wit = subscribers_.find("*");
-                if (wit != subscribers_.end()) {
+                auto wit = subscribers_->subscribers.find("*");
+                if (wit != subscribers_->subscribers.end()) {
                     for (const auto& sub : wit->second) {
                         targets.push_back(sub);
                     }

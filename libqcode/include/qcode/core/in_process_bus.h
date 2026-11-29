@@ -50,14 +50,28 @@ private:
 
     using SubscriberMap = std::unordered_map<std::string, std::vector<SubscriberEntry>>;
 
+    // The registries live behind shared_ptrs and the RAII tokens returned by
+    // subscribe_impl()/on_drain_complete() only keep weak_ptrs to them. A token
+    // may outlive the bus (sessions are torn down after static destruction,
+    // for example); it then finds the registry expired and does nothing
+    // instead of touching freed memory. Locking the shared_ptr keeps the
+    // registry alive for the duration of the unregistration.
+    struct SubscriberRegistry {
+        std::mutex mutex;
+        SubscriberMap subscribers;
+    };
+    struct DrainRegistry {
+        std::mutex mutex;
+        std::vector<std::pair<uint64_t, Callback>> callbacks;
+    };
+
     // Queue for cross-thread event delivery
     mutable std::mutex queue_mutex_;
     std::deque<EventEnvelope> queue_;
     Callback wake_callback_;
 
     // Subscriber registry
-    mutable std::mutex subscribers_mutex_;
-    SubscriberMap subscribers_;
+    std::shared_ptr<SubscriberRegistry> subscribers_ = std::make_shared<SubscriberRegistry>();
     std::atomic<uint64_t> next_sub_id_{1};
 
     // Type registry
@@ -67,14 +81,12 @@ private:
     mutable std::mutex types_mutex_;
     std::unordered_map<std::string, TypeInfo> types_;
 
-    mutable std::mutex drain_callbacks_mutex_;
-    std::vector<std::pair<uint64_t, Callback>> drain_callbacks_;
+    std::shared_ptr<DrainRegistry> drain_callbacks_ = std::make_shared<DrainRegistry>();
     std::atomic<uint64_t> next_drain_callback_id_{1};
     std::atomic<bool> is_draining_{false};
 
     bool coalesce_with_back(EventEnvelope& event);
     void notify_drain_complete();
-    void remove_drain_callback(uint64_t id);
 };
 
 } // namespace bus
