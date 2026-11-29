@@ -66,3 +66,11 @@ third_party/
 apps/webui/src/vendor/*.min.js
 apps/webui/src/vendor/*.min.css
 *.gz
+
+# Cloudflare wrangler cache created by the Gemini web bridge tooling
+.wrangler/
+
+# Task-folder evidence: screenshots, scripts and notes are tracked; bulky
+# test/build logs stay local (also matched by the `*.log` rule above).
+tasks/**/artifacts/*.log
+tasks/**/artifacts/.*keep
