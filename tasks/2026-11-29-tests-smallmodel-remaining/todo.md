@@ -33,7 +33,8 @@
   - T8: `apps/android/app/src/main/jniLibs/arm64-v8a/*`, `apps/android/app/src/main/assets/python/lib/*`, `apps/android/app/src/main/java/com/qcode/android/PythonBootstrap.java`, `apps/android/app/build.gradle`, `scripts/fetch_android_python.py`.
 
 ## Result
-- Commits: none (user has not asked to commit). All changes uncommitted in `/home/abhi/projects/qcode` (`main`, HEAD 83979a7d).
+- Commits: `05aa55c0` chore: drop dead tests and small_model; fix read timeouts, failover, TUI refresh; dynamic HTTP pool; lazy three.js; slim Android libs
+- Branch: `main` -> `origin` (github.com/abhisheksatyam123/qcode), pushed 2026-11-30.
 - Lead fix during verification: `apps/qcode/server/include/dynamic_thread_pool.h` idle accounting (no over-spawn) + `ReleaseOnExit` guard in `tests/unit/server_routes_test.cpp`.
 - Verification: qcode_tests 268 ran / 265 pass / 3 env-gated skip / 0 fail; node --test 228/228; smoke: OrchestratorSmokeServe, InterruptSmokeServe, SubagentMemorySmoke pass, OrchestratorSmokeTui 5/5, WebuiStopSmoke pass; Playwright lazy three.js OK on spiddy vs qcode; release `qcode` (10.5 MB) has no libz NEEDED and no build-dir RPATH; orchestrator/interrupt smoke pass on release binary.
 - Deploy: not deployed (user: no commit/deploy for now); deploy-when-idle unit stopped 2026-11-30.
@@ -63,3 +64,4 @@
 - 2026-11-29 23:55 [lead] Playwright lazy three.js: spiddy -> 1 vendor-three + 1 hero3d.js request, mascot canvas drawn; qcode -> 0 requests, THREE undefined (artifacts/t9_lazy_three.txt, t9_webui_*.png)
 - 2026-11-30 00:05 [lead] release build (Makefiles tree) OK: no libz NEEDED, no build-dir RPATH; orchestrator/interrupt smoke pass on release binary; deploy-when-idle unit will ship it. Task done (uncommitted).
 - 2026-11-30 00:15 [lead] user: no commit and no deploy for now; stopped qcode-deploy-when-idle-1795970865 (server untouched).
+- 2026-11-30 00:25 [lead] committed 05aa55c0 (android-stubs/ left untracked; dropped 3 spurious log lines from stale-queued-prompt todo.md); pushing main to origin. No deploy (user).
