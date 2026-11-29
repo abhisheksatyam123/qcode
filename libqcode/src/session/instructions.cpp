@@ -181,9 +181,10 @@ std::string format_instructions_section(const std::vector<InstructionFile>& file
 }
 
 std::string subagent_rules_block() {
-  // Text: libqcode/prompts/subagent-rules.md (or its override). The loader
-  // drops the file's final newline; the block keeps one, as before.
-  return load_prompt("subagent-rules").text + "\n";
+  // Text: libqcode/prompts/core-rules.md followed by subagent-rules.md (or
+  // their overrides), one blank line apart. The loader drops each file's final
+  // newline; the block keeps one, as before.
+  return load_prompt("core-rules").text + "\n\n" + load_prompt("subagent-rules").text + "\n";
 }
 
 }  // namespace qcode

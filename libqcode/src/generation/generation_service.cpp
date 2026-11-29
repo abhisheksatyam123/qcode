@@ -8,6 +8,7 @@
 #include <qcode/generation/generation_service.h>
 #include <qcode/session/task_notes.h>
 #include <qcode/session/instructions.h>
+#include <qcode/session/environment_info.h>
 #include <qcode/core/perf.h>
 #include <qcode/generation/generation_continue.h>
 #include <qcode/config/config.h>
@@ -274,13 +275,6 @@ std::optional<FallbackTarget> select_fallback_candidate(
 
 // Who a subagent inherits from: the caller's model is the default model of a
 // task, so the runner a subagent gets defaults to the subagent's own model.
-struct SubagentEnv {
-  std::shared_ptr<std::vector<ProviderInfo>> providers;
-  std::string provider_id;
-  std::string model_id;
-  std::string workspace;
-};
-
 static SubagentRunner make_subagent_runner(SubagentEnv env);
 
 // opencode.json catalog entry for provider/model (id or display name).
@@ -296,12 +290,14 @@ static const ModelInfo* find_catalog_model(const std::vector<ProviderInfo>& prov
   return nullptr;
 }
 
-static std::string subagent_system_prompt(const SubagentEnv& env, const std::string& task_id,
-                                          const std::string& provider_id,
-                                          const std::string& model_id,
-                                          const std::string& description, bool vision) {
+std::string subagent_system_prompt(const SubagentEnv& env, const std::string& task_id,
+                                   const std::string& provider_id,
+                                   const std::string& model_id,
+                                   const std::string& description, bool vision) {
   // Intro + bullets: libqcode/prompts/subagent.md (or its override). The
-  // description line expands to "Task: <description>\n" or nothing.
+  // built-in template is static; placeholders are still expanded so overrides
+  // that use them anywhere keep working. The description line expands to
+  // "Task: <description>\n" or nothing.
   const std::string description_line =
       description.empty() ? std::string() : "Task: " + description + "\n";
   std::string s = qcode::expand_prompt_placeholders(
@@ -312,7 +308,8 @@ static std::string subagent_system_prompt(const SubagentEnv& env, const std::str
        {"description_line", description_line}});
   s += "\n";  // the loader strips the file's final newline
   // Layout-aware: a task folder bullet for the per-task layout, the legacy
-  // single-file wording otherwise.
+  // single-file wording otherwise. Shared by siblings (same workspace), so it
+  // belongs to the cacheable prefix.
   s += qcode::task_notes::subagent_task_bullet(
       qcode::task_notes::resolve(env.workspace));
   s += "\n" + subagent_rules_block();
@@ -321,6 +318,17 @@ static std::string subagent_system_prompt(const SubagentEnv& env, const std::str
   const std::string instructions =
       format_instructions_section(load_instructions(env.workspace));
   if (!instructions.empty()) s += "\n" + instructions;
+  const std::string env_block = qcode::environment_block(env.workspace);
+  if (!env_block.empty()) s += "\n" + env_block;
+  // Prompt-cache tail: the per-subagent identity comes LAST, after the shared
+  // rules and the environment block. Providers cache an implicit prefix up to
+  // the first differing token, so anything here may differ between siblings
+  // (task_id/description are unique, provider:model differs when siblings run
+  // on different models) without invalidating the ~3k-token prefix above.
+  s += "\n\n### This subagent\n";
+  s += "- task_id: " + task_id + "\n";
+  s += "- model: " + provider_id + ":" + model_id + "\n";
+  if (!description.empty()) s += "- task: " + description + "\n";
   return s;
 }
 
@@ -337,11 +345,16 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
   const std::string description = args.value("description", "");
   const std::string sub_session_id = args.value("session_id", "");
 
+  const std::string requested_model_arg = args.value("model", "");
+  std::string fallback_from;
+  std::string fallback_reason;
   SubagentTarget target = resolve_subagent_target(
-      args.value("model", ""), *env.providers, env.provider_id, env.model_id);
-  if (!target.provider && !env.model_id.empty() && args.value("model", "") != env.model_id) {
+      requested_model_arg, *env.providers, env.provider_id, env.model_id);
+  if (!target.provider && !env.model_id.empty() && requested_model_arg != env.model_id) {
     LOG_WARN("run_subagent_turn: requested model '{}' not found, falling back to lead model '{}:{}'",
-             args.value("model", ""), env.provider_id, env.model_id);
+             requested_model_arg, env.provider_id, env.model_id);
+    fallback_from = requested_model_arg;
+    fallback_reason = target.error.empty() ? "model not found" : target.error;
     target = resolve_subagent_target(
         env.model_id, *env.providers, env.provider_id, env.model_id);
   }
@@ -359,6 +372,10 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
     if (!resolved.ok() && !env.model_id.empty() && target_model_id != env.model_id) {
       LOG_WARN("run_subagent_turn: client resolution failed for '{}' ({}), falling back to lead model '{}:{}'",
                target_model_id, resolved.error, env.provider_id, env.model_id);
+      if (fallback_from.empty()) {
+        fallback_from = target_provider->id + ":" + target_model_id;
+        fallback_reason = resolved.error;
+      }
       const SubagentTarget fallback_target = resolve_subagent_target(
           env.model_id, *env.providers, env.provider_id, env.model_id);
       if (fallback_target.provider) {
@@ -476,6 +493,10 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
       if (!env.model_id.empty() && target_model_id != env.model_id && !abort_flag->load()) {
         LOG_WARN("run_subagent_turn: subagent failed on '{}' ({}), retrying on lead model '{}:{}'",
                  target_model_id, res.error_message(), env.provider_id, env.model_id);
+        if (fallback_from.empty()) {
+          fallback_from = target_provider->id + ":" + target_model_id;
+          fallback_reason = res.error_message();
+        }
         const SubagentTarget fallback_target = resolve_subagent_target(
             env.model_id, *env.providers, env.provider_id, env.model_id);
         if (fallback_target.provider) {
@@ -514,6 +535,10 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
             LOG_WARN("run_subagent_turn: subagent failed on '{}:{}' ({}), retrying on fallback model '{}:{}'",
                      target_provider->id, target_model_id, res.error_message(),
                      fallback->provider->id, fallback->model_id);
+            if (fallback_from.empty()) {
+              fallback_from = target_provider->id + ":" + target_model_id;
+              fallback_reason = res.error_message();
+            }
             qcode::Client fallback_client = std::move(fallback_res.client);
             auto fallback_generate = [&fallback_client](GenerateOptions step_opts) {
               step_opts.max_steps = 1;
@@ -548,9 +573,23 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
                                     "done (" + target_provider->id + ":" + target_model_id +
                                         "): " + label.substr(0, 120));
     }
-    return JsonValue{{"output", res.text},
-                     {"provider", target_provider->id},
-                     {"model", target_model_id}};
+    std::string output_text = res.text;
+    const std::string used_model_full = target_provider->id + ":" + target_model_id;
+    const std::string fallback_error =
+        fallback_reason.empty() ? "unknown error" : fallback_reason;
+    if (!fallback_from.empty()) {
+      output_text = "[model fallback: requested " + fallback_from + " failed (" +
+                    fallback_error + "); ran on " + used_model_full + "]\n\n" + output_text;
+    }
+    JsonValue out{{"output", output_text},
+                  {"provider", target_provider->id},
+                  {"model", target_model_id}};
+    if (!fallback_from.empty()) {
+      out["fallback"] = JsonValue{{"requested", fallback_from},
+                                  {"error", fallback_error},
+                                  {"used", used_model_full}};
+    }
+    return out;
   } catch (const std::exception& e) {
     return JsonValue{{"error", std::string("subagent crashed: ") + e.what()}};
   }
@@ -1958,7 +1997,8 @@ void run_generation_with_bus(
     // Prompt-cache prefix: single source of truth shared with compaction
     // (build_cache_replay_request) so both requests stay byte-identical.
     base_opts.system = build_turn_system_prompt(system_prompt, is_subagent, providers,
-                                                provider_id, resolved_model_id, agent_mode);
+                                                provider_id, resolved_model_id, agent_mode,
+                                                workspace);
     if (is_subagent) {
         LOG_INFO("ChatBus: agent_mode=subagent (focused worker)");
     } else if (is_orchestrator) {

@@ -104,6 +104,7 @@ target_sources(qcode-engine PRIVATE
     src/session/task_notes.cpp
     src/session/git_workspace.cpp
     src/session/token_budget.cpp
+    src/session/environment_info.cpp
 
     # tools
     src/tools/tool_executor.cpp
@@ -127,6 +128,7 @@ set(QCODE_PROMPT_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/normal.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/subagent.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/subagent-rules.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/core-rules.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/orchestrator-reminder.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/compaction.md)
 set(QCODE_EMBEDDED_PROMPTS_CPP

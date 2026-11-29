@@ -14,6 +14,7 @@
 #include <qcode/session/system_prompt.h>
 #include <qcode/session/instructions.h>
 #include <qcode/session/prompt_files.h>
+#include <qcode/session/token_budget.h>
 #include <qcode/tools/task_tool.h>
 
 #include <nlohmann/json.hpp>
@@ -366,7 +367,10 @@ auto handle_generate = [bus, providers_list, default_workspace](const std::strin
                     {"type", "session.snapshot"},
                     {"session_id", session_id},
                     {"reasoning_text", session->reasoning_text},
-                    {"assistant_text", session->assistant_text}
+                    {"assistant_text", session->assistant_text},
+                    // Server truth for prompts still waiting for the turn; lets a
+                    // client that missed backend.user.message.injected drop them.
+                    {"queued_prompts", session->pending_prompts}
                 };
             }
         }
@@ -1092,7 +1096,7 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
     if (providers_list) {
         turn_prefix = qcode::build_turn_system_prompt(
             std::string(), is_subagent, *providers_list, info->provider, info->model,
-            agent_mode);
+            agent_mode, workspace);  // same env block the real turn appends
     }
 
     // Which built-in prompt parts the assembled prompt uses, and whether each
@@ -1100,24 +1104,30 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
     nlohmann::json prompt_parts = nlohmann::json::array();
     auto add_prompt_part = [&prompt_parts](const std::string& name) {
         const qcode::PromptPart part = qcode::load_prompt(name);
-        prompt_parts.push_back({{"name", part.name}, {"source", part.source}});
+        prompt_parts.push_back({{"name", part.name},
+                                {"source", part.source},
+                                {"approx_tokens", qcode::estimate_system_tokens(part.text)}});
     };
+    const bool is_orchestrator =
+        !is_subagent && qcode::normalize_agent_mode(agent_mode) == qcode::kAgentModeOrchestrator;
     if (is_subagent) {
         add_prompt_part("subagent");
-        add_prompt_part("subagent-rules");
     } else if (qcode::normalize_agent_mode(agent_mode) == qcode::kAgentModeNormal) {
         add_prompt_part("normal");
     } else {
         add_prompt_part("orchestrator");
     }
-    if (!turn_prefix.empty()) add_prompt_part("orchestrator-reminder");
+    add_prompt_part("core-rules");  // shared by every mode
+    if (is_subagent) add_prompt_part("subagent-rules");
+    if (is_orchestrator && providers_list) add_prompt_part("orchestrator-reminder");
 
     nlohmann::json instructions = nlohmann::json::array();
     for (const auto& file : qcode::load_instructions(workspace)) {
         instructions.push_back({{"path", file.path},
                                 {"scope", file.scope},
                                 {"bytes", file.bytes},
-                                {"truncated", file.truncated}});
+                                {"truncated", file.truncated},
+                                {"approx_tokens", qcode::estimate_system_tokens(file.content)}});
     }
 
     nlohmann::json out = {
@@ -1125,6 +1135,8 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
         {"agent_mode", agent_mode},
         {"workspace", workspace},
         {"system_prompt", system_prompt},
+        {"approx_tokens_total", qcode::estimate_system_tokens(system_prompt) +
+                                    qcode::estimate_system_tokens(turn_prefix)},
         {"turn_prefix", turn_prefix},
         {"prompt_parts", prompt_parts},
         {"instructions", instructions},
@@ -1145,13 +1157,18 @@ svr.Get("/session/([^/]+)", [](const httplib::Request& req, httplib::Response& r
         info["updated_at"] = s->last_active_at;
         bool generating = false;
         uint64_t turn = 0;
+        std::vector<std::string> queued_prompts;
         if (auto live = find_session(sid)) {
             std::lock_guard<std::mutex> lock(live->queue_mutex);
             generating = live->generating;
             turn = live->active_turn;
+            queued_prompts = live->pending_prompts;
         }
         info["generating"] = generating;
         info["turn"] = turn;
+        // Prompts the server will still feed to the turn. Clients reconcile
+        // their optimistic list against this instead of trusting events alone.
+        info["queued_prompts"] = queued_prompts;
         res.set_content(info.dump(), "application/json");
         return;
     }

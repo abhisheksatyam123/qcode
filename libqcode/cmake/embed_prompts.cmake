@@ -15,6 +15,7 @@ set(PROMPT_NAMES
     normal
     subagent
     subagent-rules
+    core-rules
     orchestrator-reminder
     compaction)
 

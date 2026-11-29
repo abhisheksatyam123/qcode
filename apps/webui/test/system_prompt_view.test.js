@@ -112,3 +112,49 @@ test('Settings exposes a View system prompt button wired to the same modal', () 
   assert.match(APP, /settingsViewPromptBtn\.addEventListener\('click'/);
   assert.match(fnBody('showSystemPromptModal'), /state\.sessionId/);
 });
+
+test('summarizeSystemPrompt prefers server approx_tokens_total when provided', () => {
+  const data = {
+    system_prompt: 'x'.repeat(100),
+    approx_tokens_total: 42,
+    instructions: []
+  };
+  assert.equal(summarizeSystemPrompt(data).approxTokens, 42);
+});
+
+test('viewer renders ~N tokens for prompt parts, instructions, and total meta', () => {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+  const formatNumber = (n) => Number(n).toLocaleString('en-US');
+  const formatBytes = (b) => b + ' B';
+  const formatAgentModeTitle = (m) => m || 'Normal';
+  const stripTags = (s) => String(s || '');
+  const state = { agentMode: 'orchestrator', sessionWorkspace: '/w' };
+
+  const partsFn = new Function('esc', 'formatNumber', 'return (' + fnBody('systemPromptPartsHtml') + ')')(esc, formatNumber);
+  const insFn = new Function('esc', 'formatNumber', 'formatBytes', 'return (' + fnBody('systemPromptInstructionsHtml') + ')')(esc, formatNumber, formatBytes);
+  const metaFn = new Function('esc', 'formatNumber', 'summarizeSystemPrompt', 'formatAgentModeTitle', 'stripTags', 'state',
+    'return (' + fnBody('systemPromptMetaHtml') + ')')(esc, formatNumber, summarizeSystemPrompt, formatAgentModeTitle, stripTags, state);
+
+  const partsHtml = partsFn([
+    { name: 'orchestrator', source: 'builtin', approx_tokens: 1234 },
+    { name: 'legacy', source: 'builtin' }
+  ]);
+  assert.match(partsHtml, /~1,234 tokens/);
+  assert.match(partsHtml, /sp-part-tokens/);
+
+  const insHtml = insFn([
+    { path: '/p/AGENTS.md', scope: 'project', bytes: 400, approx_tokens: 100, truncated: false }
+  ]);
+  assert.match(insHtml, /~100 tokens/);
+  assert.match(insHtml, /sp-ins-tokens/);
+
+  const metaHtml = metaFn({
+    agent_mode: 'orchestrator',
+    workspace: '/w',
+    system_prompt: 'abcd',
+    approx_tokens_total: 999
+  });
+  assert.match(metaHtml, /~999 tokens/);
+});

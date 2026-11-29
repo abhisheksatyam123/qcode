@@ -19,6 +19,10 @@ class SystemPrompt {
   // Normal mode identity: one agent that does the work itself.
   static std::string normal_identity();
 
+  // The shared rules block (core-rules.md). build_default and build_for_mode
+  // append it after the identity; the identity getters return the file alone.
+  static std::string core_rules();
+
   // Build the full system prompt with tool descriptions injected.
   // The workspace overloads also append the user/project instructions
   // (session/instructions.h); an empty workspace keeps the old output.

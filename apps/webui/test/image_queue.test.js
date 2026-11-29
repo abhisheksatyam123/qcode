@@ -66,14 +66,14 @@ test('updateQueueIndicator counts text and image queues', () => {
 
 test('queued block shows image-queued prompts', () => {
   const rows = fnBody('renderQueuedBlock');
-  assert.match(rows, /queued-hint/);
+  assert.match(rows, /queuedBlockHtml\(queue\)/);
   const render = APP.slice(APP.indexOf('const queue = (session.promptQueue || []).concat('), APP.indexOf('const queue = (session.promptQueue || []).concat(') + 400);
   assert.match(render, /imageQueue/);
 });
 
 test('/queue list, rm and /clear-queue handle image prompts', () => {
   assert.match(fnBody('handleQueueCommand'), /imageQueue/);
-  const clear = fnBody('handleClearQueueCommand');
+  const clear = fnBody('clearQueuedPrompts');
   assert.match(clear, /session\.imageQueue = \[\]/);
 });
 

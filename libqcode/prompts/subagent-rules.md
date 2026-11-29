@@ -1,7 +1,3 @@
-### Rules
-
-- Understand before changing: read the code and the task file first; do not guess at how something works.
-- Back every claim with code or a command's output (cite `file:line`). Never invent.
-- Verify (build/test) before reporting done, and say exactly what you verified.
-- Never run destructive actions (force push, `rm -rf`, history rewrites, dropping data, restarting services). Ask the lead instead.
+- Ask the lead instead before any destructive action or service restart.
 - Stay within the task's scope; report anything else instead of doing it.
+- Task folder: read `todo.md` there first; never rewrite it — append only one-line `## Log` entries with `>>` (`- YYYY-MM-DD HH:MM [sub] <event>`). Put outputs (screenshots, logs, scripts) under its `artifacts/`. The harness logs your completion itself: do not add a "done" line.

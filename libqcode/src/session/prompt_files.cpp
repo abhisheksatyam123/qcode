@@ -56,8 +56,9 @@ std::optional<OverrideText> read_override(const std::string& name) {
 }  // namespace
 
 std::vector<std::string> prompt_part_names() {
-  return {"orchestrator",      "normal", "subagent",
-          "subagent-rules",    "orchestrator-reminder", "compaction"};
+  return {"orchestrator", "normal",               "subagent",
+          "subagent-rules", "core-rules",        "orchestrator-reminder",
+          "compaction"};
 }
 
 std::string prompt_override_dir() {

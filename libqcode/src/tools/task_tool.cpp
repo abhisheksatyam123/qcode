@@ -741,6 +741,11 @@ JsonValue finish_task(const std::string& session_id, const std::string& title,
     used_model = sub["provider"].get<std::string>() + ":" + used_model;
   }
   JsonValue metadata = {{"sessionId", session_id}, {"task_id", session_id}, {"model", used_model}};
+  // run_subagent_turn may have switched models silently; carry its fallback
+  // record into the result metadata so the caller can see what actually ran.
+  if (sub.contains("fallback") && sub["fallback"].is_object()) {
+    metadata["fallback"] = sub["fallback"];
+  }
   if (sub.value("killed", false)) {
     const std::string partial = sub.value("output", std::string());
     const std::string stored = std::string(kKilledMarker) + "\n" +

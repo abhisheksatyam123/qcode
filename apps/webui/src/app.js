@@ -89,7 +89,7 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, formatContextTokens, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
 import { getEndpoint, setEndpoint } from './sentiment-llm.js';
 import { describeImage, getMirageEndpoint, setMirageEndpoint, getMirageWasmBase, setMirageWasmBase } from './mirage.js';
 
@@ -2461,9 +2461,11 @@ function systemPromptInstructionsHtml(instructions) {
     const filePath = typeof i.path === 'string' ? i.path : '';
     const scope = typeof i.scope === 'string' ? i.scope : '';
     const bytes = Number(i.bytes);
+    const tokens = i.approx_tokens !== null && i.approx_tokens !== undefined ? Number(i.approx_tokens) : NaN;
     const tags = [];
     if (scope) tags.push('<span class="sp-tag">' + esc(scope) + '</span>');
     if (Number.isFinite(bytes)) tags.push('<span class="sp-ins-size">' + esc(formatBytes(bytes)) + '</span>');
+    if (Number.isFinite(tokens) && tokens >= 0) tags.push('<span class="sp-ins-tokens">~' + esc(formatNumber(tokens)) + ' tokens</span>');
     if (i.truncated) tags.push('<span class="sp-tag sp-truncated">truncated</span>');
     return '<div class="sp-instruction"><span class="sp-ins-path" title="' + esc(filePath) + '">'
       + esc(filePath || '(unknown file)') + '</span>' + tags.join('') + '</div>';
@@ -2476,7 +2478,7 @@ function systemPromptMetaHtml(data) {
   const workspace = stripTags(data.workspace || state.sessionWorkspace || '');
   return '<div class="sp-meta">' + esc(mode) + ' · <span class="sp-meta-ws" title="' + esc(workspace || 'unknown workspace') + '">'
     + esc(workspace || 'unknown workspace') + '</span> · ' + formatNumber(summary.chars)
-    + ' characters · ≈' + formatNumber(summary.approxTokens) + ' tokens</div>';
+    + ' characters · ~' + formatNumber(summary.approxTokens) + ' tokens</div>';
 }
 
 // T48.1: where each prompt part came from ("builtin" or an override path).
@@ -2494,8 +2496,12 @@ function systemPromptPartsHtml(parts) {
         ? '<span class="sp-tag sp-part-builtin">built-in</span>'
         : '<span class="sp-part-source" title="' + esc(source) + '">'
           + esc(source || 'override') + '</span>';
+      const tokens = p.approx_tokens !== null && p.approx_tokens !== undefined ? Number(p.approx_tokens) : NaN;
+      const tokHtml = Number.isFinite(tokens) && tokens >= 0
+        ? '<span class="sp-part-tokens">~' + esc(formatNumber(tokens)) + ' tokens</span>'
+        : '';
       return '<div class="sp-part"><span class="sp-part-name">'
-        + esc(name || '(unnamed)') + '</span>' + badge + '</div>';
+        + esc(name || '(unnamed)') + '</span>' + tokHtml + badge + '</div>';
     }).join('') + '</div>';
 }
 
@@ -2736,19 +2742,9 @@ function handleQueueCommand(args) {
       showToast('Usage: /queue rm <1-based index>');
       return;
     }
-    if (n > queue.length) {
-      const [dropped] = session.imageQueue.splice(n - queue.length - 1, 1);
-      restoreImageQueueItems([dropped]);
-      updateQueueIndicator();
-      renderMessages();
-      showToast('Removed queued image prompt #' + n);
-      return;
-    }
-    const [removed] = session.promptQueue.splice(n - 1, 1);
-    withdrawQueuedPrompts(session.id, removed);
-    updateQueueIndicator();
-    renderMessages();
-    showToast('Removed queued prompt #' + n);
+    const wasImage = n > queue.length;
+    removeQueuedPromptAt(session, n - 1);
+    showToast(wasImage ? 'Removed queued image prompt #' + n : 'Removed queued prompt #' + n);
     return;
   }
   if (queue.length + imageQueue.length === 0) {
@@ -2767,15 +2763,40 @@ function handleClearQueueCommand() {
     showToast('No queued prompts to clear');
     return;
   }
+  clearQueuedPrompts(session);
+  showToast(n === 1 ? 'Cleared 1 queued prompt' : ('Cleared ' + n + ' queued prompts'));
+}
+
+// Drop every queued prompt (text and image). Image prompts go back to the
+// composer tray rather than vanishing.
+function clearQueuedPrompts(session) {
   session.promptQueue = [];
-  // Cleared image prompts go back to the composer tray rather than vanishing.
   const dropped = session.imageQueue || [];
   session.imageQueue = [];
   restoreImageQueueItems(dropped);
   withdrawQueuedPrompts(session.id);
   updateQueueIndicator();
   renderMessages();
-  showToast(n === 1 ? 'Cleared 1 queued prompt' : ('Cleared ' + n + ' queued prompts'));
+}
+
+// Remove one queued prompt by its position in the chat list: text prompts
+// first, then image prompts (the same numbering /queue uses).
+function removeQueuedPromptAt(session, index) {
+  if (!session) return false;
+  const queue = session.promptQueue || [];
+  if (index >= 0 && index < queue.length) {
+    const [removed] = queue.splice(index, 1);
+    withdrawQueuedPrompts(session.id, removed);
+  } else {
+    const imageIndex = index - queue.length;
+    const imageQueue = session.imageQueue || [];
+    if (imageIndex < 0 || imageIndex >= imageQueue.length) return false;
+    const [dropped] = imageQueue.splice(imageIndex, 1);
+    restoreImageQueueItems([dropped]);
+  }
+  updateQueueIndicator();
+  if (session.id === state.sessionId) renderMessages();
+  return true;
 }
 
 async function handleRetryCommand() {
@@ -2851,17 +2872,24 @@ function executePaletteCommand(id) {
   }
 }
 
-function renderQueuedBlock(queue) {
+// One pending user bubble per queued prompt (markup from utils.js). A prompt
+// whose POST is still in flight is not on the server yet, so it cannot be
+// withdrawn: its remove button is disabled.
+function renderQueuedBlock(queue, session) {
   const wrap = document.createElement('div');
   wrap.className = 'queued-block';
-  let html = '<div class="queued-head"><span class="qcode-spinner"></span><span>Queued · ' + queue.length + '</span><span class="queued-hint">/clear-queue to cancel</span></div>';
-  queue.forEach((item) => {
-    const text = typeof item === 'string' ? item : item.text;
-    const images = typeof item === 'string' ? 0 : item.images;
-    const tag = images ? '<span class="queued-hint">📎 ' + images + ' image' + (images > 1 ? 's' : '') + '</span> ' : '';
-    html += '<div class="queued-body">' + tag + esc(text || '') + '</div>';
+  wrap.innerHTML = queuedBlockHtml(queue);
+  const inFlight = (session && session.queueInFlight) || new Map();
+  const textQueue = (session && session.promptQueue) || [];
+  wrap.querySelectorAll('[data-queue-index]').forEach((btn) => {
+    const i = Number(btn.dataset.queueIndex);
+    if (i < textQueue.length && inFlight.get(textQueue[i])) btn.disabled = true;
   });
-  wrap.innerHTML = html;
+  wrap.addEventListener('click', (e) => {
+    if (e.target.closest('[data-queue-clear]')) { clearQueuedPrompts(session); return; }
+    const rm = e.target.closest('[data-queue-index]');
+    if (rm && !rm.disabled) removeQueuedPromptAt(session, Number(rm.dataset.queueIndex));
+  });
   return wrap;
 }
 
@@ -3286,6 +3314,13 @@ async function refreshSession(session, opts) {
     if (!res.ok) return;
     const info = await res.json();
     if (session.stream) return;
+    // The server owns the queue: reconcile with what it still holds, and once
+    // its turn is over it has drained everything (except a POST in flight).
+    const serverQueued = Array.isArray(info.queued_prompts) ? info.queued_prompts : null;
+    if (serverQueued || info.generating === false) {
+      session.promptQueue = reconcilePromptQueue(session.promptQueue, serverQueued || [], session.queueInFlight);
+      updateQueueIndicator();
+    }
     // T36.1: the server's flag decides the indicator for every open session;
     // a stale local flag (detached or missed end) is cleared here.
     const generating = reconcileGenerating(session, info);
@@ -3876,6 +3911,9 @@ function endStream(session, stream) {
     renderMessages();
     scrollToBottom();
   }
+  // The server drains its pending prompts before the turn ends, so nothing it
+  // already took is still queued. A POST still in flight is not there yet.
+  session.promptQueue = reconcilePromptQueue(session.promptQueue, [], session.queueInFlight);
   updateQueueIndicator();
   // Reconcile with what the server persisted for the turn.
   setTimeout(() => refreshSession(session, { force: true }), 300);
@@ -3903,6 +3941,22 @@ function dropQueuedPrompt(session, text) {
   updateQueueIndicator();
 }
 
+// A queued prompt whose POST /generate is still in flight is not on the server
+// yet, so reconciliation against server truth must keep it. Counted per text:
+// the same text can be queued twice.
+function addPromptInFlight(session, text) {
+  if (!session.queueInFlight) session.queueInFlight = new Map();
+  session.queueInFlight.set(text, (session.queueInFlight.get(text) || 0) + 1);
+}
+
+function dropPromptInFlight(session, text) {
+  const flight = session.queueInFlight;
+  if (!flight) return;
+  const n = (flight.get(text) || 0) - 1;
+  if (n > 0) flight.set(text, n);
+  else flight.delete(text);
+}
+
 // Rebuild the session from a resume snapshot: persisted history plus the
 // running turn's not-yet-persisted text, which later deltas extend.
 function applySnapshot(session, stream, evt) {
@@ -3915,6 +3969,12 @@ function applySnapshot(session, stream, evt) {
   if (evt.reasoning_text) appendThoughtChunk(msg, evt.reasoning_text);
   if (evt.assistant_text) appendTextChunk(msg, evt.assistant_text);
   stream.msg = msg;
+  // The snapshot carries the prompts the server still holds: a prompt it
+  // already took was reported by an event this tab may have missed.
+  if (Array.isArray(evt.queued_prompts)) {
+    session.promptQueue = reconcilePromptQueue(session.promptQueue, evt.queued_prompts, session.queueInFlight);
+    updateQueueIndicator();
+  }
   if (session.id === state.sessionId) { renderMessages(); scrollToBottom(); }
 }
 
@@ -4177,14 +4237,17 @@ async function queuePrompt(session, text, attachmentMeta) {
   if (session.id === state.sessionId) { renderMessages(); scrollToBottom(true); }
   const stops = session.stops || 0;
   let res;
+  addPromptInFlight(session, text);
   try {
     res = await postGenerate(session, text);
   } catch (e) {
+    dropPromptInFlight(session, text);
     dropQueuedPrompt(session, text);
     if (session.id === state.sessionId) renderMessages();
     showToast('Failed to queue prompt: ' + e.message);
     return;
   }
+  dropPromptInFlight(session, text);
   if ((session.stops || 0) !== stops) {
     // Stopped while sending. Stop drops queued prompts, so this one too
     // (the server already dropped it, or started a turn for it to cancel).
@@ -4192,10 +4255,7 @@ async function queuePrompt(session, text, attachmentMeta) {
     if (res.body) res.body.cancel().catch(() => {});
     return;
   }
-  if (res.status === 202) {
-    showToast('Prompt queued');
-    return;
-  }
+  if (res.status === 202) return; // the pending bubble is the feedback
   dropQueuedPrompt(session, text);
   if (res.ok && res.body) {
     // The turn ended meanwhile, so the prompt started a new one.
@@ -4216,20 +4276,12 @@ function withdrawQueuedPrompts(sessionId, text) {
   }).catch(() => {});
 }
 
+// The single "queue changed" hook. The count shows as a badge on the composer's
+// Queue button (CSS reads data-queued); the chat bubbles are drawn by renderMessages.
 function updateQueueIndicator() {
-  const indicator = document.getElementById('queue-indicator');
-  const textEl = document.getElementById('queue-text');
-  if (!indicator || !textEl) return;
-
   const session = state.openSessions.find(s => s.id === state.sessionId);
   const queued = session ? (session.promptQueue || []).length + (session.imageQueue || []).length : 0;
-  if (queued > 0) {
-    const count = queued;
-    textEl.textContent = `${count} prompt${count > 1 ? 's' : ''} in queue`;
-    indicator.classList.remove('hidden');
-  } else {
-    indicator.classList.add('hidden');
-  }
+  sendBtn.dataset.queued = String(queued);
 }
 
 async function sendMessage() {
@@ -6182,7 +6234,7 @@ function renderMessages() {
   renderCache.sessionId = session.id;
   renderCache.nodes = nodes;
   renderCache.lastTotal = total;
-  if (queue.length > 0) out.push(renderQueuedBlock(queue));
+  if (queue.length > 0) out.push(renderQueuedBlock(queue, session));
   reconcileChildren(messagesEl, out);
 }
 

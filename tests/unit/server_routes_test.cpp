@@ -834,6 +834,68 @@ TEST_F(ServerRoutesTest, SessionLogsEndpointReturnsIsolatedSessionLogs) {
     fs::remove_all(test_log_dir, ec);
 }
 
+TEST_F(ServerRoutesTest, SessionQueuedPromptsExposedAndClearedWhenIdle) {
+    auto res_create = client_->Post(
+        "/sessions",
+        nlohmann::json({{"provider", "mock-provider"}, {"model", "mock-model"}}).dump(),
+        "application/json");
+    ASSERT_TRUE(res_create);
+    ASSERT_EQ(res_create->status, 200);
+    const std::string sid = nlohmann::json::parse(res_create->body).value("id", "");
+    ASSERT_FALSE(sid.empty());
+
+    // No live turn: an empty array, not a missing field, so the WebUI can
+    // reconcile its optimistic queue on every refresh.
+    auto res_idle = client_->Get("/session/" + sid);
+    ASSERT_TRUE(res_idle);
+    ASSERT_EQ(res_idle->status, 200);
+    auto j_idle = nlohmann::json::parse(res_idle->body);
+    ASSERT_TRUE(j_idle.contains("queued_prompts"));
+    ASSERT_TRUE(j_idle["queued_prompts"].is_array());
+    EXPECT_TRUE(j_idle["queued_prompts"].empty());
+    EXPECT_FALSE(j_idle.value("generating", true));
+
+    // A live turn with prompts still waiting for its next model request reports
+    // them in order; this is the list the WebUI keeps instead of clearing.
+    auto live = std::make_shared<qcode::server::GenSession>();
+    live->id = sid;
+    live->generating = true;
+    live->active_turn = 42;
+    {
+        std::lock_guard<std::mutex> lock(live->queue_mutex);
+        live->pending_prompts = {"first queued", "second queued"};
+    }
+    {
+        std::lock_guard<std::mutex> lock(qcode::server::g_sessions_mutex);
+        qcode::server::g_sessions[sid] = live;
+    }
+    // Erase the synthetic session even if an assertion below fails.
+    std::shared_ptr<void> cleanup(nullptr, [sid](void*) {
+        std::lock_guard<std::mutex> lock(qcode::server::g_sessions_mutex);
+        qcode::server::g_sessions.erase(sid);
+    });
+
+    auto res_live = client_->Get("/session/" + sid);
+    ASSERT_TRUE(res_live);
+    ASSERT_EQ(res_live->status, 200);
+    auto j_live = nlohmann::json::parse(res_live->body);
+    EXPECT_TRUE(j_live.value("generating", false));
+    ASSERT_TRUE(j_live["queued_prompts"].is_array());
+    ASSERT_EQ(j_live["queued_prompts"].size(), 2u);
+    EXPECT_EQ(j_live["queued_prompts"][0].get<std::string>(), "first queued");
+    EXPECT_EQ(j_live["queued_prompts"][1].get<std::string>(), "second queued");
+
+    // Once the turn is gone (drained or the session ended) the list is empty.
+    {
+        std::lock_guard<std::mutex> lock(qcode::server::g_sessions_mutex);
+        qcode::server::g_sessions.erase(sid);
+    }
+    auto res_after = client_->Get("/session/" + sid);
+    ASSERT_TRUE(res_after);
+    ASSERT_EQ(res_after->status, 200);
+    EXPECT_TRUE(nlohmann::json::parse(res_after->body)["queued_prompts"].empty());
+}
+
 TEST_F(ServerRoutesTest, UnknownModelIsRejectedInsteadOfSubstituted) {
     // A model name that is not in the provider's catalog must fail loudly.
     // Falling back to the provider's first model silently answers with
@@ -1124,13 +1186,32 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
     EXPECT_EQ(j.value("workspace", ""), test_workspace_dir_);
 
     const std::string prompt = j.value("system_prompt", "");
+    ASSERT_TRUE(j.contains("approx_tokens_total"));
+    EXPECT_EQ(j["approx_tokens_total"].get<size_t>(),
+              (prompt.size() + 3) / 4 + (j.value("turn_prefix", "").size() + 3) / 4);
     EXPECT_NE(prompt.find("### User and project instructions"), std::string::npos);
     EXPECT_NE(prompt.find("Global: be terse."), std::string::npos);
     EXPECT_NE(prompt.find("Always run the focused tests."), std::string::npos);
     EXPECT_NE(prompt.find("Config rules: no force pushes."), std::string::npos);
 
+    // Per-file token estimates: "Always run the focused tests." is 29 chars -> 8 tokens.
+    ASSERT_TRUE(j.contains("instructions"));
+    ASSERT_FALSE(j["instructions"].empty());
+    bool saw_workspace_agents = false;
+    for (const auto& ins : j["instructions"]) {
+        ASSERT_TRUE(ins.contains("approx_tokens"));
+        EXPECT_GT(ins["approx_tokens"].get<size_t>(), 0u);
+        if (ins.value("path", "") == test_workspace_dir_ + "/AGENTS.md") {
+            saw_workspace_agents = true;
+            EXPECT_EQ(ins["approx_tokens"].get<size_t>(), 8u);
+        }
+    }
+    EXPECT_TRUE(saw_workspace_agents);
+
     const std::string turn_prefix = j.value("turn_prefix", "");
     EXPECT_NE(turn_prefix.find("Orchestrator Mode"), std::string::npos);
+    // The viewer shows the same environment block the real turn appends.
+    EXPECT_NE(turn_prefix.find("### Environment"), std::string::npos);
 
     // T48.1: the parts the prompt is assembled from, with their source.
     ASSERT_TRUE(j.contains("prompt_parts"));
@@ -1139,9 +1220,11 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
     for (const auto& part : j["prompt_parts"]) {
         part_names.push_back(part.value("name", ""));
         EXPECT_EQ(part.value("source", ""), "builtin");
+        ASSERT_TRUE(part.contains("approx_tokens"));
+        EXPECT_GT(part["approx_tokens"].get<size_t>(), 0u);
     }
     EXPECT_EQ(part_names,
-              (std::vector<std::string>{"orchestrator", "orchestrator-reminder"}));
+              (std::vector<std::string>{"orchestrator", "core-rules", "orchestrator-reminder"}));
 
     // An override file is reported by its path and changes the prompt text.
     {
@@ -1163,9 +1246,12 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
         EXPECT_EQ(oj["prompt_parts"][0].value("name", ""), "orchestrator");
         EXPECT_EQ(oj["prompt_parts"][0].value("source", ""),
                   (prompts_dir / "orchestrator.md").string());
+        // "OVERRIDDEN IDENTITY" is 19 chars -> (19 + 3) / 4 == 5 tokens.
+        EXPECT_EQ(oj["prompt_parts"][0].value("approx_tokens", size_t{0}), 5u);
     }
 
-    // Normal mode lists its own identity only, and sends no per-turn reminder.
+    // Normal mode lists its identity + the shared rules, and sends no per-turn
+    // reminder (only the environment block).
     auto normal_mode = client_->Post("/session/" + sid + "/mode",
                                      nlohmann::json({{"agent_mode", "normal"}}).dump(),
                                      "application/json");
@@ -1176,9 +1262,12 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
     ASSERT_EQ(normal_res->status, 200);
     auto nj = nlohmann::json::parse(normal_res->body);
     EXPECT_EQ(nj.value("agent_mode", ""), "normal");
-    EXPECT_EQ(nj.value("turn_prefix", std::string("x")), "");
+    const std::string normal_prefix = nj.value("turn_prefix", "");
+    EXPECT_EQ(normal_prefix.find("Orchestrator Mode"), std::string::npos);
+    EXPECT_NE(normal_prefix.find("### Environment"), std::string::npos);
     ASSERT_TRUE(nj.contains("prompt_parts"));
-    ASSERT_EQ(nj["prompt_parts"].size(), 1u);
+    ASSERT_EQ(nj["prompt_parts"].size(), 2u);
+    EXPECT_EQ(nj["prompt_parts"][1].value("name", ""), "core-rules");
     EXPECT_EQ(nj["prompt_parts"][0].value("name", ""), "normal");
     EXPECT_EQ(nj["prompt_parts"][0].value("source", ""), "builtin");
 
@@ -1189,6 +1278,8 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
         EXPECT_FALSE(entry.contains("content"));
         EXPECT_TRUE(entry.contains("bytes"));
         EXPECT_TRUE(entry.contains("truncated"));
+        ASSERT_TRUE(entry.contains("approx_tokens"));
+        EXPECT_GT(entry["approx_tokens"].get<size_t>(), 0u);
         const std::string scope = entry.value("scope", "");
         const std::string path = entry.value("path", "");
         if (scope == "project") {

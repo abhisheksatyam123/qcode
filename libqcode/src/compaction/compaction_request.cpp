@@ -64,11 +64,14 @@ GenerateOptions build_cache_replay_request(const CacheReplayInput& input,
 
   GenerateOptions opts;
   opts.model = wire_model;
-  // Byte-identical to ChatBus's system prompt for the same inputs.
+  // Byte-identical to ChatBus's system prompt for the same inputs. The turn
+  // appended the runtime environment block from its workspace, so replay it
+  // here too (get_session_workspace is the same source ChatBus falls back to).
+  const std::string workspace = session::get_session_workspace(input.session_id);
   opts.system = build_turn_system_prompt(input.system_prompt, is_subagent,
                                          input.providers ? *input.providers
                                                          : kNoProviders,
-                                         "", "", input.agent_mode);
+                                         "", "", input.agent_mode, workspace);
   // Replay the history through the same normalization pass the live turn
   // uses, then append the directive as the trailing user message.
   const Model transform_model(wire_model, provider_id);
@@ -122,6 +125,129 @@ GenerateOptions build_in_loop_request(const GenerateOptions& step_request) {
   return opts;
 }
 
+namespace {
+
+std::string trim_head_tail(const std::string& text, size_t max_chars) {
+  const std::string marker = "\n[... truncated ...]\n";
+  if (max_chars <= marker.size()) return text.substr(0, max_chars);
+  const size_t avail = max_chars - marker.size();
+  const size_t head = avail * 2 / 3;
+  const size_t tail = avail - head;
+  return text.substr(0, head) + marker + text.substr(text.size() - tail);
+}
+
+bool find_log_section(const std::string& text, size_t& heading_pos,
+                      size_t& body_pos) {
+  size_t pos = 0;
+  while (pos < text.size()) {
+    size_t found = std::string::npos;
+    if (pos == 0 && text.compare(0, 6, "## Log") == 0) {
+      found = 0;
+    } else {
+      found = text.find("\n## Log", pos);
+      if (found != std::string::npos) ++found;
+    }
+    if (found == std::string::npos) return false;
+    const size_t after = found + 6;
+    if (after == text.size()) {
+      heading_pos = found;
+      body_pos = after;
+      return true;
+    }
+    if (text[after] == '\n') {
+      heading_pos = found;
+      body_pos = after + 1;
+      return true;
+    }
+    if (text.compare(after, 2, "\r\n") == 0) {
+      heading_pos = found;
+      body_pos = after + 2;
+      return true;
+    }
+    pos = after;
+  }
+  return false;
+}
+
+std::string trim_task_file(const std::string& text, size_t max_chars) {
+  if (text.size() <= max_chars) return text;
+
+  size_t heading_pos = 0;
+  size_t body_pos = 0;
+  if (!find_log_section(text, heading_pos, body_pos)) {
+    return trim_head_tail(text, max_chars);
+  }
+
+  const std::string_view prefix(text.data(), heading_pos);
+  if (prefix.find("## Tasks") == std::string_view::npos &&
+      prefix.find("## Systems") == std::string_view::npos &&
+      prefix.find("## Result") == std::string_view::npos) {
+    return trim_head_tail(text, max_chars);
+  }
+
+  // The sections themselves already exceed the cap: keep the start of the
+  // sections (Tasks, ...) and the end (Result), dropping the whole Log.
+  if (body_pos > max_chars) {
+    return trim_head_tail(text.substr(0, body_pos), max_chars);
+  }
+
+  std::vector<std::string_view> lines;
+  size_t cur = body_pos;
+  while (cur < text.size()) {
+    const size_t nl = text.find('\n', cur);
+    if (nl == std::string::npos) {
+      lines.emplace_back(text.data() + cur, text.size() - cur);
+      break;
+    }
+    lines.emplace_back(text.data() + cur, nl - cur);
+    cur = nl + 1;
+  }
+
+  if (lines.empty()) {
+    return trim_head_tail(text, max_chars);
+  }
+
+  size_t keep_from = lines.size();
+  size_t kept_chars = 0;
+  while (keep_from > 0) {
+    const size_t next_kept = kept_chars + lines[keep_from - 1].size() + 1;
+    const size_t next_omitted = keep_from - 1;
+    const size_t next_marker_len =
+        next_omitted > 0
+            ? ("... (" + std::to_string(next_omitted) +
+               " older Log lines omitted)\n")
+                  .size()
+            : 0;
+    if (body_pos + next_marker_len + next_kept <= max_chars) {
+      kept_chars = next_kept;
+      --keep_from;
+    } else {
+      break;
+    }
+  }
+
+  const std::string marker =
+      keep_from > 0
+          ? ("... (" + std::to_string(keep_from) +
+             " older Log lines omitted)\n")
+          : std::string();
+  if (body_pos + marker.size() + kept_chars > max_chars) {
+    return trim_head_tail(text, max_chars);
+  }
+
+  std::string out;
+  out.reserve(body_pos + marker.size() + kept_chars);
+  out.append(text, 0, body_pos);
+  out.append(marker);
+  for (size_t i = keep_from; i < lines.size(); ++i) {
+    out.append(lines[i]);
+    out.push_back('\n');
+  }
+  return out;
+}
+
+}  // namespace
+
 std::string continuation_message(const std::string& summary,
                                  const std::string& handoff_path,
                                  const std::string& workspace, bool mid_turn) {
@@ -139,13 +265,13 @@ std::string continuation_message(const std::string& summary,
                      std::istreambuf_iterator<char>());
     constexpr size_t kMaxTaskFileChars = 24000;
     if (!text.empty()) {
+      if (!notes.task_dir.empty()) {
+        out += "\n\nActive task folder: " + notes.task_dir +
+               " (todo.md, artifacts/, notes/)";
+      }
       out += "\n\nTask file " + notes.path + " (current contents";
       if (text.size() > kMaxTaskFileChars) {
-        // Keep the head (Tasks, Systems) and the newest Log lines.
-        const size_t head = kMaxTaskFileChars * 2 / 3;
-        const size_t tail = kMaxTaskFileChars - head;
-        text = text.substr(0, head) + "\n[... truncated ...]\n" +
-               text.substr(text.size() - tail);
+        text = trim_task_file(text, kMaxTaskFileChars);
         out += ", truncated";
       }
       out += "):\n" + text;

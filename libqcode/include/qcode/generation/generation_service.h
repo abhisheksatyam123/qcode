@@ -65,6 +65,37 @@ struct GenerationContext {
 };
 
 /**
+ * Inputs the task tool needs to run a subagent turn on one provider/model.
+ */
+struct SubagentEnv {
+    std::shared_ptr<std::vector<ProviderInfo>> providers;
+    std::string provider_id;
+    std::string model_id;
+    std::string workspace;
+};
+
+/**
+ * Assemble a subagent system prompt.
+ *
+ * Prompt-cache contract: every prefix-relevant part (identity, rules, tool
+ * contract, provider catalog, workspace instructions, environment block) is
+ * identical for sibling subagents, and the per-subagent identity (task_id,
+ * provider:model, task description) is appended LAST. Providers cache an
+ * implicit prefix up to the first differing token, so a volatile line at the
+ * head would make every subagent's first request a cache miss.
+ *
+ * Placeholders ({{task_id}}, {{provider}}, {{model}}, {{description_line}}) are
+ * still expanded across the whole template, so user overrides of
+ * libqcode/prompts/subagent.md keep working wherever they place them.
+ */
+std::string subagent_system_prompt(const SubagentEnv& env,
+                                   const std::string& task_id,
+                                   const std::string& provider_id,
+                                   const std::string& model_id,
+                                   const std::string& description,
+                                   bool vision);
+
+/**
  * GenerationService: high-level interface for LLM generation.
  * Wraps bus + providers and exposes a clean run_generation method.
  */

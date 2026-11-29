@@ -926,6 +926,44 @@ export function reconcileGenerating(session, info) {
   return true;
 }
 
+// Keep only queued prompts the server still holds (`queued_prompts` from GET
+// /session/:id or the resume snapshot) or that are still being POSTed, so a
+// missed backend.user.message.injected cannot leave a stale "N in queue".
+// Preserves client order; duplicates are kept only as many times as the server
+// (or an in-flight request) accounts for them. `inFlight` is a Map of
+// text -> pending POST count, a Set, or an array of texts.
+export function reconcilePromptQueue(clientQueue, serverQueued, inFlight) {
+  const client = Array.isArray(clientQueue) ? clientQueue : [];
+  const server = Array.isArray(serverQueued) ? serverQueued : [];
+  const bump = (map, key, n) => map.set(key, (map.get(key) || 0) + n);
+  const counts = new Map();
+  for (const text of server) bump(counts, String(text), 1);
+  const flight = new Map();
+  if (inFlight instanceof Map) {
+    for (const [text, n] of inFlight) bump(flight, String(text), Number(n) || 0);
+  } else if (inFlight instanceof Set || Array.isArray(inFlight)) {
+    for (const text of inFlight) bump(flight, String(text), 1);
+  }
+  const kept = [];
+  for (const item of client) {
+    const text = typeof item === 'string'
+      ? item
+      : (item && typeof item.text === 'string' ? item.text : '');
+    const left = counts.get(text) || 0;
+    if (left > 0) {
+      counts.set(text, left - 1);
+      kept.push(text);
+      continue;
+    }
+    const pending = flight.get(text) || 0;
+    if (pending > 0) {
+      flight.set(text, pending - 1);
+      kept.push(text);
+    }
+  }
+  return kept;
+}
+
 // T36.5: a model switch is remembered per session in local storage until the
 // server stores it (the server persists provider/model only on the next
 // generate). `storage` is localStorage in the app, a Map-backed fake in tests.
@@ -1012,10 +1050,45 @@ export function summarizeSystemPrompt(data) {
   const d = data || {};
   const prompt = typeof d.system_prompt === 'string' ? d.system_prompt : '';
   const turnPrefix = typeof d.turn_prefix === 'string' ? d.turn_prefix : '';
+  const serverTokens = d.approx_tokens_total !== null && d.approx_tokens_total !== undefined
+    ? Number(d.approx_tokens_total)
+    : NaN;
+  const approxTokens = Number.isFinite(serverTokens) && serverTokens >= 0
+    ? serverTokens
+    : Math.round(prompt.length / 4);
   return {
     chars: prompt.length,
-    approxTokens: Math.round(prompt.length / 4),
+    approxTokens,
     instructionCount: Array.isArray(d.instructions) ? d.instructions.length : 0,
     hasTurnPrefix: turnPrefix.length > 0,
   };
+}
+
+// Queued prompts in the chat: one pending user bubble per prompt, a head row
+// with the count, and "Clear all" only when there is more than one. `queue`
+// holds strings or { text, images } (image prompts). Each remove button carries
+// the item's index (data-queue-index) so the handler can find it.
+const QUEUED_CLOCK_SVG = '<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+const QUEUED_X_SVG = '<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+export function queuedBlockHtml(queue) {
+  const items = Array.isArray(queue) ? queue : [];
+  const n = items.length;
+  const head = '<div class="queued-head">'
+    + '<span class="queued-label">' + QUEUED_CLOCK_SVG + '<span>Queued · ' + n + '</span></span>'
+    + '<span class="queued-when">sent at the next step</span>'
+    + (n > 1 ? '<button type="button" class="queued-clear-all" data-queue-clear>Clear all</button>' : '')
+    + '</div>';
+  const rows = items.map((item, i) => {
+    const text = typeof item === 'string' ? item : ((item && item.text) || '');
+    const images = typeof item === 'string' ? 0 : Number((item && item.images) || 0);
+    const chip = images
+      ? '<span class="queued-chip">📎 ' + images + ' image' + (images > 1 ? 's' : '') + '</span>'
+      : '';
+    const body = text ? '<div class="queued-text">' + esc(text) + '</div>' : '';
+    return '<div class="queued-row"><div class="queued-bubble">' + chip + body
+      + '<button type="button" class="queued-remove" data-queue-index="' + i + '"'
+      + ' aria-label="Remove queued prompt" title="Remove queued prompt">' + QUEUED_X_SVG + '</button>'
+      + '</div></div>';
+  }).join('');
+  return head + rows;
 }

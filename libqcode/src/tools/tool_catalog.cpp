@@ -47,31 +47,43 @@ std::vector<ToolDescriptor> ToolCatalog::descriptors() {
 
 std::string ToolCatalog::build_tool_section(const ToolConfig& cfg) {
   LOG_DEBUG("Tools: build_tool_section bash={} task={}", cfg.enable_bash, cfg.enable_task);
+#ifdef __ANDROID__
+  constexpr const char* kAndroidSandboxNote =
+      " (on Android: app sandbox `$HOME`; do not use `/tmp` or `/` — use `$HOME/tmp` / `$TMPDIR` for temporary files)";
+#else
+  constexpr const char* kAndroidSandboxNote = "";
+#endif
   std::ostringstream ss;
   ss << "### Core Tool Contract\n\n";
   if (cfg.enable_task && cfg.enable_image) {
     ss << "The main purpose of this section is to define the purpose of tool calls "
           "and how to use them. You have three sets of tools available:\n\n"
-          "1. **Bash tool** - works as a Swiss Army knife; it can execute anything in the shell and read the output. Prefer relative paths under the session workspace (on Android: app sandbox `$HOME`; do not use `/tmp` or `/` — use `$HOME/tmp` / `$TMPDIR` for temporary files).\n"
+          "1. **Bash tool** - works as a Swiss Army knife; it can execute anything in the shell and read the output. Prefer relative paths under the session workspace"
+       << kAndroidSandboxNote
+       << ".\n"
           "2. **Task tool** - `task` starts subagents on any catalog model, lists the team, waits for reports and messages, stops tasks, and sends messages to subagents or the lead.\n"
           "3. **Image tool** - loads a local png/jpeg/webp/gif image so you can see it.\n\n";
   } else if (cfg.enable_task) {
     ss << "The main purpose of this section is to define the purpose of tool calls "
           "and how to use them. You have two sets of tools available:\n\n"
-          "1. **Bash tool** - works as a Swiss Army knife; it can execute anything in the shell and read the output. Prefer relative paths under the session workspace (on Android: app sandbox `$HOME`; do not use `/tmp` or `/` — use `$HOME/tmp` / `$TMPDIR` for temporary files).\n"
+          "1. **Bash tool** - works as a Swiss Army knife; it can execute anything in the shell and read the output. Prefer relative paths under the session workspace"
+       << kAndroidSandboxNote
+       << ".\n"
           "2. **Task tool** - `task` starts subagents on any catalog model, lists the team, waits for reports and messages, stops tasks, and sends messages to subagents or the lead.\n\n";
   } else if (cfg.enable_image) {
     ss << "The main purpose of this section is to define the purpose of tool calls "
           "and how to use them. You have two sets of tools available:\n\n"
-          "1. **Bash tool** - works as a Swiss Army knife; it can execute anything in the shell and read the output. Prefer relative paths under the session workspace (on Android: app sandbox `$HOME`; do not use `/tmp` or `/` — use `$HOME/tmp` / `$TMPDIR` for temporary files).\n"
+          "1. **Bash tool** - works as a Swiss Army knife; it can execute anything in the shell and read the output. Prefer relative paths under the session workspace"
+       << kAndroidSandboxNote
+       << ".\n"
           "2. **Image tool** - loads a local png/jpeg/webp/gif image so you can see it.\n\n";
   } else {
     ss << "The main purpose of this section is to define the purpose of tool calls "
           "and how to use them. The only exposed tool is **bash**.\n\n";
     ss << "**Bash** is the Swiss Army knife: run any shell command and read the "
-          "output. Prefer relative paths under the session workspace (on Android: "
-          "app sandbox `$HOME`; do not use `/tmp` or `/` — use `$HOME/tmp` / "
-          "`$TMPDIR` for temporary files). Do not expect read/write/grep/ls/"
+          "output. Prefer relative paths under the session workspace"
+       << kAndroidSandboxNote
+       << ". Do not expect read/write/grep/ls/"
           "task tools; do those jobs with bash.\n\n";
   }
   ss << "Here is the schema:\n\n";

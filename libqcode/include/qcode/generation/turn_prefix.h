@@ -28,13 +28,17 @@ namespace qcode {
 //   is_subagent          -> raw prompt only (focused worker, no catalog)
 //   agent_mode normal    -> raw prompt only (works alone, no catalog)
 //   orchestrator         -> orchestrator reminder + provider catalog
+//   workspace non-empty  -> runtime environment block appended last (both the
+//                           live turn and the compaction replay pass the same
+//                           workspace, so the cached prefix stays identical)
 std::string build_turn_system_prompt(
     const std::string& system_prompt,
     bool is_subagent,
     const std::vector<ProviderInfo>& providers,
     std::string_view current_provider_id = "",
     std::string_view current_model_id = "",
-    std::string_view agent_mode = "orchestrator");
+    std::string_view agent_mode = "orchestrator",
+    const std::string& workspace = "");
 
 // Tool set of a turn by role and mode:
 //   is_subagent          -> subagent set (bash, task for team messages, image)

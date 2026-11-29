@@ -3,6 +3,7 @@
 #include <qcode/core/logger.h>
 #include <qcode/generation/agent_mode.h>
 #include <qcode/generation/generation_continue.h>
+#include <qcode/session/environment_info.h>
 #include <qcode/session/prompt_files.h>
 #include <qcode/tools/tool_catalog.h>
 #include <qcode/transform/provider_transform.h>
@@ -17,18 +18,26 @@ std::string build_turn_system_prompt(
     const std::vector<ProviderInfo>& providers,
     std::string_view current_provider_id,
     std::string_view current_model_id,
-    std::string_view agent_mode) {
+    std::string_view agent_mode,
+    const std::string& workspace) {
   std::string out = system_prompt;
-  if (is_subagent) return out;
   // Normal mode works alone: no orchestrator reminder, no model catalog.
-  if (normalize_agent_mode(agent_mode) != kAgentModeOrchestrator) return out;
-  // libqcode/prompts/orchestrator-reminder.md (or its override). The leading
-  // blank lines keep the reminder a separate block after the prompt.
-  out += "\n\n" + load_prompt("orchestrator-reminder").text;
-  const std::string catalog_section = format_provider_catalog_for_prompt(
-      providers, current_provider_id, current_model_id);
-  if (!catalog_section.empty()) {
-    out += "\n\n" + catalog_section;
+  if (!is_subagent &&
+      normalize_agent_mode(agent_mode) == kAgentModeOrchestrator) {
+    // libqcode/prompts/orchestrator-reminder.md (or its override). The leading
+    // blank lines keep the reminder a separate block after the prompt.
+    out += "\n\n" + load_prompt("orchestrator-reminder").text;
+    const std::string catalog_section = format_provider_catalog_for_prompt(
+        providers, current_provider_id, current_model_id);
+    if (!catalog_section.empty()) {
+      out += "\n\n" + catalog_section;
+    }
+  }
+  // Last, so the block is byte-identical for the live turn and the compaction
+  // replay (same workspace input at both call sites).
+  if (!workspace.empty()) {
+    const std::string env_block = environment_block(workspace);
+    if (!env_block.empty()) out += "\n\n" + env_block;
   }
   return out;
 }

@@ -105,15 +105,29 @@ target_link_libraries(qcode PRIVATE
 )
 
 # The server mode resolves ./webui next to the executable before falling back
-# to the source tree, so keep the assets beside the unified binary.
-add_custom_command(TARGET qcode POST_BUILD
+# to the source tree, so keep the assets beside the unified binary. A custom
+# target (not POST_BUILD on qcode) so a WebUI-only edit refreshes the assets
+# without relinking the binary.
+file(GLOB_RECURSE QCODE_WEBUI_FILES CONFIGURE_DEPENDS
+    "${QCODE_WEBUI_SRC}/*")
+# The unified binary has no RUNTIME_OUTPUT_DIRECTORY, so its directory is the
+# current binary dir; naming it directly (instead of $<TARGET_FILE_DIR:qcode>)
+# keeps this command from depending on the qcode target itself.
+set(QCODE_WEBUI_OUT "${CMAKE_CURRENT_BINARY_DIR}/webui")
+set(QCODE_WEBUI_STAMP "${CMAKE_CURRENT_BINARY_DIR}/webui-assets.stamp")
+add_custom_command(
+    OUTPUT "${QCODE_WEBUI_STAMP}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${QCODE_WEBUI_SRC}"
-        "$<TARGET_FILE_DIR:qcode>/webui"
+        "${QCODE_WEBUI_OUT}"
     # Pre-compressed copies (*.gz) of the text assets, served with
     # Content-Encoding: gzip. Only the installed copy gets them.
     COMMAND ${CMAKE_COMMAND}
-        -DWEBUI_DIR="$<TARGET_FILE_DIR:qcode>/webui"
+        -DWEBUI_DIR="${QCODE_WEBUI_OUT}"
         -P "${CMAKE_SOURCE_DIR}/cmake/compress_webui.cmake"
+    COMMAND ${CMAKE_COMMAND} -E touch "${QCODE_WEBUI_STAMP}"
+    DEPENDS ${QCODE_WEBUI_FILES}
     COMMENT "Copying WebUI next to qcode and pre-compressing it"
 )
+add_custom_target(qcode-webui-assets ALL DEPENDS "${QCODE_WEBUI_STAMP}")
+add_dependencies(qcode qcode-webui-assets)
