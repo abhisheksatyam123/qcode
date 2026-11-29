@@ -1,0 +1,3 @@
+  42335312   40.4 MB  /home/abhi/project/qcode/build/host-release/apps/qcode/qcode
+  10429560    9.9 MB  /tmp/qcode.nodebug
+   8754664    8.3 MB  /tmp/qcode.stripall

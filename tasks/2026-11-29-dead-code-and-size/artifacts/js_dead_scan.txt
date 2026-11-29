@@ -1,0 +1,20 @@
+== app.js ==
+  app.js:940 function formatModelDropdownLabel  (tests: 1)
+== hero3d.js ==
+  hero3d.js:610 export hero3dQuipFor  (tests: 3)
+  hero3d.js:653 export expressionForEmotion  (tests: 10)
+  hero3d.js:658 export hero3dAvailable  (tests: 2)
+== mirage.js ==
+  mirage.js:60 export mirageAvailable
+  mirage.js:61 export mirageWasmReady
+== personality.js ==
+  personality.js:10 export SPIDDY
+  personality.js:173 export quipFor
+  personality.js:184 export moodFor
+== roam.js ==
+  roam.js:26 export roamStateFor  (tests: 9)
+== sentiment-llm.js ==
+  sentiment-llm.js:86 export classifySentiment
+  sentiment-llm.js:139 export refineClip
+  sentiment-llm.js:150 export clearSentimentCache
+total unused: 13

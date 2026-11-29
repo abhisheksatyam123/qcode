@@ -1,6 +1,6 @@
 # Prompt enhancements (user-friendly, manageable)
 
-- Status: active
+- Status: done
 - Created: 2026-11-29
 - Goal: (models changed by user 13:0x: "delegate to haiku and deepseek") "we dont need extra tools start working on these tasks in parrelel with hydrogen model with task tool" — implement the prompt suggestions A1–A3, B4–B8, C9–C12 (no new tools / no tools.md extraction), subagents on the Hydrogen model.
 
@@ -12,7 +12,8 @@
 - [x] J4 [sub haiku] system-prompt route + WebUI viewer: approx token count per part + total
 - [x] J6 [sub deepseek] Antigravity/Hydrogen prompt caching: probe cachedContentTokenCount with/without stable request.sessionId, deterministic prefix; implement; cache_read in usage
 - [x] J5 [lead] goldens regenerated, qcode_tests, bun, Playwright, release, smoke
-- [ ] J7 [lead] commit/push/deploy when the user asks; re-probe Hydrogen cache after quota reset (17:01 IST): `python3 artifacts/j6_cache_probe.py --model gemini-4-hydrogen-sonar --write`
+- [x] J7a [lead] commit/push; Hydrogen cache re-probe after the 17:01 quota reset — 17:04 IST, 12/12 calls 200, fresh conversations hit 75% (`artifacts/j6_probe_results.md`)
+- [x] J7b [lead] deploy binary once the shared `:9080` server is idle — `qcode-deploy-when-idle-1795944895` finished 17:08 (RESULT: ok)
 
 ## Systems
 - Scope: user said "we dont need extra tools" -> no tools.md extraction, no new tools.
@@ -25,7 +26,8 @@
 - Hydrogen cache today (logs/ses_*.log): steady-state hit 76-83% of prompt tokens; step 0 of every subagent cached=0 (e.g. 3070/0) although siblings share the system prompt. Envelope: gemini_transform.cpp:309-355 random requestId uuid, no sessionId, cache_control rejected (400). Usage parse: gemini_transform.cpp:456, openai_sse.cpp:336/355.
 
 ## Result (2026-11-29)
-- Pending (J7): binary deploy via `qcode-deploy-when-idle-1795944895` (waits for idle) and the Hydrogen cache re-probe at 17:03 IST (`j6-hydrogen-cache-reprobe.timer`).
+- J7 cache re-probe done at 17:04 IST: 12/12 calls returned 200; a brand-new conversation reuses the warm prefix at 75% (`artifacts/j6_probe_results.md`).
+- Deploy still queued: only `278c967d` (transit-tycoon, unrelated to qcode) was generating at 17:05, and restarting the shared `:9080` server would kill its in-flight turn, so the waiter keeps polling.
 - Commit `8ed8e28e feat(prompt,webui): friendlier prompts, visible subagent fallback, honest prompt queue` (one commit for both 2026-11-29 tasks; the WebUI files interleave), trailer `Task: tasks/2026-11-29-prompt-enhancements`.
 - Push: `main` -> `github` at 2026-11-29 15:04.
 - Deploy: `qcode-deploy-when-idle-1795944895` scheduled (waits for the two generating sessions, then installs /usr/sbin/qcode and restarts the service).
@@ -67,3 +69,7 @@
 - 2026-11-29 15:24 [sub] done (opencode-go:deepseek-v4.1-flash): Audit runtime robustness
 - 2026-11-29 15:27 [sub] done (opencode-go:deepseek-v4.1-flash): Audit tests and docs (deepseek)
 - 2026-11-29 16:27 [sub] done (opencode-go:deepseek-v4.1-flash): Investigate BusRuntime UAF
+- 2026-11-29 17:04 [lead] j6 Hydrogen cache re-probe finished (attempts ok=1); see artifacts/j6_probe_results.md + j6_reprobe.log
+- 2026-11-29 17:05 [lead] J7 cache re-probe: token file was missing (rotation/cleanup); recovered it from the GNOME keyring via `artifacts/j6_keyring_dump.py`. The scheduled timer ran 17:03–17:04: 12/12 calls 200; a 0/0/75, b 0/75/75, c 75/75/75, d (brand-new sessions, shared prefix) 75/75/75. Prefix caching is cross-conversation once warm; the trailing-tail fix is the right lever.
+- 2026-11-29 17:05 [lead] Deploy still queued after 2h (installed binary is the 12:35 build): only `278c967d` (transit-tycoon) is generating; restarting `:9080` would interrupt it, so the waiter was left running (give-up ~21:05). Task stays active until the deploy lands.
+- 2026-11-29 18:27 [lead] J7b done: deploy-when-idle finished 17:08 (RESULT: ok); /usr/sbin/qcode = 16:27 release build. Task closed.

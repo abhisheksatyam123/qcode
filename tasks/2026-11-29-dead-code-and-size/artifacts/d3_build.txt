@@ -1,0 +1,108 @@
+Scope command line contains environment variable, which is not expanded by default for now, but will be expanded by default in the future. Use --expand-environment=yes/no to explicitly control it as needed.
+Running as unit: run-p212302-i212303.scope; invocation ID: 9f9f34b9dcbd491787853290aaf88275
+[0/2] Re-checking globbed directories...
+-- GLOB mismatch!
+The following files were removed:
+  -/home/abhi/project/qcode/apps/webui/src/emotions.js
+  -/home/abhi/project/qcode/apps/webui/src/emotions.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_AMS-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_AMS-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_AMS-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Caligraphic-Bold.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Caligraphic-Bold.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Caligraphic-Bold.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Caligraphic-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Caligraphic-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Caligraphic-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Fraktur-Bold.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Fraktur-Bold.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Fraktur-Bold.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Fraktur-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Fraktur-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Fraktur-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Bold.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Bold.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Bold.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-BoldItalic.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-BoldItalic.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-BoldItalic.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Italic.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Italic.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Italic.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Main-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Math-BoldItalic.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Math-BoldItalic.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Math-BoldItalic.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Math-Italic.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Math-Italic.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Math-Italic.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Bold.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Bold.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Bold.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Italic.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Italic.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Italic.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_SansSerif-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Script-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Script-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Script-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size1-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size1-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size1-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size2-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size2-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size2-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size3-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size3-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size3-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size4-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size4-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Size4-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Typewriter-Regular.ttf
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Typewriter-Regular.ttf.gz
+  -/home/abhi/project/qcode/apps/webui/src/fonts/KaTeX_Typewriter-Regular.woff
+  -/home/abhi/project/qcode/apps/webui/src/sentiment-llm.js
+  -/home/abhi/project/qcode/apps/webui/src/sentiment-llm.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/vendor/hljs-entry.js
+  -/home/abhi/project/qcode/apps/webui/src/vendor/hljs-entry.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/vendor/hljs-github-dark.min.css
+  -/home/abhi/project/qcode/apps/webui/src/vendor/hljs-github-dark.min.css.gz
+  -/home/abhi/project/qcode/apps/webui/src/vendor/hljs.min.js
+  -/home/abhi/project/qcode/apps/webui/src/vendor/hljs.min.js.gz
+[1/2] Re-running CMake...
+-- Fast linker: lld
+-- Build type is 'Debug'
+-- Compiler is not EMSCRIPTEN
+-- Using the multi-header code from /home/abhi/project/qcode/third_party/nlohmann_json_patched/include/
+-- ┌─ FTXUI options ─────────────────────
+-- │ FTXUI_ENABLE_INSTALL     : ON
+-- │ FTXUI_BUILD_EXAMPLES     : OFF
+-- │ FTXUI_QUIET              : OFF
+-- │ FTXUI_BUILD_DOCS         : OFF
+-- │ FTXUI_BUILD_TESTS        : OFF
+-- │ FTXUI_BUILD_TESTS_FUZZER : OFF
+-- │ FTXUI_ENABLE_COVERAGE    : OFF
+-- │ FTXUI_DEV_WARNINGS       : OFF
+-- │ FTXUI_CLANG_TIDY         : OFF
+-- └─────────────────────────────────────
+-- 
+-- qcode 0.2.0 Configuration Summary
+--   Build type: Debug
+--   C++ standard: 20
+--   C++ named modules: OFF
+--   Build tests: ON
+--   Build app: ON (qcode: tui | serve | prompt)
+--   Install prefix: /home/abhi/project/qcode/install
+--   Strict warnings: ON
+--   Sanitizers: OFF
+--   Fast linker: lld
+-- 
+-- Configuring done (0.7s)
+-- Generating done (0.2s)
+-- Build files have been written to: /home/abhi/projects/qcode/build/host-debug-tests
+[0/4] Re-checking globbed directories...
+ninja: no work to do.

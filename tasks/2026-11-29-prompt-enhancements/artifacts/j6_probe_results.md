@@ -3,22 +3,26 @@
 Date: 2026-11-29 (IST). Scripts: `artifacts/j6_cache_probe.py` (variants a–d),
 `artifacts/j6_probe_extra.py` (prefix-break + TTL experiments).
 
-## Status of the Hydrogen probe (blocked, not skipped)
+## Status of the Hydrogen probe (re-probe completed 17:04 IST)
 
-`gemini-4-hydrogen-sonar` was **quota-exhausted** for the whole probing window:
+During the first probing window `gemini-4-hydrogen-sonar` was **quota-exhausted**
+(HTTP 429 `RESOURCE_EXHAUSTED`, `quotaResetTimeStamp` 2026-11-29T11:31:57Z = 17:01 IST),
+reproduced on both `daily-cloudcode-pa.sandbox.googleapis.com` and
+`cloudcode-pa.googleapis.com`, for every `gemini-*` id in `fetchAvailableModels`.
 
-```
-HTTP 429 {"error":{"code":429,"message":"Individual quota reached. Please upgrade
-your subscription to increase your limits. Resets in 3h7m7s.","status":"RESOURCE_EXHAUSTED",
-"details":[...,"reason":"QUOTA_EXHAUSTED","metadata":{"model":"gemini-4-hydrogen-sonar",
-"quotaResetTimeStamp":"2026-11-29T11:31:57Z"}}]}
-```
+The scheduled re-probe ran after the reset and **every call returned 200**
+(12/12, `artifacts/j6_reprobe.log`):
 
-Reproduced on `daily-cloudcode-pa.sandbox.googleapis.com` and `cloudcode-pa.googleapis.com`,
-with project `rising-fact-p41fc` and with the `aicode-consumers` project from
-`loadCodeAssist`, for every `gemini-*` id in `fetchAvailableModels` (`quotaInfo.resetTime`
-2026-11-29T11:31:57Z = 17:01 IST). Follow-up: **re-probe Hydrogen after 17:01 IST** with
-`python3 artifacts/j6_cache_probe.py --model gemini-4-hydrogen-sonar --write`.
+- a (current envelope: random `requestId`, no `sessionId`): 0% / 0% / 75%
+- b (stable `request.sessionId`, random `requestId`): 0% / 75% / 75%
+- c (stable `sessionId` + stable `requestId`): 75% / 75% / 75%
+- d (**brand-new conversations**, same prefix): 75% / 75% / 75%
+
+Conclusion: once the ~8k-token prefix is warm, a brand-new conversation inherits
+the cache; `sessionId` / `requestId` make no difference. The cold first calls are
+prefix warm-up after the multi-hour quota pause, not per-session misses. The J6
+fix (identical prefix up to the trailing `### This subagent` section) is the right
+lever; steady-state hit is ~75% of prompt tokens.
 
 Surrogate for the mechanics: `tab_flash_lite_preview` — Gemini family, same
 `v1internal:generateContent` endpoint, same envelope, own (non-exhausted) quota, and it
@@ -118,3 +122,26 @@ Steady state within one conversation was already high (e.g. `prompt: 33722, cach
 - Caveats: siblings that run on *different* models still diverge inside the shared part
   (provider catalog `[you]` marker, and the tool-contract text when vision support
   differs); siblings on the same model are byte-identical up to the tail.
+## Re-probe on Hydrogen (2026-11-29 17:04 IST)
+
+- run: 2026-11-29T11:34:08+00:00
+- model: `gemini-4-hydrogen-sonar`
+- endpoint: `https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:generateContent`
+- systemInstruction: 32140 chars (~8035 tokens), identical for every call
+- calls per variant: 3, spacing: 2.0s
+
+| variant | call | status | prompt | cached | hit % | note |
+|---|---|---|---|---|---|---|
+| a | 1 | 200 | 8102 | 0 | 0% | random requestId, no sessionId |
+| a | 2 | 200 | 8102 | 0 | 0% | random requestId, no sessionId |
+| a | 3 | 200 | 8102 | 6053 | 75% | random requestId, no sessionId |
+| b | 1 | 200 | 8102 | 0 | 0% | stable request.sessionId, random requestId |
+| b | 2 | 200 | 8102 | 6053 | 75% | stable request.sessionId, random requestId |
+| b | 3 | 200 | 8102 | 6053 | 75% | stable request.sessionId, random requestId |
+| c | 1 | 200 | 8102 | 6053 | 75% | stable sessionId + stable requestId |
+| c | 2 | 200 | 8102 | 6053 | 75% | stable sessionId + stable requestId |
+| c | 3 | 200 | 8102 | 6053 | 75% | stable sessionId + stable requestId |
+| d | 1 | 200 | 8102 | 6053 | 75% | new conversation 1 (sessionId j6-9f7f7a9d-04…) |
+| d | 2 | 200 | 8102 | 6053 | 75% | new conversation 2 (sessionId j6-1de86288-1d…) |
+| d | 3 | 200 | 8102 | 6053 | 75% | new conversation 3 (sessionId j6-9f7f7a9d-04…) |
+

@@ -1,0 +1,5 @@
+after: 10485936 bytes Sun Nov 29 06:42:54 PM IST 2026
+.text 6500025
+debug_total 52036
+symtab: 1
+strip-debug: 10429616

@@ -1,0 +1,2 @@
+default: {  "startup_ms": 11.6,  "idle_rss_mb": 15.1,  "loaded_rss_mb": 20.5,  "turns": 30,  "turns_generated": 30,  "stub_hits": 60,  "turn_p50_ms": 2.9,  "server_errors": 0,  "samples": 1}
+arena2: {  "startup_ms": 11.1,  "idle_rss_mb": 15.1,  "loaded_rss_mb": 20.6,  "turns": 30,  "turns_generated": 30,  "stub_hits": 60,  "turn_p50_ms": 2.9,  "server_errors": 0,  "samples": 1}
