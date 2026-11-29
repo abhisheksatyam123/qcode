@@ -195,7 +195,9 @@ if(TARGET qcode)
     # Headless perf guard: startup latency and RSS of `qcode serve` and the TUI,
     # with generation turns against a local stub provider. Gated by
     # scripts/perf_baseline.json. Linux only (reads /proc). Filter with -L perf.
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Sanitizer builds inflate RSS and slow startup by design, so the perf and
+    # memory budgets are only meaningful for a plain build.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT QCODE_ENABLE_SANITIZERS)
         add_test(NAME PerfGuardServe
             COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/perf_guard.py
                 --binary $<TARGET_FILE:qcode>
@@ -261,14 +263,17 @@ if(TARGET qcode)
     )
 
     # Server RSS across rounds of ten concurrent subagents: fails on growth
-    # per round that is not freed after the subagents finish.
-    add_test(NAME SubagentMemorySmoke
-        COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/subagent_memory_smoke.py
-            --binary $<TARGET_FILE:qcode> --rounds 4 --background)
-    set_tests_properties(SubagentMemorySmoke PROPERTIES
-        LABELS smoke
-        TIMEOUT 240
-    )
+    # per round that is not freed after the subagents finish. RSS-only, so it is
+    # skipped under sanitizers (ASan's quarantine is not a leak).
+    if(NOT QCODE_ENABLE_SANITIZERS)
+        add_test(NAME SubagentMemorySmoke
+            COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/subagent_memory_smoke.py
+                --binary $<TARGET_FILE:qcode> --rounds 4 --background)
+        set_tests_properties(SubagentMemorySmoke PROPERTIES
+            LABELS smoke
+            TIMEOUT 240
+        )
+    endif()
 
     add_test(NAME WebuiStopSmoke
         COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/webui_stop_smoke.py
