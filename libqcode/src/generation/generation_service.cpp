@@ -311,13 +311,10 @@ static std::string subagent_system_prompt(const SubagentEnv& env, const std::str
        {"model", model_id},
        {"description_line", description_line}});
   s += "\n";  // the loader strips the file's final newline
-  const auto notes = qcode::task_notes::resolve(env.workspace);
-  if (notes.exists) {
-    s += "- Task file: `" + notes.path +
-         "` (sections: Tasks, Systems, Log). Read it first for context. Do NOT rewrite "
-         "it; you may only append one-line entries to its Log section with a single `>>` "
-         "append, formatted `- YYYY-MM-DD HH:MM [sub] <event>`.\n";
-  }
+  // Layout-aware: a task folder bullet for the per-task layout, the legacy
+  // single-file wording otherwise.
+  s += qcode::task_notes::subagent_task_bullet(
+      qcode::task_notes::resolve(env.workspace));
   s += "\n" + subagent_rules_block();
   s += "\n" + ToolCatalog::build_tool_section(ToolConfig::subagent(vision));
   s += "\n" + format_provider_catalog_for_prompt(*env.providers, provider_id, model_id);

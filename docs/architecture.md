@@ -118,3 +118,54 @@ There are two kinds of agent: the orchestrator (a top-level session, addressed a
 6. **Background tasks** run on their own thread with their own abort flag (the lead's turn ending or Esc does not stop them; `kill` or deleting the session does). A blocking task is part of the caller's turn.
 7. **Resume**: `task { task_id, prompt }` continues a finished subagent of the same team with its stored conversation (from its latest compaction summary on), on the model it last used unless `model` is given. A running subagent gets a `message` instead.
 8. **Session titles**: the first prompt of a top-level session whose title is still the default (`Session - <model>`) goes to opencode.json `small_model` (`"provider/model"`), else the session's own model, with opencode's title-agent prompt (`qcode/session/session_title.h`). The rename is published as `SessionTitleChanged`.
+
+## Workspace Task Files
+
+Each task lives in its own folder under the workspace root:
+
+```
+<workspace>/tasks/index.md
+<workspace>/tasks/<YYYY-MM-DD>-<slug>/
+  todo.md        # the task file agents read and append to
+  artifacts/     # screenshots, logs, scripts, compaction handoffs
+  notes/         # free-form notes
+```
+
+`tasks/index.md` lists one line per task: `- [active] <folder> — <title>`,
+`- [open] ...`, `- [blocked] ...`, `- [done] <folder> — <title> — <short sha>`. The resolver
+(`qcode::task_notes`, `libqcode/src/session/task_notes.cpp`) picks the active
+task file in this order: the folder named by the first `- [active] <folder>`
+line whose `tasks/<folder>/todo.md` exists; else the most recently modified
+`tasks/*/todo.md` whose header says `- Status: active`; else the most recently
+modified `tasks/*/todo.md`; else a not-yet-created
+`tasks/<today>-untitled/todo.md`. `task_notes::ensure()` creates the folder
+(`todo.md`, `artifacts/`, `notes/`) and the index line; `create_task()` creates
+a task from a title (slugified folder, `-2`/`-3` suffix on collision, previous
+`[active]` lines demoted to `[open]`).
+
+`todo.md` is a single file an agent reads first and appends to:
+
+```
+# <Title>
+
+- Status: active          # active | blocked | done
+- Created: <YYYY-MM-DD>
+- Goal: <one line>
+
+## Tasks
+## Systems
+## Result
+## Log
+```
+
+`## Result` records the delivery: commits (`<sha> <subject>`), branch ->
+remote, pushed at, verification summary, deploy status, follow-ups. `## Log`
+is last because subagents and the harness append one-line entries to the end
+of the file with `>>` (formatted `- YYYY-MM-DD HH:MM [sub] <event>`). Commits
+that deliver a task carry the trailer `Task: tasks/<folder>`.
+
+Legacy workspaces keep working: when `<workspace>/tasks/` is not a directory,
+the resolver still falls back to `todo/index.md`, `todo.md`,
+`scratchpad/todo/index.md` and `scratchpad/todo.md` (first existing wins) and
+compaction handoffs stay in `<workspace>/scratchpad/handoff-<id>.md`. With the
+new layout the handoff goes to `<task folder>/artifacts/handoff-<id>.md`.

@@ -54,7 +54,10 @@ std::string directive();
 
 // Project-scoped handoff location. All task data lives in the session's
 // workspace root (never the notes vault):
+//   <workspace>/tasks/<folder>/artifacts/handoff-<session_id>.md
+//     when the per-task layout is active (task_notes::resolve() found a folder),
 //   <workspace>/scratchpad/handoff-<session_id>.md
+//     for the legacy layout.
 // Falls back to the process cwd when the session has no workspace.
 std::string handoff_path(const std::string& session_id);
 

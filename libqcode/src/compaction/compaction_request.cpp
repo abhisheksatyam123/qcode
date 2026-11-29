@@ -30,6 +30,13 @@ std::string handoff_path(const std::string& session_id) {
   std::string ws = session::get_session_workspace(session_id);
   std::error_code ec;
   fs::path root = ws.empty() ? fs::current_path(ec) : fs::path(ws);
+  // New per-task layout: the handoff belongs next to the task's other outputs.
+  const auto notes = task_notes::resolve(root.string());
+  if (notes.exists && !notes.task_dir.empty()) {
+    return (fs::path(notes.task_dir) / "artifacts" /
+            ("handoff-" + session_id + ".md"))
+        .string();
+  }
   return (root / "scratchpad" / ("handoff-" + session_id + ".md")).string();
 }
 

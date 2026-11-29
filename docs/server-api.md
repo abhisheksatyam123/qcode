@@ -70,7 +70,7 @@ and the session variant's thinking settings) with the compaction directive as th
 user message, so the summarizer reuses the provider's prompt cache of the last turn. The
 variant is the session's `reasoning_mode`, stored by every generate call (override with
 `{"reasoning_mode": ...}`). The summary replaces the history with a handoff note plus the
-last `keep` messages and is written to `<workspace>/scratchpad/handoff-<id>.md`; the call
+last `keep` messages and is written next to the active task's other outputs: `<workspace>/tasks/<folder>/artifacts/handoff-<id>.md` in the per-task layout, `<workspace>/scratchpad/handoff-<id>.md` for legacy workspaces; the call
 is billed in the session's `usage`.
 
 Automatic compaction runs inside a turn (see README, `compaction` in opencode.json): the
