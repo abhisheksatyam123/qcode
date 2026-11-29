@@ -5,3 +5,4 @@
 - [done] 2026-11-29-project-gaps — Project gaps audit (build/CI, runtime, tests/docs) — 80cb20ab..ec7d5e87, CI green
 - [done] 2026-11-29-task-folders — Per-task folders for task files and artifacts — 9a0b9238
 - [done] 2026-11-29-dead-code-and-size — Remove unused code; reduce binary size and RAM — 4bb621c1
+- [done] 2026-11-29-subagent-model-selection — Subagent model selection: strict model, full catalog for lead — f247c432

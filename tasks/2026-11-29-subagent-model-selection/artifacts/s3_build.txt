@@ -1,0 +1,145 @@
+Scope command line contains environment variable, which is not expanded by default for now, but will be expanded by default in the future. Use --expand-environment=yes/no to explicitly control it as needed.
+Running as unit: run-p229709-i229710.scope; invocation ID: 887fc00eb2a4473881dda61e761f0153
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- Fast linker: lld
+-- Build type is 'Debug'
+-- Compiler is not EMSCRIPTEN
+-- Using the multi-header code from /home/abhi/project/qcode/third_party/nlohmann_json_patched/include/
+-- ┌─ FTXUI options ─────────────────────
+-- │ FTXUI_ENABLE_INSTALL     : ON
+-- │ FTXUI_BUILD_EXAMPLES     : OFF
+-- │ FTXUI_QUIET              : OFF
+-- │ FTXUI_BUILD_DOCS         : OFF
+-- │ FTXUI_BUILD_TESTS        : OFF
+-- │ FTXUI_BUILD_TESTS_FUZZER : OFF
+-- │ FTXUI_ENABLE_COVERAGE    : OFF
+-- │ FTXUI_DEV_WARNINGS       : OFF
+-- │ FTXUI_CLANG_TIDY         : OFF
+-- └─────────────────────────────────────
+-- 
+-- qcode 0.2.0 Configuration Summary
+--   Build type: Debug
+--   C++ standard: 20
+--   C++ named modules: OFF
+--   Build tests: ON
+--   Build app: ON (qcode: tui | serve | prompt)
+--   Install prefix: /home/abhi/project/qcode/install
+--   Strict warnings: ON
+--   Sanitizers: OFF
+--   Fast linker: lld
+-- 
+-- Configuring done (2.6s)
+-- Generating done (0.7s)
+-- Build files have been written to: /home/abhi/projects/qcode/build/host-debug-tests
+[0/4] Re-checking globbed directories...
+[1/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/stream_options.cpp.o
+[2/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/generate_options.cpp.o
+[3/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/http_request_handler.cpp.o
+[4/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/config/config.cpp.o
+[5/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/internal/base_provider_client.cpp.o
+[6/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/registry.cpp.o
+[7/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/zen_route.cpp.o
+[8/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/provider_profile.cpp.o
+[9/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/authenticated_providers.cpp.o
+[10/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_client.cpp.o
+[11/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_request_builder.cpp.o
+[12/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_response_parser.cpp.o
+[13/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_stream.cpp.o
+[14/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_sse.cpp.o
+[15/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_factory.cpp.o
+[16/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_client.cpp.o
+[17/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_request_builder.cpp.o
+[18/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_response_parser.cpp.o
+[19/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_stream.cpp.o
+[20/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_factory.cpp.o
+[21/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_client.cpp.o
+[22/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_request_builder.cpp.o
+[23/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_response_parser.cpp.o
+[24/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_factory.cpp.o
+[25/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/cursor/cursor_agent_session.cpp.o
+[26/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/cursor/cursor_client.cpp.o
+[27/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/cursor/cursor_request_builder.cpp.o
+[28/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/cursor/cursor_response_parser.cpp.o
+[29/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/cursor/cursor_factory.cpp.o
+[30/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/cursor/cursor_exec.cpp.o
+[31/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/transform/provider_transform.cpp.o
+[32/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/generation_controller.cpp.o
+[33/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/generation_service.cpp.o
+[34/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/stream_step.cpp.o
+[35/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/call_usage.cpp.o
+[36/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/turn_prefix.cpp.o
+[37/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/compaction/compaction_request.cpp.o
+[38/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/session_title.cpp.o
+[39/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/tool_executor.cpp.o
+[40/75] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/multi_step_coordinator.cpp.o
+[41/75] Linking CXX static library libqcode/libqcode-engine.a
+[42/75] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/app_store.cpp.o
+[43/75] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/commands.cpp.o
+[44/75] Linking CXX static library libqcode/libqcode-ui.a
+[45/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/openai_client_test.cpp.o
+[46/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/gemini_transform_test.cpp.o
+[47/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/anthropic_client_test.cpp.o
+[48/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/registry_test.cpp.o
+[49/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/provider_factory_test.cpp.o
+[50/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/task_notes_test.cpp.o
+[51/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/retryable_errors_test.cpp.o
+[52/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/compaction_task_folder_test.cpp.o
+[53/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/prompt_files_test.cpp.o
+[54/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/multi_step_coordinator_test.cpp.o
+[55/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/tool_catalog_test.cpp.o
+[56/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/environment_info_test.cpp.o
+[57/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/image_fit_test.cpp.o
+[58/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/server_routes.cpp.o
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp: In function ‘bool qcode::server::rejected_session_path(const httplib::Request&, httplib::Response&)’:
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp:23:26: warning: loop variable ‘prefix’ creates a copy from type ‘const std::string’ {aka ‘const std::__cxx11::basic_string<char>’} [-Wrange-loop-construct]
+   23 |   for (const std::string prefix : {std::string("/session/"), std::string("/api/session/")}) {
+      |                          ^~~~~~
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp:23:26: note: use reference type to prevent copying
+   23 |   for (const std::string prefix : {std::string("/session/"), std::string("/api/session/")}) {
+      |                          ^~~~~~
+      |                          &
+[59/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_system.cpp.o
+[60/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_payments.cpp.o
+[61/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_session.cpp.o
+[62/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_session_ops.cpp.o
+[63/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/session_runtime.cpp.o
+[64/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_fs.cpp.o
+[65/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/integration/openai_integration_test.cpp.o
+[66/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/server_routes_test.cpp.o
+[67/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/integration/anthropic_integration_test.cpp.o
+[68/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/integration/tool_calling_integration_test.cpp.o
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp: In lambda function:
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:31:63: warning: unused parameter ‘context’ [-Wunused-parameter]
+   31 |         [](const JsonValue& args, const ToolExecutionContext& context) {
+      |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp: In lambda function:
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:54:63: warning: unused parameter ‘context’ [-Wunused-parameter]
+   54 |         [](const JsonValue& args, const ToolExecutionContext& context) {
+      |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp: In lambda function:
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:83:63: warning: unused parameter ‘context’ [-Wunused-parameter]
+   83 |         [](const JsonValue& args, const ToolExecutionContext& context) {
+      |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp: In lambda function:
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:99:29: warning: unused parameter ‘args’ [-Wunused-parameter]
+   99 |         [](const JsonValue& args,
+      |            ~~~~~~~~~~~~~~~~~^~~~
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:100:40: warning: unused parameter ‘context’ [-Wunused-parameter]
+  100 |            const ToolExecutionContext& context) -> JsonValue {
+      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+[69/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/utils/mock_openai_client.cpp.o
+/home/abhi/project/qcode/tests/utils/mock_openai_client.cpp: In constructor ‘qcode::test::ControllableOpenAIClient::ControllableOpenAIClient(const std::string&, const std::string&)’:
+/home/abhi/project/qcode/tests/utils/mock_openai_client.cpp:12:71: warning: unused parameter ‘api_key’ [-Wunused-parameter]
+   12 | ControllableOpenAIClient::ControllableOpenAIClient(const std::string& api_key,
+      |                                                    ~~~~~~~~~~~~~~~~~~~^~~~~~~
+/home/abhi/project/qcode/tests/utils/mock_openai_client.cpp:13:71: warning: unused parameter ‘base_url’ [-Wunused-parameter]
+   13 |                                                    const std::string& base_url)
+      |                                                    ~~~~~~~~~~~~~~~~~~~^~~~~~~~
+/home/abhi/project/qcode/tests/utils/mock_openai_client.cpp: In static member function ‘static std::string qcode::test::ResponseBuilder::buildErrorResponse(int, const std::string&, const std::string&)’:
+/home/abhi/project/qcode/tests/utils/mock_openai_client.cpp:190:53: warning: unused parameter ‘status_code’ [-Wunused-parameter]
+  190 | std::string ResponseBuilder::buildErrorResponse(int status_code,
+      |                                                 ~~~~^~~~~~~~~~~
+[70/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/utils/mock_anthropic_client.cpp.o
+[71/75] Building CXX object tests/CMakeFiles/qcode_tests.dir/utils/test_fixtures.cpp.o
+[72/75] Linking CXX executable tests/qcode_tests
