@@ -1,0 +1,1297 @@
+Running as unit: run-p264151-i264152.scope; invocation ID: b9efa77a99a94966ab6a5b143137708a
+Running main() from /home/abhi/project/qcode/third_party/googletest/googletest/src/gtest_main.cc
+[==========] Running 337 tests from 46 test suites.
+[----------] Global test environment set-up.
+[22:08:29.080] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_gtest_db_ffQwRr.db
+[----------] 14 tests from OpenAIClientTest
+[ RUN      ] OpenAIClientTest.ConstructorWithValidApiKey
+[       OK ] OpenAIClientTest.ConstructorWithValidApiKey (0 ms)
+[ RUN      ] OpenAIClientTest.ConstructorWithEmptyApiKey
+[       OK ] OpenAIClientTest.ConstructorWithEmptyApiKey (0 ms)
+[ RUN      ] OpenAIClientTest.ConstructorWithCustomBaseUrl
+[       OK ] OpenAIClientTest.ConstructorWithCustomBaseUrl (0 ms)
+[ RUN      ] OpenAIClientTest.ConstructorWithHttpUrl
+[       OK ] OpenAIClientTest.ConstructorWithHttpUrl (0 ms)
+[ RUN      ] OpenAIClientTest.VersionedBaseUrlDoesNotDuplicateV1
+[       OK ] OpenAIClientTest.VersionedBaseUrlDoesNotDuplicateV1 (0 ms)
+[ RUN      ] OpenAIClientTest.ResponsesProtocolUsesResponsesEndpoint
+[22:08:29.081] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/responses protocol=responses base=https://opencode.ai/zen/v1
+[       OK ] OpenAIClientTest.ResponsesProtocolUsesResponsesEndpoint (0 ms)
+[ RUN      ] OpenAIClientTest.SupportedModelsIsNotABuiltinCatalog
+[       OK ] OpenAIClientTest.SupportedModelsIsNotABuiltinCatalog (0 ms)
+[ RUN      ] OpenAIClientTest.SupportsAnyNonEmptyModel
+[       OK ] OpenAIClientTest.SupportsAnyNonEmptyModel (0 ms)
+[ RUN      ] OpenAIClientTest.GenerateTextWithInvalidApiKey
+[22:08:29.136] [WARN] [core/http_request_handler.cpp:373] [7534687ac400] HTTP HTTP from provider (status=401): {"error":{"message":"Incorrect API key provided","type":"invalid_request_error","code":"invalid_api_key"}}
+[22:08:29.136] [ERROR] [internal/base_provider_client.cpp:70] [7534687ac400] text_generation_single_step: HTTP request failed - finish_reason=error error="{"error":{"message":"Incorrect API key provided","type":"invalid_request_error","code":"invalid_api_key"}}" text_len=0 provider_metadata="401"
+[22:08:29.138] [ERROR] [core/response_utils.h:68] [7534687ac400] OpenAI API error parsed: OpenAI API error (401): Incorrect API key provided [invalid_request_error]
+[       OK ] OpenAIClientTest.GenerateTextWithInvalidApiKey (62 ms)
+[ RUN      ] OpenAIClientTest.GenerateTextWithBadUrl
+[22:08:29.147] [ERROR] [core/http_request_handler.cpp:339] [7534687ac400] HTTP request failed - no response (Could not establish connection)
+[22:08:29.147] [ERROR] [internal/base_provider_client.cpp:70] [7534687ac400] text_generation_single_step: HTTP request failed - finish_reason=error error="Network error: Failed to connect to API (Could not establish connection)" text_len=0 provider_metadata=""
+[       OK ] OpenAIClientTest.GenerateTextWithBadUrl (3 ms)
+[ RUN      ] OpenAIClientTest.ConfigurationInfoContainsExpectedData
+[       OK ] OpenAIClientTest.ConfigurationInfoContainsExpectedData (0 ms)
+[ RUN      ] OpenAIClientTest.ProviderNameIsConsistent
+[       OK ] OpenAIClientTest.ProviderNameIsConsistent (0 ms)
+[ RUN      ] OpenAIClientTest.ValidateOptionsValidation
+[       OK ] OpenAIClientTest.ValidateOptionsValidation (0 ms)
+[ RUN      ] OpenAIClientTest.StreamTextBasicValidation
+[22:08:29.149] [INFO] [openai/openai_stream.cpp:88] [7534687ac400] Launching stream thread for OpenAI API (model: gpt-4o, body: 127 bytes)
+[22:08:29.149] [INFO] [openai/openai_client.cpp:198] [7534687ac400] Text streaming started - model: gpt-4o
+[22:08:29.340] [INFO] [openai/openai_stream.cpp:313] [7534687a26c0] Sending stream request to OpenAI API
+[22:08:29.341] [INFO] [openai/openai_stream.cpp:190] [7534687ac400] OpenAI stream stopped successfully
+[       OK ] OpenAIClientTest.StreamTextBasicValidation (192 ms)
+[----------] 14 tests from OpenAIClientTest (260 ms total)
+
+[----------] 12 tests from OpenAIRequestBuilderTest
+[ RUN      ] OpenAIRequestBuilderTest.ZenFreeModelsSendOpenCodeClientHeaders
+[       OK ] OpenAIRequestBuilderTest.ZenFreeModelsSendOpenCodeClientHeaders (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenFreeModelsGenerateValidSessionId
+[       OK ] OpenAIRequestBuilderTest.ZenFreeModelsGenerateValidSessionId (1 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenSessionIdCarriesCurrentDescendingTimestamp
+[       OK ] OpenAIRequestBuilderTest.ZenSessionIdCarriesCurrentDescendingTimestamp (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenChildSessionUsesParentAffinity
+[       OK ] OpenAIRequestBuilderTest.ZenChildSessionUsesParentAffinity (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenSessionAffinityIsStableAcrossRequests
+[       OK ] OpenAIRequestBuilderTest.ZenSessionAffinityIsStableAcrossRequests (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenRequestDoesNotInventTools
+[       OK ] OpenAIRequestBuilderTest.ZenRequestDoesNotInventTools (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenToolsUseStrictFalseAndImplicitAutoChoice
+[       OK ] OpenAIRequestBuilderTest.ZenToolsUseStrictFalseAndImplicitAutoChoice (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenSystemPromptIncludesEnvironmentBlock
+[       OK ] OpenAIRequestBuilderTest.ZenSystemPromptIncludesEnvironmentBlock (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenTitlePromptOmitsEnvironmentBlock
+[       OK ] OpenAIRequestBuilderTest.ZenTitlePromptOmitsEnvironmentBlock (2 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenMessagesArrayGetsEnvironmentBlock
+[       OK ] OpenAIRequestBuilderTest.ZenMessagesArrayGetsEnvironmentBlock (2 ms)
+[ RUN      ] OpenAIRequestBuilderTest.ZenRequestOmitsPromptCacheKey
+[       OK ] OpenAIRequestBuilderTest.ZenRequestOmitsPromptCacheKey (0 ms)
+[ RUN      ] OpenAIRequestBuilderTest.NonZenUrlsDoNotGetOpenCodeClientHeaders
+[       OK ] OpenAIRequestBuilderTest.NonZenUrlsDoNotGetOpenCodeClientHeaders (0 ms)
+[----------] 12 tests from OpenAIRequestBuilderTest (12 ms total)
+
+[----------] 5 tests from GeminiTransformTest
+[ RUN      ] GeminiTransformTest.HydrogenCarriesThinkingLevelAndModelId
+[       OK ] GeminiTransformTest.HydrogenCarriesThinkingLevelAndModelId (0 ms)
+[ RUN      ] GeminiTransformTest.HydrogenThinkingLevelsFollowEffort
+[       OK ] GeminiTransformTest.HydrogenThinkingLevelsFollowEffort (0 ms)
+[ RUN      ] GeminiTransformTest.TransportPrefixesAreStripped
+[       OK ] GeminiTransformTest.TransportPrefixesAreStripped (1 ms)
+[ RUN      ] GeminiTransformTest.OffEffortSendsNoThinkingConfig
+[       OK ] GeminiTransformTest.OffEffortSendsNoThinkingConfig (0 ms)
+[ RUN      ] GeminiTransformTest.NormalizedUsageCarriesCachedTokens
+[       OK ] GeminiTransformTest.NormalizedUsageCarriesCachedTokens (0 ms)
+[----------] 5 tests from GeminiTransformTest (4 ms total)
+
+[----------] 3 tests from AntigravityEnvelopeTest
+[ RUN      ] AntigravityEnvelopeTest.OnlyRequestIdVariesBetweenSteps
+[       OK ] AntigravityEnvelopeTest.OnlyRequestIdVariesBetweenSteps (1 ms)
+[ RUN      ] AntigravityEnvelopeTest.NoCacheControlOrSessionFieldsAreInjected
+[       OK ] AntigravityEnvelopeTest.NoCacheControlOrSessionFieldsAreInjected (1 ms)
+[ RUN      ] AntigravityEnvelopeTest.CachedContentTokensReachGenerateResultUsage
+[       OK ] AntigravityEnvelopeTest.CachedContentTokensReachGenerateResultUsage (4 ms)
+[----------] 3 tests from AntigravityEnvelopeTest (6 ms total)
+
+[----------] 12 tests from AnthropicClientTest
+[ RUN      ] AnthropicClientTest.ConstructorWithValidApiKey
+[       OK ] AnthropicClientTest.ConstructorWithValidApiKey (0 ms)
+[ RUN      ] AnthropicClientTest.ConstructorWithEmptyApiKey
+[       OK ] AnthropicClientTest.ConstructorWithEmptyApiKey (0 ms)
+[ RUN      ] AnthropicClientTest.ConstructorWithCustomBaseUrl
+[       OK ] AnthropicClientTest.ConstructorWithCustomBaseUrl (0 ms)
+[ RUN      ] AnthropicClientTest.ConstructorWithHttpUrl
+[       OK ] AnthropicClientTest.ConstructorWithHttpUrl (0 ms)
+[ RUN      ] AnthropicClientTest.SupportedModelsIsNotABuiltinCatalog
+[       OK ] AnthropicClientTest.SupportedModelsIsNotABuiltinCatalog (0 ms)
+[ RUN      ] AnthropicClientTest.SupportsAnyNonEmptyModel
+[       OK ] AnthropicClientTest.SupportsAnyNonEmptyModel (0 ms)
+[ RUN      ] AnthropicClientTest.GenerateTextWithInvalidApiKey
+[22:08:29.365] [INFO] [anthropic/anthropic_request_builder.cpp:65] [7534687ac400] [anthropic] thinking mode=none max_tokens=100 model=claude-sonnet-4-5-20250929
+[22:08:29.366] [INFO] [anthropic/anthropic_client.cpp:125] [7534687ac400] Text streaming started - model: claude-sonnet-4-5-20250929
+[22:08:29.375] [ERROR] [anthropic/anthropic_stream.cpp:398] [7534677a06c0] Anthropic stream API returned status 401 - body: {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}
+[22:08:29.376] [INFO] [anthropic/anthropic_stream.cpp:416] [7534677a06c0] [anthropic] stream done status=401 ttfb_ms=8 total_ms=9 bytes=86 stop=- aborted=false out_tokens=0 thinking_tokens=0 attempts=1
+[       OK ] AnthropicClientTest.GenerateTextWithInvalidApiKey (20 ms)
+[ RUN      ] AnthropicClientTest.GenerateTextWithBadUrl
+[22:08:29.386] [INFO] [anthropic/anthropic_request_builder.cpp:65] [7534687ac400] [anthropic] thinking mode=none max_tokens=100 model=claude-sonnet-4-5-20250929
+[22:08:29.387] [ERROR] [anthropic/anthropic_stream.cpp:395] [7534687a26c0] Failed to send stream request: Network error: Could not establish connection
+[22:08:29.387] [INFO] [anthropic/anthropic_stream.cpp:416] [7534687a26c0] [anthropic] stream done status=0 ttfb_ms=-1 total_ms=0 bytes=0 stop=- aborted=false out_tokens=0 thinking_tokens=0 attempts=1
+[22:08:29.387] [INFO] [anthropic/anthropic_client.cpp:125] [7534687ac400] Text streaming started - model: claude-sonnet-4-5-20250929
+[       OK ] AnthropicClientTest.GenerateTextWithBadUrl (2 ms)
+[ RUN      ] AnthropicClientTest.ConfigurationInfoContainsExpectedData
+[       OK ] AnthropicClientTest.ConfigurationInfoContainsExpectedData (0 ms)
+[ RUN      ] AnthropicClientTest.ProviderNameIsConsistent
+[       OK ] AnthropicClientTest.ProviderNameIsConsistent (0 ms)
+[ RUN      ] AnthropicClientTest.ValidateOptionsValidation
+[       OK ] AnthropicClientTest.ValidateOptionsValidation (0 ms)
+[ RUN      ] AnthropicClientTest.StreamTextBasicValidation
+[22:08:29.389] [INFO] [anthropic/anthropic_request_builder.cpp:65] [7534687ac400] [anthropic] thinking mode=none max_tokens=4096 model=claude-sonnet-4-5-20250929
+[22:08:29.390] [INFO] [anthropic/anthropic_client.cpp:125] [7534687ac400] Text streaming started - model: claude-sonnet-4-5-20250929
+[22:08:31.063] [INFO] [anthropic/anthropic_stream.cpp:416] [7534687a26c0] [anthropic] stream done status=401 ttfb_ms=-1 total_ms=1673 bytes=0 stop=- aborted=true out_tokens=0 thinking_tokens=0 attempts=1
+[       OK ] AnthropicClientTest.StreamTextBasicValidation (1676 ms)
+[----------] 12 tests from AnthropicClientTest (1700 ms total)
+
+[----------] 2 tests from AnthropicZenHeadersTest
+[ RUN      ] AnthropicZenHeadersTest.MessagesTransportGetsOpenCodeIdentity
+[       OK ] AnthropicZenHeadersTest.MessagesTransportGetsOpenCodeIdentity (0 ms)
+[ RUN      ] AnthropicZenHeadersTest.GoMessagesKeepsConfiguredKeyOverPublicFallback
+[       OK ] AnthropicZenHeadersTest.GoMessagesKeepsConfiguredKeyOverPublicFallback (0 ms)
+[----------] 2 tests from AnthropicZenHeadersTest (0 ms total)
+
+[----------] 19 tests from RegistryTest
+[ RUN      ] RegistryTest.CoreProvidersRegisterAndResolveOpenRouter
+[22:08:31.066] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/v1/chat/completions protocol=chat_completions base=https://openrouter.ai/api
+[       OK ] RegistryTest.CoreProvidersRegisterAndResolveOpenRouter (0 ms)
+[ RUN      ] RegistryTest.GenericProviderResolves
+[22:08:31.066] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/chat/completions protocol=chat_completions base=https://opencode.ai/zen/v1
+[       OK ] RegistryTest.GenericProviderResolves (0 ms)
+[ RUN      ] RegistryTest.UnknownProviderFailsWithoutConfiguredEndpoint
+[       OK ] RegistryTest.UnknownProviderFailsWithoutConfiguredEndpoint (0 ms)
+[ RUN      ] RegistryTest.OpenRouterRequiresKey
+[       OK ] RegistryTest.OpenRouterRequiresKey (0 ms)
+[ RUN      ] RegistryTest.OpenAIRequiresKeyAndPointsAtConfig
+[       OK ] RegistryTest.OpenAIRequiresKeyAndPointsAtConfig (0 ms)
+[ RUN      ] RegistryTest.OpenRouterSucceedsWithKey
+[22:08:31.066] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/v1/chat/completions protocol=chat_completions base=https://openrouter.ai/api
+[       OK ] RegistryTest.OpenRouterSucceedsWithKey (0 ms)
+[ RUN      ] RegistryTest.UnconfiguredProvidersRejected
+[       OK ] RegistryTest.UnconfiguredProvidersRejected (0 ms)
+[ RUN      ] RegistryTest.OpenAIResolvesWithKey
+[22:08:31.066] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/chat/completions protocol=chat_completions base=https://api.openai.com/v1
+[       OK ] RegistryTest.OpenAIResolvesWithKey (0 ms)
+[ RUN      ] RegistryTest.AnthropicResolvesWithApiKey
+[       OK ] RegistryTest.AnthropicResolvesWithApiKey (0 ms)
+[ RUN      ] RegistryTest.CustomOpenAICompatibleResolvesWithBaseUrl
+[22:08:31.066] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/chat/completions protocol=chat_completions base=http://localhost:11434/v1
+[       OK ] RegistryTest.CustomOpenAICompatibleResolvesWithBaseUrl (0 ms)
+[ RUN      ] RegistryTest.CustomProviderCanBeRegistered
+[       OK ] RegistryTest.CustomProviderCanBeRegistered (0 ms)
+[ RUN      ] RegistryTest.ResolutionFailureHelper
+[       OK ] RegistryTest.ResolutionFailureHelper (0 ms)
+[ RUN      ] RegistryTest.OpenCodeResolvesWithoutKey
+[       OK ] RegistryTest.OpenCodeResolvesWithoutKey (0 ms)
+[ RUN      ] RegistryTest.OpenCodeResolvesWithConfiguredKey
+[22:08:31.067] [INFO] [openai/openai_client.cpp:123] [7534687ac400] OpenAI client path=/chat/completions protocol=chat_completions base=https://opencode.ai/zen/v1
+[       OK ] RegistryTest.OpenCodeResolvesWithConfiguredKey (0 ms)
+[ RUN      ] RegistryTest.OpenCodeGoRequiresKey
+[       OK ] RegistryTest.OpenCodeGoRequiresKey (0 ms)
+[ RUN      ] RegistryTest.OpenCodeGoResolvesWithGoKey
+[       OK ] RegistryTest.OpenCodeGoResolvesWithGoKey (0 ms)
+[ RUN      ] RegistryTest.OpenCodeOpenRouterE2E
+/home/abhi/project/qcode/tests/unit/registry_test.cpp:206: Skipped
+Live provider tests disabled
+
+[  SKIPPED ] RegistryTest.OpenCodeOpenRouterE2E (0 ms)
+[ RUN      ] RegistryTest.OpenCodeGoE2E
+/home/abhi/project/qcode/tests/unit/registry_test.cpp:224: Skipped
+Live provider tests disabled
+
+[  SKIPPED ] RegistryTest.OpenCodeGoE2E (0 ms)
+[ RUN      ] RegistryTest.OpenCodeZenE2E
+/home/abhi/project/qcode/tests/unit/registry_test.cpp:266: Skipped
+Live provider tests disabled
+
+[  SKIPPED ] RegistryTest.OpenCodeZenE2E (0 ms)
+[----------] 19 tests from RegistryTest (1 ms total)
+
+[----------] 1 test from MockProviderTest
+[ RUN      ] MockProviderTest.ReturnsConfiguredResponse
+[       OK ] MockProviderTest.ReturnsConfiguredResponse (0 ms)
+[----------] 1 test from MockProviderTest (0 ms total)
+
+[----------] 5 tests from ProviderFactoryTest
+[ RUN      ] ProviderFactoryTest.CreatesAntigravityProvider
+[22:08:33.783] [WARN] [core/http_request_handler.cpp:373] [7534687ac400] HTTP HTTPS from provider (status=401): {
+  "error": {
+    "code": 401,
+    "message": "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/dev…
+[22:08:36.192] [ERROR] [internal/base_provider_client.cpp:70] [7534687ac400] text_generation_single_step: HTTP request failed - finish_reason=error error="{
+  "error": {
+    "code": 401,
+    "message": "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.",
+    "status": "UNAUTHENTICATED"
+  }
+}
+" text_len=0 provider_metadata="401"
+[22:08:36.193] [ERROR] [core/response_utils.h:68] [7534687ac400] Antigravity API error parsed: Antigravity API error (401): Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.
+[       OK ] ProviderFactoryTest.CreatesAntigravityProvider (5125 ms)
+[ RUN      ] ProviderFactoryTest.CreatesOpenAIProvider
+[       OK ] ProviderFactoryTest.CreatesOpenAIProvider (0 ms)
+[ RUN      ] ProviderFactoryTest.CreatesAnthropicProvider
+[       OK ] ProviderFactoryTest.CreatesAnthropicProvider (0 ms)
+[ RUN      ] ProviderFactoryTest.CreatesCursorProvider
+[       OK ] ProviderFactoryTest.CreatesCursorProvider (0 ms)
+[ RUN      ] ProviderFactoryTest.ReturnsNullptrForUnknownProvider
+[       OK ] ProviderFactoryTest.ReturnsNullptrForUnknownProvider (0 ms)
+[----------] 5 tests from ProviderFactoryTest (5125 ms total)
+
+[----------] 3 tests from TuiBusTest
+[ RUN      ] TuiBusTest.CoalescesAdjacentMessageChunks
+[       OK ] TuiBusTest.CoalescesAdjacentMessageChunks (0 ms)
+[ RUN      ] TuiBusTest.PreservesFinalEventBoundaryAndRewakes
+[       OK ] TuiBusTest.PreservesFinalEventBoundaryAndRewakes (0 ms)
+[ RUN      ] TuiBusTest.RewakesWhenDrainBatchLimitLeavesEvents
+[       OK ] TuiBusTest.RewakesWhenDrainBatchLimitLeavesEvents (6 ms)
+[----------] 3 tests from TuiBusTest (7 ms total)
+
+[----------] 2 tests from TuiStoreTest
+[ RUN      ] TuiStoreTest.FormatsErrorWithoutDuplicatePrefix
+[22:08:36.214] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_tui_bus_test/test_264151_37666900057733.db
+[22:08:36.215] [ERROR] [ui/app_store.cpp:287] [7534687ac400] Store: set_error msg=Error: Upstream request failed
+[22:08:36.217] [ERROR] [ui/app_store.cpp:287] [7534687ac400] Store: set_error msg=Upstream request failed
+[       OK ] TuiStoreTest.FormatsErrorWithoutDuplicatePrefix (17 ms)
+[ RUN      ] TuiStoreTest.IgnoresStaleSessionEventsAfterSwitch
+[22:08:36.231] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_tui_bus_test/stale_264151_37666917893277.db
+[       OK ] TuiStoreTest.IgnoresStaleSessionEventsAfterSwitch (15 ms)
+[----------] 2 tests from TuiStoreTest (33 ms total)
+
+[----------] 3 tests from AgentModeTest
+[ RUN      ] AgentModeTest.NormalToolSetHasNoTaskTool
+[       OK ] AgentModeTest.NormalToolSetHasNoTaskTool (0 ms)
+[ RUN      ] AgentModeTest.ModeCommandSwitchesBetweenTheTwoModes
+[22:08:36.234] [INFO] [ui/commands.cpp:139] [7534687ac400] Commands: agent mode set to 'orchestrator'
+[22:08:36.234] [INFO] [ui/commands.cpp:139] [7534687ac400] Commands: agent mode set to 'normal'
+[       OK ] AgentModeTest.ModeCommandSwitchesBetweenTheTwoModes (0 ms)
+[ RUN      ] AgentModeTest.SubagentSessionKeepsItsRole
+[       OK ] AgentModeTest.SubagentSessionKeepsItsRole (0 ms)
+[----------] 3 tests from AgentModeTest (1 ms total)
+
+[----------] 10 tests from OpenAISseFastPathTest
+[ RUN      ] OpenAISseFastPathTest.CompactChunksMatchFullParse
+[       OK ] OpenAISseFastPathTest.CompactChunksMatchFullParse (1 ms)
+[ RUN      ] OpenAISseFastPathTest.SpacedChunksMatchFullParse
+[       OK ] OpenAISseFastPathTest.SpacedChunksMatchFullParse (0 ms)
+[ RUN      ] OpenAISseFastPathTest.EscapesMatchFullParse
+[       OK ] OpenAISseFastPathTest.EscapesMatchFullParse (0 ms)
+[ RUN      ] OpenAISseFastPathTest.FinishAndUsageChunksMatchFullParse
+[22:08:36.237] [INFO] [openai/openai_sse.cpp:475] [7534687ac400] Stream completed - tokens used: 3 prompt, 1 completion, 4 total
+[22:08:36.237] [INFO] [openai/openai_sse.cpp:475] [7534687ac400] Stream completed - tokens used: 3 prompt, 1 completion, 4 total
+[       OK ] OpenAISseFastPathTest.FinishAndUsageChunksMatchFullParse (0 ms)
+[ RUN      ] OpenAISseFastPathTest.ToolCallAndReasoningChunksMatchFullParse
+[       OK ] OpenAISseFastPathTest.ToolCallAndReasoningChunksMatchFullParse (0 ms)
+[ RUN      ] OpenAISseFastPathTest.UnicodeEscapeFallsBackAndStillDecodes
+[       OK ] OpenAISseFastPathTest.UnicodeEscapeFallsBackAndStillDecodes (0 ms)
+[ RUN      ] OpenAISseFastPathTest.ResponsesTextDeltasMatchFullParse
+[       OK ] OpenAISseFastPathTest.ResponsesTextDeltasMatchFullParse (0 ms)
+[ RUN      ] OpenAISseFastPathTest.ResponsesDeltaWithExtraDeltaKeyFallsBack
+[       OK ] OpenAISseFastPathTest.ResponsesDeltaWithExtraDeltaKeyFallsBack (0 ms)
+[ RUN      ] OpenAISseFastPathTest.GeminiTextChunksMatchFullParse
+[       OK ] OpenAISseFastPathTest.GeminiTextChunksMatchFullParse (1 ms)
+[ RUN      ] OpenAISseFastPathTest.PlainDeltaDecodesToItsText
+[       OK ] OpenAISseFastPathTest.PlainDeltaDecodesToItsText (0 ms)
+[----------] 10 tests from OpenAISseFastPathTest (5 ms total)
+
+[----------] 6 tests from AnthropicSseFastPathTest
+[ RUN      ] AnthropicSseFastPathTest.CompactTextDeltasMatchFullParse
+[       OK ] AnthropicSseFastPathTest.CompactTextDeltasMatchFullParse (1 ms)
+[ RUN      ] AnthropicSseFastPathTest.SpacedAndMultiDigitIndexMatchFullParse
+[       OK ] AnthropicSseFastPathTest.SpacedAndMultiDigitIndexMatchFullParse (0 ms)
+[ RUN      ] AnthropicSseFastPathTest.EscapesMatchFullParse
+[       OK ] AnthropicSseFastPathTest.EscapesMatchFullParse (0 ms)
+[ RUN      ] AnthropicSseFastPathTest.ThinkingAndToolDeltasMatchFullParse
+[       OK ] AnthropicSseFastPathTest.ThinkingAndToolDeltasMatchFullParse (4 ms)
+[ RUN      ] AnthropicSseFastPathTest.UnicodeEscapeFallsBackAndStillDecodes
+[       OK ] AnthropicSseFastPathTest.UnicodeEscapeFallsBackAndStillDecodes (0 ms)
+[ RUN      ] AnthropicSseFastPathTest.PlainDeltaDecodesToItsText
+[       OK ] AnthropicSseFastPathTest.PlainDeltaDecodesToItsText (0 ms)
+[----------] 6 tests from AnthropicSseFastPathTest (7 ms total)
+
+[----------] 2 tests from TaskToolContractTest
+[ RUN      ] TaskToolContractTest.BackgroundSubagentGoesFromRunningToDone
+[       OK ] TaskToolContractTest.BackgroundSubagentGoesFromRunningToDone (10 ms)
+[ RUN      ] TaskToolContractTest.KillBeforeTheRunReturnsReportsKilledWithPartialOutput
+[       OK ] TaskToolContractTest.KillBeforeTheRunReturnsReportsKilledWithPartialOutput (5 ms)
+[----------] 2 tests from TaskToolContractTest (15 ms total)
+
+[----------] 13 tests from TaskNotesTest
+[ RUN      ] TaskNotesTest.IndexActiveLineWins
+[       OK ] TaskNotesTest.IndexActiveLineWins (0 ms)
+[ RUN      ] TaskNotesTest.IndexActiveWithMissingFolderFallsThrough
+[       OK ] TaskNotesTest.IndexActiveWithMissingFolderFallsThrough (0 ms)
+[ RUN      ] TaskNotesTest.StatusActiveFallbackUsesModificationTime
+[       OK ] TaskNotesTest.StatusActiveFallbackUsesModificationTime (0 ms)
+[ RUN      ] TaskNotesTest.NewestTodoWinsWhenNoStatusActive
+[       OK ] TaskNotesTest.NewestTodoWinsWhenNoStatusActive (0 ms)
+[ RUN      ] TaskNotesTest.LegacyFallbackOrder
+[       OK ] TaskNotesTest.LegacyFallbackOrder (0 ms)
+[ RUN      ] TaskNotesTest.DefaultsToNewLayoutWhenNothingExists
+[       OK ] TaskNotesTest.DefaultsToNewLayoutWhenNothingExists (0 ms)
+[ RUN      ] TaskNotesTest.EnsureCreatesFolderSubdirsAndIndexLine
+[       OK ] TaskNotesTest.EnsureCreatesFolderSubdirsAndIndexLine (0 ms)
+[ RUN      ] TaskNotesTest.DefaultTemplateHasAllSections
+[       OK ] TaskNotesTest.DefaultTemplateHasAllSections (0 ms)
+[ RUN      ] TaskNotesTest.Slugify
+[       OK ] TaskNotesTest.Slugify (0 ms)
+[ RUN      ] TaskNotesTest.CreateTaskSlugUniquenessAndActiveDemotion
+[       OK ] TaskNotesTest.CreateTaskSlugUniquenessAndActiveDemotion (1 ms)
+[ RUN      ] TaskNotesTest.HandoffPathUsesTaskArtifactsForNewLayout
+[       OK ] TaskNotesTest.HandoffPathUsesTaskArtifactsForNewLayout (0 ms)
+[ RUN      ] TaskNotesTest.HandoffPathKeepsScratchpadForLegacyLayout
+[       OK ] TaskNotesTest.HandoffPathKeepsScratchpadForLegacyLayout (0 ms)
+[ RUN      ] TaskNotesTest.SubagentTaskBulletMatchesTheLayout
+[       OK ] TaskNotesTest.SubagentTaskBulletMatchesTheLayout (0 ms)
+[----------] 13 tests from TaskNotesTest (8 ms total)
+
+[----------] 7 tests from RetryableErrorsTest
+[ RUN      ] RetryableErrorsTest.ProviderStreamIdleTimeoutIsRetryable
+[       OK ] RetryableErrorsTest.ProviderStreamIdleTimeoutIsRetryable (0 ms)
+[ RUN      ] RetryableErrorsTest.ExtendedLockoutIsNotRetryable
+[       OK ] RetryableErrorsTest.ExtendedLockoutIsNotRetryable (0 ms)
+[ RUN      ] RetryableErrorsTest.PlainRateLimitStillRetryable
+[       OK ] RetryableErrorsTest.PlainRateLimitStillRetryable (0 ms)
+[ RUN      ] RetryableErrorsTest.IndividualQuotaReachedIsNotRetryable
+[       OK ] RetryableErrorsTest.IndividualQuotaReachedIsNotRetryable (0 ms)
+[ RUN      ] RetryableErrorsTest.QuotaLockoutMarkersAreCaseInsensitive
+[       OK ] RetryableErrorsTest.QuotaLockoutMarkersAreCaseInsensitive (0 ms)
+[ RUN      ] RetryableErrorsTest.RequestTimeoutStillRetryable
+[       OK ] RetryableErrorsTest.RequestTimeoutStillRetryable (0 ms)
+[ RUN      ] RetryableErrorsTest.EmptyAndUnrelatedMessagesNotRetryable
+[       OK ] RetryableErrorsTest.EmptyAndUnrelatedMessagesNotRetryable (0 ms)
+[----------] 7 tests from RetryableErrorsTest (0 ms total)
+
+[----------] 1 test from SubagentCatalogHeaderTest
+[ RUN      ] SubagentCatalogHeaderTest.StatesNoFallbackAndResumePolicy
+[       OK ] SubagentCatalogHeaderTest.StatesNoFallbackAndResumePolicy (0 ms)
+[----------] 1 test from SubagentCatalogHeaderTest (0 ms total)
+
+[----------] 6 tests from CompactionTaskFolderTest
+[ RUN      ] CompactionTaskFolderTest.FolderLinePresentForNewLayout
+[       OK ] CompactionTaskFolderTest.FolderLinePresentForNewLayout (0 ms)
+[ RUN      ] CompactionTaskFolderTest.FolderLineAbsentForLegacyLayout
+[       OK ] CompactionTaskFolderTest.FolderLineAbsentForLegacyLayout (0 ms)
+[ RUN      ] CompactionTaskFolderTest.OversizeTodoKeepsResultAndNewestLogLines
+[       OK ] CompactionTaskFolderTest.OversizeTodoKeepsResultAndNewestLogLines (11 ms)
+[ RUN      ] CompactionTaskFolderTest.HugeSectionsKeepResultAndDropLog
+[       OK ] CompactionTaskFolderTest.HugeSectionsKeepResultAndDropLog (6 ms)
+[ RUN      ] CompactionTaskFolderTest.LegacyOversizeKeepsHeadAndTail
+[       OK ] CompactionTaskFolderTest.LegacyOversizeKeepsHeadAndTail (5 ms)
+[ RUN      ] CompactionTaskFolderTest.CompactionDirectiveMentionsTaskFolderAndResult
+[       OK ] CompactionTaskFolderTest.CompactionDirectiveMentionsTaskFolderAndResult (0 ms)
+[----------] 6 tests from CompactionTaskFolderTest (24 ms total)
+
+[----------] 8 tests from BusJsonCodecTest
+[ RUN      ] BusJsonCodecTest.SerializeMessageDelta
+[       OK ] BusJsonCodecTest.SerializeMessageDelta (0 ms)
+[ RUN      ] BusJsonCodecTest.SerializeToolCallEvents
+[       OK ] BusJsonCodecTest.SerializeToolCallEvents (0 ms)
+[ RUN      ] BusJsonCodecTest.SerializeStatusAndError
+[       OK ] BusJsonCodecTest.SerializeStatusAndError (0 ms)
+[ RUN      ] BusJsonCodecTest.SerializeTokenUsageAndReasoning
+[       OK ] BusJsonCodecTest.SerializeTokenUsageAndReasoning (0 ms)
+[ RUN      ] BusJsonCodecTest.SerializeUnknownEventReturnsNullopt
+[       OK ] BusJsonCodecTest.SerializeUnknownEventReturnsNullopt (0 ms)
+[ RUN      ] BusJsonCodecTest.DispatchPromptSubmitted
+[       OK ] BusJsonCodecTest.DispatchPromptSubmitted (0 ms)
+[ RUN      ] BusJsonCodecTest.DispatchModelAndSessionSelected
+[       OK ] BusJsonCodecTest.DispatchModelAndSessionSelected (0 ms)
+[ RUN      ] BusJsonCodecTest.DispatchInvalidTypeReturnsFalse
+[       OK ] BusJsonCodecTest.DispatchInvalidTypeReturnsFalse (0 ms)
+[----------] 8 tests from BusJsonCodecTest (1 ms total)
+
+[----------] 21 tests from SessionStoreTest
+[ RUN      ] SessionStoreTest.CreateListRenameDelete
+[22:08:36.312] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37666999771247.db
+[       OK ] SessionStoreTest.CreateListRenameDelete (13 ms)
+[ RUN      ] SessionStoreTest.SaveAndLoadMessages
+[22:08:36.326] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667013203781.db
+[       OK ] SessionStoreTest.SaveAndLoadMessages (15 ms)
+[ RUN      ] SessionStoreTest.OverwriteRefusesStaleHistoryWrittenElsewhere
+[22:08:36.340] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667028754231.db
+[22:08:36.344] [WARN] [session/session_store.cpp:1173] [7534687ac400] SQLite: session '2ff303e5-1d0d-484a-855c-6c3c2b3c5229' changed in another process (last id 2 -> 3); overwrite skipped
+[       OK ] SessionStoreTest.OverwriteRefusesStaleHistoryWrittenElsewhere (15 ms)
+[ RUN      ] SessionStoreTest.InvalidSessionIdRejected
+[22:08:36.357] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667044661471.db
+[       OK ] SessionStoreTest.InvalidSessionIdRejected (11 ms)
+[ RUN      ] SessionStoreTest.RoundTripToolTurnKeepsTextAndThoughtSignature
+[22:08:36.368] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667056640264.db
+[       OK ] SessionStoreTest.RoundTripToolTurnKeepsTextAndThoughtSignature (13 ms)
+[ RUN      ] SessionStoreTest.MergesParallelToolCallsIntoOneAssistantTurn
+[22:08:36.383] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667069860133.db
+[       OK ] SessionStoreTest.MergesParallelToolCallsIntoOneAssistantTurn (14 ms)
+[ RUN      ] SessionStoreTest.RoundTripAssistantReasoningPreserved
+[22:08:36.398] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667084501170.db
+[       OK ] SessionStoreTest.RoundTripAssistantReasoningPreserved (13 ms)
+[ RUN      ] SessionStoreTest.SubagentsAreScopedToParentSession
+[22:08:36.412] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667098409949.db
+[       OK ] SessionStoreTest.SubagentsAreScopedToParentSession (14 ms)
+[ RUN      ] SessionStoreTest.DeleteParentCascadesToChildSessions
+[22:08:36.426] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667113048971.db
+[       OK ] SessionStoreTest.DeleteParentCascadesToChildSessions (17 ms)
+[ RUN      ] SessionStoreTest.SubagentSessionsAreFilteredFromInteractiveLists
+[22:08:36.443] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667130141031.db
+[       OK ] SessionStoreTest.SubagentSessionsAreFilteredFromInteractiveLists (16 ms)
+[ RUN      ] SessionStoreTest.ParentAndChildSessionQueries
+[22:08:36.459] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667146400599.db
+[       OK ] SessionStoreTest.ParentAndChildSessionQueries (13 ms)
+[ RUN      ] SessionStoreTest.SessionListsCarryCountsActivityAndModes
+[22:08:36.473] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667159776889.db
+[       OK ] SessionStoreTest.SessionListsCarryCountsActivityAndModes (16 ms)
+[ RUN      ] SessionStoreTest.DeletedSessionPagesAreReturnedToTheFile
+[22:08:36.490] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667176806181.db
+[       OK ] SessionStoreTest.DeletedSessionPagesAreReturnedToTheFile (404 ms)
+[ RUN      ] SessionStoreTest.CompactConvertsLegacyFileToIncrementalVacuum
+[22:08:36.895] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667581791813.db
+[       OK ] SessionStoreTest.CompactConvertsLegacyFileToIncrementalVacuum (36 ms)
+[ RUN      ] SessionStoreTest.ConcurrentProcessesMigrateAndWriteOneDatabase
+Running main() from /home/abhi/project/qcode/third_party/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = SessionStore.ConcurrentChildWriter
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+Running main() from /home/abhi/project/qcode/third_party/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = SessionStore.ConcurrentChildWriter
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+Running main() from /home/abhi/project/qcode/third_party/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = SessionStore.ConcurrentChildWriter
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+Running main() from /home/abhi/project/qcode/third_party/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = SessionStore.ConcurrentChildWriter
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[22:08:36.970] [INFO] [session/session_store.cpp:457] [7dc4fce0e400] SQLite: database opened successfully at /tmp/qcode_gtest_db_nog27P.db
+[----------] 1 test from SessionStore
+[ RUN      ] SessionStore.ConcurrentChildWriter
+[22:08:36.971] [INFO] [session/session_store.cpp:457] [794805438400] SQLite: database opened successfully at /tmp/qcode_gtest_db_RW15P9.db
+[----------] 1 test from SessionStore
+[ RUN      ] SessionStore.ConcurrentChildWriter
+[22:08:36.973] [INFO] [session/session_store.cpp:457] [7752ee6d1400] SQLite: database opened successfully at /tmp/qcode_gtest_db_i7nEXF.db
+[----------] 1 test from SessionStore
+[ RUN      ] SessionStore.ConcurrentChildWriter
+[22:08:36.977] [INFO] [session/session_store.cpp:457] [770045fa1400] SQLite: database opened successfully at /tmp/qcode_gtest_db_Db3r15.db
+[----------] 1 test from SessionStore
+[ RUN      ] SessionStore.ConcurrentChildWriter
+[22:08:36.984] [INFO] [session/session_store.cpp:457] [7dc4fce0e400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667618547219.db.shared
+[       OK ] SessionStore.ConcurrentChildWriter (45 ms)
+[----------] 1 test from SessionStore (45 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (61 ms total)
+[  PASSED  ] 1 test.
+[22:08:36.998] [INFO] [session/session_store.cpp:457] [770045fa1400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667618547219.db.shared
+[       OK ] SessionStore.ConcurrentChildWriter (70 ms)
+[----------] 1 test from SessionStore (70 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (89 ms total)
+[  PASSED  ] 1 test.
+[22:08:37.053] [INFO] [session/session_store.cpp:457] [794805438400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667618547219.db.shared
+[       OK ] SessionStore.ConcurrentChildWriter (108 ms)
+[----------] 1 test from SessionStore (108 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (123 ms total)
+[  PASSED  ] 1 test.
+[22:08:37.054] [INFO] [session/session_store.cpp:457] [7752ee6d1400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667618547219.db.shared
+[       OK ] SessionStore.ConcurrentChildWriter (140 ms)
+[----------] 1 test from SessionStore (140 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (160 ms total)
+[  PASSED  ] 1 test.
+[22:08:36.931] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667618547219.db
+[       OK ] SessionStoreTest.ConcurrentProcessesMigrateAndWriteOneDatabase (208 ms)
+[ RUN      ] SessionStoreTest.SaveAndQueuePopReportTheirResult
+[22:08:37.140] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667827629488.db
+[22:08:37.142] [WARN] [session/session_store.cpp:652] [7534687ac400] SQLite: refusing operation with invalid session id 'bad/id'
+[       OK ] SessionStoreTest.SaveAndQueuePopReportTheirResult (14 ms)
+[ RUN      ] SessionStoreTest.UpgradesAnOlderDatabaseInOneTransaction
+[22:08:37.153] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667841906228.db
+[22:08:37.161] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667841906228.db.v4
+[22:08:37.162] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667841906228.db.v4
+[       OK ] SessionStoreTest.UpgradesAnOlderDatabaseInOneTransaction (20 ms)
+[ RUN      ] SessionStoreTest.LoadLastSessionMessage
+[22:08:37.174] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667862135014.db
+[       OK ] SessionStoreTest.LoadLastSessionMessage (13 ms)
+[ RUN      ] SessionStoreTest.SignedReasoningRowsKeepTheirSignature
+[22:08:37.187] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667876028767.db
+[       OK ] SessionStoreTest.SignedReasoningRowsKeepTheirSignature (14 ms)
+[ RUN      ] SessionStoreTest.ParallelToolResultsReloadInCallOrder
+[22:08:37.202] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667890227419.db
+[       OK ] SessionStoreTest.ParallelToolResultsReloadInCallOrder (14 ms)
+[ RUN      ] SessionStoreTest.SubagentUsageRollsUpChildSessions
+[22:08:37.216] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_session_store_test/test_264151_37667904334169.db
+[       OK ] SessionStoreTest.SubagentUsageRollsUpChildSessions (16 ms)
+[----------] 21 tests from SessionStoreTest (920 ms total)
+
+[----------] 1 test from SessionStore
+[ RUN      ] SessionStore.ConcurrentChildWriter
+/home/abhi/project/qcode/tests/unit/session_store_test.cpp:425: Skipped
+
+
+[  SKIPPED ] SessionStore.ConcurrentChildWriter (0 ms)
+[----------] 1 test from SessionStore (0 ms total)
+
+[----------] 10 tests from InstructionsTest
+[ RUN      ] InstructionsTest.LoadsGlobalProjectAndConfigSourcesInOrder
+[       OK ] InstructionsTest.LoadsGlobalProjectAndConfigSourcesInOrder (1 ms)
+[ RUN      ] InstructionsTest.PrefersAgentsMdOverClaudeMd
+[       OK ] InstructionsTest.PrefersAgentsMdOverClaudeMd (0 ms)
+[ RUN      ] InstructionsTest.WalksUpToNearestFileAndStopsAtGitRoot
+[       OK ] InstructionsTest.WalksUpToNearestFileAndStopsAtGitRoot (1 ms)
+[ RUN      ] InstructionsTest.TruncatesAt32KiBAndMarksIt
+[       OK ] InstructionsTest.TruncatesAt32KiBAndMarksIt (0 ms)
+[ RUN      ] InstructionsTest.Exactly32KiBIsNotTruncated
+[       OK ] InstructionsTest.Exactly32KiBIsNotTruncated (0 ms)
+[ RUN      ] InstructionsTest.DedupsByCanonicalPathAcrossSources
+[       OK ] InstructionsTest.DedupsByCanonicalPathAcrossSources (1 ms)
+[ RUN      ] InstructionsTest.MissingFilesAndEmptyWorkspaceAreSafe
+[       OK ] InstructionsTest.MissingFilesAndEmptyWorkspaceAreSafe (1 ms)
+[ RUN      ] InstructionsTest.FormatSectionNamesPathAndScope
+[       OK ] InstructionsTest.FormatSectionNamesPathAndScope (0 ms)
+[ RUN      ] InstructionsTest.BuildForModeAppendsInstructionsOnlyWithWorkspace
+[       OK ] InstructionsTest.BuildForModeAppendsInstructionsOnlyWithWorkspace (1 ms)
+[ RUN      ] InstructionsTest.SubagentRulesBlockHasTheCoreRules
+[       OK ] InstructionsTest.SubagentRulesBlockHasTheCoreRules (0 ms)
+[----------] 10 tests from InstructionsTest (8 ms total)
+
+[----------] 9 tests from PromptFilesTest
+[ RUN      ] PromptFilesTest.EveryBuiltinPromptIsEmbeddedAndNonEmpty
+[       OK ] PromptFilesTest.EveryBuiltinPromptIsEmbeddedAndNonEmpty (0 ms)
+[ RUN      ] PromptFilesTest.BuiltinPromptsStayWithinWordBudgets
+[       OK ] PromptFilesTest.BuiltinPromptsStayWithinWordBudgets (0 ms)
+[ RUN      ] PromptFilesTest.DefaultAssembledPromptsMatchCapturedGoldens
+[       OK ] PromptFilesTest.DefaultAssembledPromptsMatchCapturedGoldens (3 ms)
+[ RUN      ] PromptFilesTest.SubagentTemplateIsStaticAndPlaceholdersStillExpand
+[       OK ] PromptFilesTest.SubagentTemplateIsStaticAndPlaceholdersStillExpand (0 ms)
+[ RUN      ] PromptFilesTest.SiblingSubagentsShareTheWholePrefixExceptTheTail
+[       OK ] PromptFilesTest.SiblingSubagentsShareTheWholePrefixExceptTheTail (5 ms)
+[ RUN      ] PromptFilesTest.OverrideFileWinsAndReportsItsPath
+[       OK ] PromptFilesTest.OverrideFileWinsAndReportsItsPath (0 ms)
+[ RUN      ] PromptFilesTest.OverrideStripsExactlyOneTrailingNewline
+[       OK ] PromptFilesTest.OverrideStripsExactlyOneTrailingNewline (0 ms)
+[ RUN      ] PromptFilesTest.OverrideDirDefaultsToConfigHomeAndRejectsNonFiles
+[       OK ] PromptFilesTest.OverrideDirDefaultsToConfigHomeAndRejectsNonFiles (0 ms)
+[ RUN      ] PromptFilesTest.OverrideIsReadFreshOnEveryCall
+[       OK ] PromptFilesTest.OverrideIsReadFreshOnEveryCall (0 ms)
+[----------] 9 tests from PromptFilesTest (12 ms total)
+
+[----------] 4 tests from MultiStepCoordinatorTest
+[ RUN      ] MultiStepCoordinatorTest.PersistsAndReplaysReasoningAcrossToolSteps
+[22:08:37.254] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_multi_step_test/test_264151_37667941926435.db
+[       OK ] MultiStepCoordinatorTest.PersistsAndReplaysReasoningAcrossToolSteps (15 ms)
+[ RUN      ] MultiStepCoordinatorTest.PersistsSignedReasoningFromResponseMessage
+[22:08:37.267] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_multi_step_test/test_264151_37667957623492.db
+[       OK ] MultiStepCoordinatorTest.PersistsSignedReasoningFromResponseMessage (11 ms)
+[ RUN      ] MultiStepCoordinatorTest.ReasoningStaysInTheChildSession
+[22:08:37.279] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_multi_step_test/test_264151_37667969204369.db
+[       OK ] MultiStepCoordinatorTest.ReasoningStaysInTheChildSession (12 ms)
+[ RUN      ] MultiStepCoordinatorTest.SingleStepPersistsReasoning
+[22:08:37.290] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_multi_step_test/test_264151_37667982054933.db
+[       OK ] MultiStepCoordinatorTest.SingleStepPersistsReasoning (9 ms)
+[----------] 4 tests from MultiStepCoordinatorTest (49 ms total)
+
+[----------] 5 tests from NetDialTest
+[ RUN      ] NetDialTest.EmptyHostNeedsNoFamilyChoice
+[       OK ] NetDialTest.EmptyHostNeedsNoFamilyChoice (0 ms)
+[ RUN      ] NetDialTest.IpLiteralNeedsNoFamilyChoice
+[       OK ] NetDialTest.IpLiteralNeedsNoFamilyChoice (0 ms)
+[ RUN      ] NetDialTest.ClosedPortHasNoReachableFamily
+[       OK ] NetDialTest.ClosedPortHasNoReachableFamily (2 ms)
+[ RUN      ] NetDialTest.ListeningHostYieldsAWorkingFamily
+[       OK ] NetDialTest.ListeningHostYieldsAWorkingFamily (2 ms)
+[ RUN      ] NetDialTest.ProbeAnswerIsCached
+[       OK ] NetDialTest.ProbeAnswerIsCached (1 ms)
+[----------] 5 tests from NetDialTest (7 ms total)
+
+[----------] 2 tests from AntigravityKeyringTest
+[ RUN      ] AntigravityKeyringTest.MissingFileWithKeyringDisabledReturnsEmpty
+[       OK ] AntigravityKeyringTest.MissingFileWithKeyringDisabledReturnsEmpty (0 ms)
+[ RUN      ] AntigravityKeyringTest.LiveKeyringRestoresTokenFile
+/home/abhi/project/qcode/tests/unit/antigravity_keyring_test.cpp:77: Skipped
+set QCODE_KEYRING_LIVE_TEST=1 to read the real keyring
+
+[  SKIPPED ] AntigravityKeyringTest.LiveKeyringRestoresTokenFile (0 ms)
+[----------] 2 tests from AntigravityKeyringTest (0 ms total)
+
+[----------] 4 tests from ToolCatalogTest
+[ RUN      ] ToolCatalogTest.DescriptorsIncludeBashAndImage
+[       OK ] ToolCatalogTest.DescriptorsIncludeBashAndImage (0 ms)
+[ RUN      ] ToolCatalogTest.OrchestratorAndSubagentToolSets
+[       OK ] ToolCatalogTest.OrchestratorAndSubagentToolSets (1 ms)
+[ RUN      ] ToolCatalogTest.BuildDefinitionsHonorsConfig
+[       OK ] ToolCatalogTest.BuildDefinitionsHonorsConfig (1 ms)
+[ RUN      ] ToolCatalogTest.FormatHelpersNonEmpty
+[       OK ] ToolCatalogTest.FormatHelpersNonEmpty (0 ms)
+[----------] 4 tests from ToolCatalogTest (3 ms total)
+
+[----------] 1 test from ToolExecutorTest
+[ RUN      ] ToolExecutorTest.ToolExistsAndMissingCall
+[22:08:37.303] [WARN] [tools/tool_executor.cpp:31] [7534687ac400] ToolExecutor: tool 'missing' not found
+[       OK ] ToolExecutorTest.ToolExistsAndMissingCall (0 ms)
+[----------] 1 test from ToolExecutorTest (0 ms total)
+
+[----------] 8 tests from EnvironmentInfoTest
+[ RUN      ] EnvironmentInfoTest.BlockHasHeaderDateOsAndWorkspace
+[       OK ] EnvironmentInfoTest.BlockHasHeaderDateOsAndWorkspace (4 ms)
+[ RUN      ] EnvironmentInfoTest.NonGitDirectoryIsNotAnError
+[       OK ] EnvironmentInfoTest.NonGitDirectoryIsNotAnError (4 ms)
+[ RUN      ] EnvironmentInfoTest.EmptyWorkspaceIsHandled
+[       OK ] EnvironmentInfoTest.EmptyWorkspaceIsHandled (0 ms)
+[ RUN      ] EnvironmentInfoTest.GitRepoReportsBranchWithoutDirtyCount
+[       OK ] EnvironmentInfoTest.GitRepoReportsBranchWithoutDirtyCount (37 ms)
+[ RUN      ] EnvironmentInfoTest.GitSummaryIsCachedPerWorkspace
+[       OK ] EnvironmentInfoTest.GitSummaryIsCachedPerWorkspace (47 ms)
+[ RUN      ] EnvironmentInfoTest.TurnSystemPromptAppendsOneEnvironmentBlock
+[       OK ] EnvironmentInfoTest.TurnSystemPromptAppendsOneEnvironmentBlock (4 ms)
+[ RUN      ] EnvironmentInfoTest.CompactionReplaySystemMatchesTheLiveTurn
+[       OK ] EnvironmentInfoTest.CompactionReplaySystemMatchesTheLiveTurn (7 ms)
+[ RUN      ] EnvironmentInfoTest.ToolContractAndroidNoteMatchesTheBuildPlatform
+[       OK ] EnvironmentInfoTest.ToolContractAndroidNoteMatchesTheBuildPlatform (0 ms)
+[----------] 8 tests from EnvironmentInfoTest (107 ms total)
+
+[----------] 4 tests from SubagentNoFallbackTest
+[ RUN      ] SubagentNoFallbackTest.RunnerErrorReachesTheLeadWithTaskIdAndNoFallback
+[       OK ] SubagentNoFallbackTest.RunnerErrorReachesTheLeadWithTaskIdAndNoFallback (2 ms)
+[ RUN      ] SubagentNoFallbackTest.LockoutIsNotRetried
+[       OK ] SubagentNoFallbackTest.LockoutIsNotRetried (0 ms)
+[ RUN      ] SubagentNoFallbackTest.IndividualQuotaIsNotRetried
+[       OK ] SubagentNoFallbackTest.IndividualQuotaIsNotRetried (0 ms)
+[ RUN      ] SubagentNoFallbackTest.TimeoutIsRetriedInPlace
+[22:08:37.415] [INFO] [tools/task_tool.cpp:411] [7534687ac400] subagent ses_1795970317415dj19n7 hit a transient error; retrying (1/2)
+[22:08:39.425] [INFO] [tools/task_tool.cpp:411] [7534687ac400] subagent ses_1795970317415dj19n7 hit a transient error; retrying (2/2)
+[       OK ] SubagentNoFallbackTest.TimeoutIsRetriedInPlace (6027 ms)
+[----------] 4 tests from SubagentNoFallbackTest (6032 ms total)
+
+[----------] 12 tests from ImageFitTest
+[ RUN      ] ImageFitTest.ShrinksOversizedImageKeepingAspect
+[       OK ] ImageFitTest.ShrinksOversizedImageKeepingAspect (23 ms)
+[ RUN      ] ImageFitTest.LeavesSmallImagesAlone
+[       OK ] ImageFitTest.LeavesSmallImagesAlone (11 ms)
+[ RUN      ] ImageFitTest.LargePngWithinDimensionsIsReencodedAsSmallerJpeg
+[       OK ] ImageFitTest.LargePngWithinDimensionsIsReencodedAsSmallerJpeg (4754 ms)
+[ RUN      ] ImageFitTest.WithinDimsReencodeNeverGrowsThePayload
+[       OK ] ImageFitTest.WithinDimsReencodeNeverGrowsThePayload (1087 ms)
+[ RUN      ] ImageFitTest.CapDropsOldestImagesToStayWithinByteBudget
+[       OK ] ImageFitTest.CapDropsOldestImagesToStayWithinByteBudget (3 ms)
+[ RUN      ] ImageFitTest.FirstEventTimeoutScalesWithRequestPayload
+[       OK ] ImageFitTest.FirstEventTimeoutScalesWithRequestPayload (0 ms)
+[ RUN      ] ImageFitTest.IgnorePayloadsWithoutAnImageHeader
+[       OK ] ImageFitTest.IgnorePayloadsWithoutAnImageHeader (0 ms)
+[ RUN      ] ImageFitTest.LiftFitsToolResultImagesBeforeTheyReachTheProvider
+[       OK ] ImageFitTest.LiftFitsToolResultImagesBeforeTheyReachTheProvider (16 ms)
+[ RUN      ] ImageFitTest.NormalizeFitsOversizedAttachments
+[       OK ] ImageFitTest.NormalizeFitsOversizedAttachments (19 ms)
+[ RUN      ] ImageFitTest.CapKeepsNewestImagesAndOnlyTouchesImageParts
+[       OK ] ImageFitTest.CapKeepsNewestImagesAndOnlyTouchesImageParts (1 ms)
+[ RUN      ] ImageFitTest.OpenAIRequestSendsOnlyTheNewestTwentyImages
+[       OK ] ImageFitTest.OpenAIRequestSendsOnlyTheNewestTwentyImages (398 ms)
+[ RUN      ] ImageFitTest.LoadOneStoresDownscaledImageAndSaysSo
+[22:08:49.780] [INFO] [tools/image_tool.cpp:594] [7534687ac400] ImageTool: loaded '/tmp/qcode_image_fit_264151.png' mime=image/png bytes=1377 dims=1568x4 fitted=true original=3200x8 animated=false orientation=1
+[       OK ] ImageFitTest.LoadOneStoresDownscaledImageAndSaysSo (20 ms)
+[----------] 12 tests from ImageFitTest (6338 ms total)
+
+[----------] 4 tests from StreamReadTimeoutTest
+[ RUN      ] StreamReadTimeoutTest.CapsAtReadCapWhenIdleLimitIsLarge
+[       OK ] StreamReadTimeoutTest.CapsAtReadCapWhenIdleLimitIsLarge (0 ms)
+[ RUN      ] StreamReadTimeoutTest.LeavesMarginBelowDefaultIdleLimit
+[       OK ] StreamReadTimeoutTest.LeavesMarginBelowDefaultIdleLimit (0 ms)
+[ RUN      ] StreamReadTimeoutTest.FloorAtThirtySeconds
+[       OK ] StreamReadTimeoutTest.FloorAtThirtySeconds (0 ms)
+[ RUN      ] StreamReadTimeoutTest.ExplicitCapIsRespected
+[       OK ] StreamReadTimeoutTest.ExplicitCapIsRespected (0 ms)
+[----------] 4 tests from StreamReadTimeoutTest (0 ms total)
+
+[----------] 4 tests from CommandsTest
+[ RUN      ] CommandsTest.BuiltinSlashCommandsIncludeModel
+[       OK ] CommandsTest.BuiltinSlashCommandsIncludeModel (0 ms)
+[ RUN      ] CommandsTest.BuildModelEntriesFlattensProviders
+[       OK ] CommandsTest.BuildModelEntriesFlattensProviders (0 ms)
+[ RUN      ] CommandsTest.ResolveProviderModelIndicesMatchesCleanly
+[       OK ] CommandsTest.ResolveProviderModelIndicesMatchesCleanly (0 ms)
+[ RUN      ] CommandsTest.ModelSlashCommandSwitchesModel
+[       OK ] CommandsTest.ModelSlashCommandSwitchesModel (0 ms)
+[----------] 4 tests from CommandsTest (0 ms total)
+
+[----------] 6 tests from BashGuardrailTest
+[ RUN      ] BashGuardrailTest.BlocksRecursiveForcedRemovalOfRootAndHome
+[       OK ] BashGuardrailTest.BlocksRecursiveForcedRemovalOfRootAndHome (0 ms)
+[ RUN      ] BashGuardrailTest.AllowsOrdinaryRemoval
+[       OK ] BashGuardrailTest.AllowsOrdinaryRemoval (0 ms)
+[ RUN      ] BashGuardrailTest.BlocksForcePushAndHardReset
+[       OK ] BashGuardrailTest.BlocksForcePushAndHardReset (0 ms)
+[ RUN      ] BashGuardrailTest.AllowsNormalGit
+[       OK ] BashGuardrailTest.AllowsNormalGit (0 ms)
+[ RUN      ] BashGuardrailTest.BlocksDiskAndPowerCommands
+[       OK ] BashGuardrailTest.BlocksDiskAndPowerCommands (0 ms)
+[ RUN      ] BashGuardrailTest.ExecuteRefusesBlockedCommandInBothModes
+[22:08:49.781] [WARN] [tools/bash_tool.cpp:1196] [7534687ac400] BashTool: blocked: git push --force needs explicit user approval | command: git push --force origin main; touch /tmp/qcode_guard_264151/ran.txt
+[22:08:49.782] [WARN] [tools/bash_tool.cpp:1243] [7534687ac400] BashTool: blocked: git push --force needs explicit user approval | command: git push --force origin main; touch /tmp/qcode_guard_264151/ran.txt
+[       OK ] BashGuardrailTest.ExecuteRefusesBlockedCommandInBothModes (0 ms)
+[----------] 6 tests from BashGuardrailTest (0 ms total)
+
+[----------] 11 tests from BashToolScopeTest
+[ RUN      ] BashToolScopeTest.DefaultsEnableScopingWithDocumentedLimits
+[       OK ] BashToolScopeTest.DefaultsEnableScopingWithDocumentedLimits (0 ms)
+[ RUN      ] BashToolScopeTest.ZeroDisablesScoping
+[       OK ] BashToolScopeTest.ZeroDisablesScoping (0 ms)
+[ RUN      ] BashToolScopeTest.CustomLimitsAndEmptyFallback
+[       OK ] BashToolScopeTest.CustomLimitsAndEmptyFallback (0 ms)
+[ RUN      ] BashToolScopeTest.AvailabilityDecision
+[       OK ] BashToolScopeTest.AvailabilityDecision (0 ms)
+[ RUN      ] BashToolScopeTest.UnscopedArgvIsPlainShellInvocation
+[       OK ] BashToolScopeTest.UnscopedArgvIsPlainShellInvocation (0 ms)
+[ RUN      ] BashToolScopeTest.ScopedArgvUsesTransientScopeAndPreservesCommand
+[       OK ] BashToolScopeTest.ScopedArgvUsesTransientScopeAndPreservesCommand (0 ms)
+[ RUN      ] BashToolScopeTest.ExecuteEchoThroughToolPath
+[22:08:49.782] [INFO] [tools/bash_tool.cpp:1210] [7534687ac400] BashTool: run cwd=/tmp/qcode_scope_264151 timeout=120000ms command=echo hi
+[22:08:49.828] [INFO] [tools/bash_tool.cpp:1213] [7534687ac400] BashTool: exit=0 cwd=/tmp/qcode_scope_264151
+[       OK ] BashToolScopeTest.ExecuteEchoThroughToolPath (46 ms)
+[ RUN      ] BashToolScopeTest.AbortKillsScopedChildAndScopeDisappears
+/home/abhi/project/qcode/tests/unit/bash_tool_scope_test.cpp:170: Skipped
+set QCODE_TEST_SCOPE_KILL=1 to assert cgroup kill semantics
+
+[  SKIPPED ] BashToolScopeTest.AbortKillsScopedChildAndScopeDisappears (0 ms)
+[ RUN      ] BashToolScopeTest.ScopedChildCgroupIsOwnScope
+[22:08:49.829] [INFO] [tools/bash_tool.cpp:1210] [7534687ac400] BashTool: run cwd=/tmp/qcode_scope_cg_264151 timeout=120000ms command=cat /proc/self/cgroup
+[22:08:49.853] [INFO] [tools/bash_tool.cpp:1213] [7534687ac400] BashTool: exit=0 cwd=/tmp/qcode_scope_cg_264151
+[       OK ] BashToolScopeTest.ScopedChildCgroupIsOwnScope (24 ms)
+[ RUN      ] BashToolScopeTest.BackgroundKillEndsChildAndScope
+[       OK ] BashToolScopeTest.BackgroundKillEndsChildAndScope (56 ms)
+[ RUN      ] BashToolScopeTest.TimeoutKillsScopedChildAndScope
+[22:08:49.910] [INFO] [tools/bash_tool.cpp:1210] [7534687ac400] BashTool: run cwd=/tmp/qcode_scope_timeout_264151 timeout=300ms command=cat /proc/self/cgroup > '/tmp/qcode_scope_timeout_264151/cgroup.txt'; sleep 30
+[22:08:50.262] [INFO] [tools/bash_tool.cpp:1213] [7534687ac400] BashTool: exit=15 cwd=/tmp/qcode_scope_timeout_264151
+[       OK ] BashToolScopeTest.TimeoutKillsScopedChildAndScope (352 ms)
+[----------] 11 tests from BashToolScopeTest (480 ms total)
+
+[----------] 18 tests from ServerRoutesTest
+[ RUN      ] ServerRoutesTest.WebUiStaticFilesServed
+[22:08:50.268] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37680962144832.db
+[22:08:50.268] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.WebUiStaticFilesServed (19 ms)
+[ RUN      ] ServerRoutesTest.SystemHealthAndVersion
+[22:08:50.287] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37680981933951.db
+[22:08:50.288] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.SystemHealthAndVersion (16 ms)
+[ RUN      ] ServerRoutesTest.ProvidersAndTelemetryRoutes
+[22:08:50.304] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37680997990202.db
+[22:08:50.304] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.ProvidersAndTelemetryRoutes (19 ms)
+[ RUN      ] ServerRoutesTest.SessionLifecycleAndStats
+[22:08:50.323] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681017262375.db
+[22:08:50.324] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.SessionLifecycleAndStats (49 ms)
+[ RUN      ] ServerRoutesTest.WorkspaceFsOperations
+[22:08:50.372] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681066652643.db
+[22:08:50.373] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.WorkspaceFsOperations (24 ms)
+[ RUN      ] ServerRoutesTest.FileUploadSavesBytesUnderWorkspaceUploads
+[22:08:50.396] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681090785785.db
+[22:08:50.396] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.FileUploadSavesBytesUnderWorkspaceUploads (18 ms)
+[ RUN      ] ServerRoutesTest.FileUploadSanitizesNames
+[22:08:50.415] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681109120037.db
+[22:08:50.415] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.FileUploadSanitizesNames (21 ms)
+[ RUN      ] ServerRoutesTest.FileUploadSuffixesCollidingNames
+[22:08:50.436] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681130709700.db
+[22:08:50.437] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.FileUploadSuffixesCollidingNames (19 ms)
+[ RUN      ] ServerRoutesTest.FileUploadRejectsImagesAndOversizedBodies
+[22:08:50.456] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681150547967.db
+[22:08:50.457] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.FileUploadRejectsImagesAndOversizedBodies (89 ms)
+[ RUN      ] ServerRoutesTest.FileUploadChecksSessionAndNameArguments
+[22:08:50.546] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681240440331.db
+[22:08:50.546] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.FileUploadChecksSessionAndNameArguments (19 ms)
+[ RUN      ] ServerRoutesTest.GenerateAcceptsEmptyTextWithAttachment
+[22:08:50.565] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681260066085.db
+[22:08:50.566] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[22:08:50.579] [INFO] [generation/generation_service.cpp:1837] [gen:79ed0fae] generation_service: provider=mock-provider model=mock-model protocol=chat_completions path=(default) api=
+[       OK ] ServerRoutesTest.GenerateAcceptsEmptyTextWithAttachment (20 ms)
+[ RUN      ] ServerRoutesTest.GenerateOnUnknownSessionIsNotFoundAndCreatesNothing
+[22:08:50.587] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681280907025.db
+[22:08:50.587] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.GenerateOnUnknownSessionIsNotFoundAndCreatesNothing (17 ms)
+[ RUN      ] ServerRoutesTest.GitChangesReportsMissingWorkspaceAsNotFound
+[22:08:50.605] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681298821218.db
+[22:08:50.605] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.GitChangesReportsMissingWorkspaceAsNotFound (19 ms)
+[ RUN      ] ServerRoutesTest.TasksAndSubagentSessionLookup
+[22:08:50.624] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681318647135.db
+[22:08:50.625] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.TasksAndSubagentSessionLookup (26 ms)
+[ RUN      ] ServerRoutesTest.SessionLogsEndpointReturnsIsolatedSessionLogs
+[22:08:50.650] [INFO] [session/session_store.cpp:457] [7534687ac400] SQLite: database opened successfully at /tmp/qcode_routes_test_264151_37681344722220.db
+[22:08:50.650] [INFO] [routes/route_system.cpp:109] [7534687ac400] Serving Web UI from /home/abhi/project/qcode/apps/webui/src
+[       OK ] ServerRoutesTest.SessionLogsEndpointReturnsIsolatedSessionLogs (21 ms)
+[ RUN      ] ServerRoutesTest.SessionQueuedPromptsExposedAndClearedWhenIdle
+[       OK ] ServerRoutesTest.SessionQueuedPromptsExposedAndClearedWhenIdle (20 ms)
+[ RUN      ] ServerRoutesTest.UnknownModelIsRejectedInsteadOfSubstituted
+[       OK ] ServerRoutesTest.UnknownModelIsRejectedInsteadOfSubstituted (20 ms)
+[ RUN      ] ServerRoutesTest.SessionSystemPromptEndpoint
+[       OK ] ServerRoutesTest.SessionSystemPromptEndpoint (44 ms)
+[----------] 18 tests from ServerRoutesTest (490 ms total)
+
+[----------] 1 test from RazorpaySignatureTest
+[ RUN      ] RazorpaySignatureTest.MatchesReferenceHmacAndRejectsOtherInputs
+[       OK ] RazorpaySignatureTest.MatchesReferenceHmacAndRejectsOtherInputs (0 ms)
+[----------] 1 test from RazorpaySignatureTest (0 ms total)
+
+[----------] 9 tests from PaymentRoutesTest
+[ RUN      ] PaymentRoutesTest.ConfigExposesKeyIdButNeverTheSecret
+[       OK ] PaymentRoutesTest.ConfigExposesKeyIdButNeverTheSecret (20 ms)
+[ RUN      ] PaymentRoutesTest.ConfigFailsWhenKeyIdMissing
+[       OK ] PaymentRoutesTest.ConfigFailsWhenKeyIdMissing (19 ms)
+[ RUN      ] PaymentRoutesTest.CreateOrderValidatesAmountBeforeCallingRazorpay
+[       OK ] PaymentRoutesTest.CreateOrderValidatesAmountBeforeCallingRazorpay (22 ms)
+[ RUN      ] PaymentRoutesTest.CreateOrderFailsWithoutCredentials
+[       OK ] PaymentRoutesTest.CreateOrderFailsWithoutCredentials (18 ms)
+[ RUN      ] PaymentRoutesTest.VerifyAcceptsMatchingSignature
+[       OK ] PaymentRoutesTest.VerifyAcceptsMatchingSignature (17 ms)
+[ RUN      ] PaymentRoutesTest.VerifyRejectsSignatureMismatchAsNotPaid
+[       OK ] PaymentRoutesTest.VerifyRejectsSignatureMismatchAsNotPaid (17 ms)
+[ RUN      ] PaymentRoutesTest.VerifyRejectsMissingOrEmptyFields
+[       OK ] PaymentRoutesTest.VerifyRejectsMissingOrEmptyFields (20 ms)
+[ RUN      ] PaymentRoutesTest.VerifyFailsWithoutSecret
+[       OK ] PaymentRoutesTest.VerifyFailsWithoutSecret (16 ms)
+[ RUN      ] PaymentRoutesTest.CheckoutPageAndScriptAreServed
+[       OK ] PaymentRoutesTest.CheckoutPageAndScriptAreServed (17 ms)
+[----------] 9 tests from PaymentRoutesTest (170 ms total)
+
+[----------] 18 tests from OpenAIIntegrationTest
+[ RUN      ] OpenAIIntegrationTest.BasicTextGeneration
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:44: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.BasicTextGeneration (0 ms)
+[ RUN      ] OpenAIIntegrationTest.TextGenerationWithSystemPrompt
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:62: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.TextGenerationWithSystemPrompt (0 ms)
+[ RUN      ] OpenAIIntegrationTest.TextGenerationWithParameters
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:85: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.TextGenerationWithParameters (0 ms)
+[ RUN      ] OpenAIIntegrationTest.ConversationWithMessages
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:106: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.ConversationWithMessages (0 ms)
+[ RUN      ] OpenAIIntegrationTest.DifferentModelSupport
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:133: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.DifferentModelSupport (0 ms)
+[ RUN      ] OpenAIIntegrationTest.InvalidApiKey
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:160: Skipped
+Set QCODE_LIVE_TESTS=1 to hit api.openai.com
+
+[  SKIPPED ] OpenAIIntegrationTest.InvalidApiKey (0 ms)
+[ RUN      ] OpenAIIntegrationTest.InvalidModel
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:177: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.InvalidModel (0 ms)
+[ RUN      ] OpenAIIntegrationTest.RateLimitHandling
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:193: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.RateLimitHandling (0 ms)
+[ RUN      ] OpenAIIntegrationTest.BasicStreaming
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:216: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.BasicStreaming (0 ms)
+[ RUN      ] OpenAIIntegrationTest.ConcurrentRequests
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:248: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.ConcurrentRequests (0 ms)
+[ RUN      ] OpenAIIntegrationTest.LargePromptHandling
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:274: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.LargePromptHandling (0 ms)
+[ RUN      ] OpenAIIntegrationTest.CustomBaseUrl
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:295: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.CustomBaseUrl (0 ms)
+[ RUN      ] OpenAIIntegrationTest.EmptyPrompt
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:314: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.EmptyPrompt (0 ms)
+[ RUN      ] OpenAIIntegrationTest.VeryLongResponse
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:329: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.VeryLongResponse (0 ms)
+[ RUN      ] OpenAIIntegrationTest.NetworkTimeout
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:348: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.NetworkTimeout (0 ms)
+[ RUN      ] OpenAIIntegrationTest.NetworkFailure
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:370: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.NetworkFailure (0 ms)
+[ RUN      ] OpenAIIntegrationTest.DefaultModelGeneration
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:442: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.DefaultModelGeneration (0 ms)
+[ RUN      ] OpenAIIntegrationTest.DefaultModelStreaming
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:464: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAIIntegrationTest.DefaultModelStreaming (0 ms)
+[----------] 18 tests from OpenAIIntegrationTest (0 ms total)
+
+[----------] 2 tests from EnvironmentConfigTest
+[ RUN      ] EnvironmentConfigTest.ConfigurationFromEnvironment
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:418: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] EnvironmentConfigTest.ConfigurationFromEnvironment (0 ms)
+[ RUN      ] EnvironmentConfigTest.DefaultClientCreation
+/home/abhi/project/qcode/tests/integration/openai_integration_test.cpp:436: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] EnvironmentConfigTest.DefaultClientCreation (0 ms)
+[----------] 2 tests from EnvironmentConfigTest (0 ms total)
+
+[----------] 20 tests from AnthropicIntegrationTest
+[ RUN      ] AnthropicIntegrationTest.BasicTextGeneration
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:44: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.BasicTextGeneration (0 ms)
+[ RUN      ] AnthropicIntegrationTest.TextGenerationWithSystemPrompt
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:62: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.TextGenerationWithSystemPrompt (0 ms)
+[ RUN      ] AnthropicIntegrationTest.TextGenerationWithParameters
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:85: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.TextGenerationWithParameters (0 ms)
+[ RUN      ] AnthropicIntegrationTest.ConversationWithMessages
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:106: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.ConversationWithMessages (0 ms)
+[ RUN      ] AnthropicIntegrationTest.DifferentModelSupport
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:133: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.DifferentModelSupport (0 ms)
+[ RUN      ] AnthropicIntegrationTest.InvalidApiKey
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:161: Skipped
+Set QCODE_LIVE_TESTS=1 to hit api.anthropic.com
+
+[  SKIPPED ] AnthropicIntegrationTest.InvalidApiKey (0 ms)
+[ RUN      ] AnthropicIntegrationTest.InvalidModel
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:178: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.InvalidModel (0 ms)
+[ RUN      ] AnthropicIntegrationTest.RateLimitHandling
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:194: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.RateLimitHandling (0 ms)
+[ RUN      ] AnthropicIntegrationTest.BasicStreaming
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:217: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.BasicStreaming (0 ms)
+[ RUN      ] AnthropicIntegrationTest.ConcurrentRequests
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:249: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.ConcurrentRequests (0 ms)
+[ RUN      ] AnthropicIntegrationTest.LargePromptHandling
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:275: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.LargePromptHandling (0 ms)
+[ RUN      ] AnthropicIntegrationTest.CustomBaseUrl
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:295: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.CustomBaseUrl (0 ms)
+[ RUN      ] AnthropicIntegrationTest.EmptyPrompt
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:314: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.EmptyPrompt (0 ms)
+[ RUN      ] AnthropicIntegrationTest.VeryLongResponse
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:329: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.VeryLongResponse (0 ms)
+[ RUN      ] AnthropicIntegrationTest.NetworkTimeout
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:348: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.NetworkTimeout (0 ms)
+[ RUN      ] AnthropicIntegrationTest.NetworkFailure
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:371: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.NetworkFailure (0 ms)
+[ RUN      ] AnthropicIntegrationTest.MaxTokensRequired
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:427: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.MaxTokensRequired (0 ms)
+[ RUN      ] AnthropicIntegrationTest.SystemMessageHandling
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:444: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.SystemMessageHandling (0 ms)
+[ RUN      ] AnthropicIntegrationTest.DefaultModelGeneration
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:463: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.DefaultModelGeneration (0 ms)
+[ RUN      ] AnthropicIntegrationTest.DefaultModelStreaming
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:489: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicIntegrationTest.DefaultModelStreaming (0 ms)
+[----------] 20 tests from AnthropicIntegrationTest (0 ms total)
+
+[----------] 1 test from AnthropicEnvironmentConfigTest
+[ RUN      ] AnthropicEnvironmentConfigTest.ConfigurationFromEnvironment
+/home/abhi/project/qcode/tests/integration/anthropic_integration_test.cpp:420: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicEnvironmentConfigTest.ConfigurationFromEnvironment (0 ms)
+[----------] 1 test from AnthropicEnvironmentConfigTest (0 ms total)
+
+[----------] 1 test from OpenAISpecificToolTest
+[ RUN      ] OpenAISpecificToolTest.ToolChoiceNoneSupport
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:654: Skipped
+No OPENAI_API_KEY environment variable set
+
+[  SKIPPED ] OpenAISpecificToolTest.ToolChoiceNoneSupport (0 ms)
+[----------] 1 test from OpenAISpecificToolTest (0 ms total)
+
+[----------] 1 test from AnthropicSpecificToolTest
+[ RUN      ] AnthropicSpecificToolTest.MaxTokensRequiredWithTools
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:693: Skipped
+No ANTHROPIC_API_KEY environment variable set
+
+[  SKIPPED ] AnthropicSpecificToolTest.MaxTokensRequiredWithTools (0 ms)
+[----------] 1 test from AnthropicSpecificToolTest (0 ms total)
+
+[----------] 26 tests from ProviderTests/ToolCallingIntegrationTest
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.SingleToolCall/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:168: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.SingleToolCall/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.SingleToolCall/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:168: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.SingleToolCall/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.MultipleDifferentToolCalls/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:201: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.MultipleDifferentToolCalls/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.MultipleDifferentToolCalls/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:201: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.MultipleDifferentToolCalls/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ForcedToolChoice/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:240: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ForcedToolChoice/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ForcedToolChoice/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:240: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ForcedToolChoice/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.AutoToolChoice/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:266: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AutoToolChoice/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.AutoToolChoice/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:266: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AutoToolChoice/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.NoToolChoice/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:300: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.NoToolChoice/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.NoToolChoice/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:300: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.NoToolChoice/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.RequiredToolChoice/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:325: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.RequiredToolChoice/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.RequiredToolChoice/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:325: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.RequiredToolChoice/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ComplexToolParameters/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:350: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ComplexToolParameters/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ComplexToolParameters/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:350: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ComplexToolParameters/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionResults/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:383: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionResults/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionResults/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:383: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionResults/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.AsyncToolExecution/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:418: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AsyncToolExecution/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.AsyncToolExecution/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:418: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AsyncToolExecution/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionError/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:449: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionError/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionError/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:449: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionError/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.InvalidToolArguments/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:489: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.InvalidToolArguments/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.InvalidToolArguments/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:489: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.InvalidToolArguments/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ConcurrentToolCalls/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:530: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ConcurrentToolCalls/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ConcurrentToolCalls/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:530: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ConcurrentToolCalls/anthropic (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ToolSchemaValidation/openai
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:564: Skipped
+No API key set for openai
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolSchemaValidation/openai (0 ms)
+[ RUN      ] ProviderTests/ToolCallingIntegrationTest.ToolSchemaValidation/anthropic
+/home/abhi/project/qcode/tests/integration/tool_calling_integration_test.cpp:564: Skipped
+No API key set for anthropic
+
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolSchemaValidation/anthropic (0 ms)
+[----------] 26 tests from ProviderTests/ToolCallingIntegrationTest (6 ms total)
+
+[----------] Global test environment tear-down
+[==========] 337 tests from 46 test suites ran. (21878 ms total)
+[  PASSED  ] 262 tests.
+[  SKIPPED ] 75 tests, listed below:
+[  SKIPPED ] RegistryTest.OpenCodeOpenRouterE2E
+[  SKIPPED ] RegistryTest.OpenCodeGoE2E
+[  SKIPPED ] RegistryTest.OpenCodeZenE2E
+[  SKIPPED ] SessionStore.ConcurrentChildWriter
+[  SKIPPED ] AntigravityKeyringTest.LiveKeyringRestoresTokenFile
+[  SKIPPED ] BashToolScopeTest.AbortKillsScopedChildAndScopeDisappears
+[  SKIPPED ] OpenAIIntegrationTest.BasicTextGeneration
+[  SKIPPED ] OpenAIIntegrationTest.TextGenerationWithSystemPrompt
+[  SKIPPED ] OpenAIIntegrationTest.TextGenerationWithParameters
+[  SKIPPED ] OpenAIIntegrationTest.ConversationWithMessages
+[  SKIPPED ] OpenAIIntegrationTest.DifferentModelSupport
+[  SKIPPED ] OpenAIIntegrationTest.InvalidApiKey
+[  SKIPPED ] OpenAIIntegrationTest.InvalidModel
+[  SKIPPED ] OpenAIIntegrationTest.RateLimitHandling
+[  SKIPPED ] OpenAIIntegrationTest.BasicStreaming
+[  SKIPPED ] OpenAIIntegrationTest.ConcurrentRequests
+[  SKIPPED ] OpenAIIntegrationTest.LargePromptHandling
+[  SKIPPED ] OpenAIIntegrationTest.CustomBaseUrl
+[  SKIPPED ] OpenAIIntegrationTest.EmptyPrompt
+[  SKIPPED ] OpenAIIntegrationTest.VeryLongResponse
+[  SKIPPED ] OpenAIIntegrationTest.NetworkTimeout
+[  SKIPPED ] OpenAIIntegrationTest.NetworkFailure
+[  SKIPPED ] OpenAIIntegrationTest.DefaultModelGeneration
+[  SKIPPED ] OpenAIIntegrationTest.DefaultModelStreaming
+[  SKIPPED ] EnvironmentConfigTest.ConfigurationFromEnvironment
+[  SKIPPED ] EnvironmentConfigTest.DefaultClientCreation
+[  SKIPPED ] AnthropicIntegrationTest.BasicTextGeneration
+[  SKIPPED ] AnthropicIntegrationTest.TextGenerationWithSystemPrompt
+[  SKIPPED ] AnthropicIntegrationTest.TextGenerationWithParameters
+[  SKIPPED ] AnthropicIntegrationTest.ConversationWithMessages
+[  SKIPPED ] AnthropicIntegrationTest.DifferentModelSupport
+[  SKIPPED ] AnthropicIntegrationTest.InvalidApiKey
+[  SKIPPED ] AnthropicIntegrationTest.InvalidModel
+[  SKIPPED ] AnthropicIntegrationTest.RateLimitHandling
+[  SKIPPED ] AnthropicIntegrationTest.BasicStreaming
+[  SKIPPED ] AnthropicIntegrationTest.ConcurrentRequests
+[  SKIPPED ] AnthropicIntegrationTest.LargePromptHandling
+[  SKIPPED ] AnthropicIntegrationTest.CustomBaseUrl
+[  SKIPPED ] AnthropicIntegrationTest.EmptyPrompt
+[  SKIPPED ] AnthropicIntegrationTest.VeryLongResponse
+[  SKIPPED ] AnthropicIntegrationTest.NetworkTimeout
+[  SKIPPED ] AnthropicIntegrationTest.NetworkFailure
+[  SKIPPED ] AnthropicIntegrationTest.MaxTokensRequired
+[  SKIPPED ] AnthropicIntegrationTest.SystemMessageHandling
+[  SKIPPED ] AnthropicIntegrationTest.DefaultModelGeneration
+[  SKIPPED ] AnthropicIntegrationTest.DefaultModelStreaming
+[  SKIPPED ] AnthropicEnvironmentConfigTest.ConfigurationFromEnvironment
+[  SKIPPED ] OpenAISpecificToolTest.ToolChoiceNoneSupport
+[  SKIPPED ] AnthropicSpecificToolTest.MaxTokensRequiredWithTools
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.SingleToolCall/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.SingleToolCall/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.MultipleDifferentToolCalls/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.MultipleDifferentToolCalls/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ForcedToolChoice/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ForcedToolChoice/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AutoToolChoice/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AutoToolChoice/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.NoToolChoice/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.NoToolChoice/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.RequiredToolChoice/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.RequiredToolChoice/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ComplexToolParameters/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ComplexToolParameters/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionResults/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionResults/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AsyncToolExecution/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.AsyncToolExecution/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionError/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolExecutionError/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.InvalidToolArguments/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.InvalidToolArguments/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ConcurrentToolCalls/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ConcurrentToolCalls/anthropic
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolSchemaValidation/openai
+[  SKIPPED ] ProviderTests/ToolCallingIntegrationTest.ToolSchemaValidation/anthropic

@@ -1,0 +1,22 @@
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 347: OrchestratorSmokeServe
+1/4 Test #347: OrchestratorSmokeServe ...........   Passed    1.04 sec
+    Start 348: InterruptSmokeServe
+2/4 Test #348: InterruptSmokeServe ..............   Passed    0.54 sec
+    Start 349: SubagentMemorySmoke
+3/4 Test #349: SubagentMemorySmoke ..............   Passed   13.44 sec
+    Start 350: WebuiStopSmoke
+4/4 Test #350: WebuiStopSmoke ...................***Skipped   0.26 sec
+
+100% tests passed out of 4
+
+Label Time Summary:
+smoke    =  15.28 sec*proc (4 tests)
+
+Total Test time (real) =  15.29 sec
+
+The following tests did not run:
+	350 - WebuiStopSmoke (Skipped)
+1/2 Test #345: PerfGuardServe    Passed   13.05 sec
+2/2 Test #346: RouteRobustnessServe    Passed   11.96 sec
+100% tests passed out of 2

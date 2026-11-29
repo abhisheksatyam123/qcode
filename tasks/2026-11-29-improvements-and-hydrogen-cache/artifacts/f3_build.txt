@@ -1,0 +1,5 @@
+Scope command line contains environment variable, which is not expanded by default for now, but will be expanded by default in the future. Use --expand-environment=yes/no to explicitly control it as needed.
+Running as unit: run-p263518-i263519.scope; invocation ID: 7d20fc830ea445139ee65167e8550842
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+exit=0

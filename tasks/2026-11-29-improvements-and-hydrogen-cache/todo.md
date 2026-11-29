@@ -1,12 +1,16 @@
 # Further improvements; is prompt caching working on Gemini Hydrogen?
 
-- Status: active
+- Status: done
 - Created: 2026-11-29
 - Goal: "Do you find any other scope of improvement ? is prompt caching working with gemini hydrogen model ?"
 
 ## Tasks
 - [x] H1 [lead] gather evidence: earlier Hydrogen cache probes, live per-call cache stats, request shaping for antigravity
-- [ ] H2 [user] choose which improvements to implement (I1-I8 in Systems)
+- [x] H2 [lead] scope: implement I1-I4 (recommended; user said continue without further questions); I5-I8 stay suggestions
+- [x] F1 [sub haiku] I1 Antigravity token keyring fallback (config.cpp, dlopen libsecret)
+- [x] F2 [sub haiku] I2 generate on unknown session -> 404; I3 "quota reached" fails fast
+- [x] F3 [sub haiku] I4 Anthropic stall: align transport/consumer timeouts, log once
+- [x] F4 [lead] verify, release build, commit/push, deploy-when-idle
 
 ## Systems
 - Hydrogen = `antigravity:gemini-4-hydrogen-sonar` (Gemini implicit caching, content-keyed). `gemini-web:gemini-4-hydrogen` is the web UI bridge: it reports no usage and has tool_call false, so caching is n/a there.
@@ -28,7 +32,19 @@
   - I8 Earlier suggestions: lazy three.js/hero3d; CPPHTTPLIB_THREAD_POOL_COUNT 64; release RPATH/conda deps; Android duplicate .so.
 
 ## Result
+- Commit `a21bc465` fix: Hydrogen login from the keyring, 404 for unknown sessions, fail fast on quota, earlier stall detection (main -> github/main).
+- Verified: qcode_tests 337/262/75/0; ctest smokes OrchestratorSmokeServe, InterruptSmokeServe, SubagentMemorySmoke, PerfGuardServe, RouteRobustnessServe pass; release build 10,470,104 B; live :9097 with empty HOME: token restored from the keyring (0600), Hydrogen replied OK, unknown session -> 404.
+- Deploy: qcode-deploy-when-idle-1795970865 (waits for idle).
+- Open: F3 found the 240 s stall = 2x the 120 s read timeout, mechanism not identified in httplib; the read timeout is now 105 s, but a 2x pattern would still be 210 s > the 150 s consumer limit. I5-I8 remain suggestions.
 
 ## Log
 - 2026-11-29 21:50 [lead] task opened.
 - 2026-11-29 21:55 [lead] Hydrogen caching confirmed: 80.9% on real traffic; live probe on the deployed build shows cross-session hits (cached ≈ prompt − 2k). Token file had vanished again; restored from the keyring. Logged improvement candidates I1-I8.
+- 2026-11-29 22:00 [lead] launching F1-F3 on anthropic:claude-haiku-5-5 (disjoint files).
+- 2026-11-29 22:08 [F1] keyring fallback in config.cpp (dlopen libsecret, 0600 atomic restore, 60s failure backoff, QCODE_DISABLE_KEYRING); tests/unit/antigravity_keyring_test.cpp; qcode_tests 337 ran/262 pass/75 skip/0 fail; live keyring test PASS (token_length=260, 0600)
+- 2026-11-29 22:09 [sub] done (anthropic:claude-haiku-5-5): F1 antigravity keyring fallback
+- 2026-11-29 22:10 [F3] anthropic stall: read timeout = min(120, idle-15) floor 30 (stream_timeout.h, anthropic_stream.cpp:228); idle-timeout ERROR logged once per stream (anthropic + openai poll_event); new tests/unit/stream_read_timeout_test.cpp; qcode_tests 337 ran/262 pass/75 skip/0 fail
+- 2026-11-29 22:09 [sub] done (anthropic:claude-haiku-5-5): F3 anthropic stall timeouts
+- 2026-11-29 22:09 [F2] I2: handle_generate returns 404 'session not found' for unknown sessions (no caller relies on lazy rows); I3: shared is_quota_lockout_message (errors.h) fails fast in retry, coordinator, task_tool; unit 337 ran/262 pass/75 skip/0 fail; live 404 checked on :9096 (stopped).
+- 2026-11-29 22:09 [sub] done (anthropic:claude-haiku-5-5): F2 unknown-session 404 + quota
+- 2026-11-29 22:20 [lead] F1-F3 done on haiku (no fallback). Verified, committed a21bc465, deploy queued qcode-deploy-when-idle-1795970865.
