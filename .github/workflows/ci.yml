@@ -11,22 +11,22 @@ jobs:
   webui:
     name: WebUI
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    # apps/webui has no dependencies and no bundler step: the server serves
+    # the sources in apps/webui/src directly, so there is nothing to `npm ci`
+    # or build. Run its node:test suite (`package.json` "test" script).
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20
-        cache: npm
-        cache-dependency-path: apps/webui/package-lock.json
+        node-version: 22
 
-    - name: Verify WebUI build
+    - name: Run WebUI tests
       working-directory: apps/webui
-      run: |
-        npm ci
-        npm run build
+      run: node --test test/*.test.js
 
   ci:
     name: CI Pipeline

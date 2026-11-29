@@ -8,6 +8,7 @@
 #include <qcode/session/session_store.h>
 #include <qcode/tools/tool_catalog.h>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <chrono>
