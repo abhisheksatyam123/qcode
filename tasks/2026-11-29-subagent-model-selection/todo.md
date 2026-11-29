@@ -23,6 +23,8 @@
 ## Result
 - Commit `f247c432` fix(subagents): one model per run, no silent fallback; retry stalls, fail fast on lockouts (main -> github/main). Files: generation_service.cpp (run_subagent_turn: one model, no fallback, errors prefixed provider:model), task_tool.cpp (no fallback metadata; lockout not transient), errors.h (timeout-waiting retryable, lockout not), multi_step_coordinator.cpp (lockout not retried), config.cpp (catalog header states the policy), tests (subagent_no_fallback_test.cpp replaces model_fallback_visibility_test.cpp; retryable_errors_test.cpp), docs/architecture.md.
 - Deploy: qcode-deploy-when-idle-1795961484 deployed 19:42:57 (deploy OK); /usr/sbin/qcode == release build (cmp), qcode-server active since 19:42:55, :9080 /providers 200, new catalog text present in the binary.
+- CI: run 46280637935 (e1ed3218) green on all 4 jobs. Previous run 46268292429 (ff7f27da) failed only OrchestratorSmokeTui, a flaky test: locally 4/6 and 1/3 passes on the same binary; when it fails the TUI hangs on "Stopping… (Esc again to force)" for more than 5 s; when it passes Esc stops in ~220 ms.
+- Follow-up: fix the OrchestratorSmokeTui Esc-stop flake (intermittent slow graceful stop).
 - Follow-up: main-turn failover (select_fallback_candidate) may pick tool_call:false models (gemini-web) and hang.
 
 ## Log
@@ -34,3 +36,4 @@
 - 2026-11-29 19:31 [sub] done (anthropic:claude-opus-5-5): S2 remove subagent auto-fallback
 - 2026-11-29 19:45 [lead] S2 (opus fallback by old server) + S3 (haiku) verified: tests 327/253/74/0, release built, deploy queued qcode-deploy-when-idle-1795961484.
 - 2026-11-29 19:55 [lead] committed f247c432; deploy confirmed (19:42:57 OK); pushing.
+- 2026-11-29 21:45 [lead] CI green for e1ed3218. Logged the OrchestratorSmokeTui flake (it was the only failure on ff7f27da) as a follow-up.

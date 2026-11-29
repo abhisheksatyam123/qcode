@@ -33,3 +33,12 @@
 - 2026-11-29 14:53 [sub] done (anthropic:claude-haiku-5-5): Q3 queued prompts UI redesign
 - 2026-11-29 15:00 [lead] Q2 verified: 320/247/0, bun 248, Playwright light/dark/mobile + remove + after-turn + offline; UI redesign live in build tree after manual webui copy.
 - 2026-11-29 15:05 [lead] committed+pushed 8ed8e28e (both tasks), CMake webui-assets target verified in both trees, deploy-when-idle-1795944895 scheduled.
+- 2026-11-29 21:25 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:26 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:26 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:28 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:28 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:29 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:29 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:29 [sub] done (openai:gpt-4o-mini): A
+- 2026-11-29 21:29 [sub] done (openai:gpt-4o-mini): A
