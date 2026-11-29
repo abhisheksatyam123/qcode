@@ -377,10 +377,13 @@ void forget_finished(const std::string& id) {
 }
 
 // Errors a retry can fix: rate limits, overload, timeouts and dropped connections.
+// A "lockout" (provider Retry-After of minutes or hours) is not transient: the
+// caller resumes the task on another model instead.
 bool is_transient_error(const std::string& text) {
   std::string lower = text;
   std::transform(lower.begin(), lower.end(), lower.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (lower.find("lockout") != std::string::npos) return false;
   for (const char* marker :
        {"429", "rate limit", "rate_limit", "overloaded", "502", "503", "504", "timed out",
         "timeout", "connection reset", "temporarily unavailable"}) {
@@ -741,11 +744,6 @@ JsonValue finish_task(const std::string& session_id, const std::string& title,
     used_model = sub["provider"].get<std::string>() + ":" + used_model;
   }
   JsonValue metadata = {{"sessionId", session_id}, {"task_id", session_id}, {"model", used_model}};
-  // run_subagent_turn may have switched models silently; carry its fallback
-  // record into the result metadata so the caller can see what actually ran.
-  if (sub.contains("fallback") && sub["fallback"].is_object()) {
-    metadata["fallback"] = sub["fallback"];
-  }
   if (sub.value("killed", false)) {
     const std::string partial = sub.value("output", std::string());
     const std::string stored = std::string(kKilledMarker) + "\n" +

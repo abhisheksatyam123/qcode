@@ -14,6 +14,7 @@ add_executable(qcode_tests
     unit/anthropic_sse_fast_path_test.cpp
     unit/task_tool_contract_test.cpp
     unit/task_notes_test.cpp
+    unit/retryable_errors_test.cpp
     unit/compaction_task_folder_test.cpp
     unit/bus_json_codec_test.cpp
     unit/session_store_test.cpp
@@ -23,7 +24,7 @@ add_executable(qcode_tests
     unit/net_dial_test.cpp
     unit/tool_catalog_test.cpp
     unit/environment_info_test.cpp
-    unit/model_fallback_visibility_test.cpp
+    unit/subagent_no_fallback_test.cpp
     unit/image_fit_test.cpp
     unit/commands_test.cpp
     unit/bash_guardrail_test.cpp

@@ -1007,12 +1007,13 @@ std::string format_provider_catalog_for_prompt(
 
     const bool has_self = !current_provider_id.empty() && !current_model_id.empty();
     std::string out = "### Models for subagents (from opencode.json)\n\n";
-    out += "Pick the provider:model that fits each task (capability, speed, cost) and pass "
-           "it as `model` to `task`. Omit `model` to use your own";
+    out += "Pick the provider:model that fits each task (capability, speed, cost); pass it as "
+           "`model` to `task`, or omit it for your own";
     if (has_self) {
         out += " (`" + std::string(current_provider_id) + ":" + std::string(current_model_id) + "`)";
     }
-    out += ". Prices are USD per 1M input/output tokens.\n\n";
+    out += ". No automatic fallback: failures return an error; resume with `task_id` and another "
+           "`model`. Prices: USD per 1M input/output tokens.\n\n";
     char price[64];
     for (const auto& provider : catalog) {
         std::string lines;

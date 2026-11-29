@@ -332,8 +332,10 @@ std::string subagent_system_prompt(const SubagentEnv& env, const std::string& ta
   return s;
 }
 
-// One subagent turn on one model: the one named in args["model"], else the
-// caller's. No fallback: an error goes back to the caller, which decides.
+// One subagent turn on exactly one model: args["model"] when given (an unknown
+// or unusable model is an error), else the lead's own model. There is no
+// fallback to another model: any error is returned as {"error": ...} and the
+// caller decides (e.g. resume the task_id with a different model).
 static JsonValue run_subagent_turn(const SubagentEnv& env,
                                    std::shared_ptr<std::atomic<bool>> abort_flag,
                                    const JsonValue& args) {
@@ -346,18 +348,8 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
   const std::string sub_session_id = args.value("session_id", "");
 
   const std::string requested_model_arg = args.value("model", "");
-  std::string fallback_from;
-  std::string fallback_reason;
   SubagentTarget target = resolve_subagent_target(
       requested_model_arg, *env.providers, env.provider_id, env.model_id);
-  if (!target.provider && !env.model_id.empty() && requested_model_arg != env.model_id) {
-    LOG_WARN("run_subagent_turn: requested model '{}' not found, falling back to lead model '{}:{}'",
-             requested_model_arg, env.provider_id, env.model_id);
-    fallback_from = requested_model_arg;
-    fallback_reason = target.error.empty() ? "model not found" : target.error;
-    target = resolve_subagent_target(
-        env.model_id, *env.providers, env.provider_id, env.model_id);
-  }
   if (!target.provider) {
     return JsonValue{{"error", target.error.empty() ? "No provider for the subagent"
                                                     : target.error}};
@@ -369,23 +361,10 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
   try {
     ResolvedModelClient resolved =
         resolve_model_client(*target_provider, target_model_info, target_model_id, "");
-    if (!resolved.ok() && !env.model_id.empty() && target_model_id != env.model_id) {
-      LOG_WARN("run_subagent_turn: client resolution failed for '{}' ({}), falling back to lead model '{}:{}'",
-               target_model_id, resolved.error, env.provider_id, env.model_id);
-      if (fallback_from.empty()) {
-        fallback_from = target_provider->id + ":" + target_model_id;
-        fallback_reason = resolved.error;
-      }
-      const SubagentTarget fallback_target = resolve_subagent_target(
-          env.model_id, *env.providers, env.provider_id, env.model_id);
-      if (fallback_target.provider) {
-        target_provider = fallback_target.provider;
-        target_model_info = fallback_target.model_info;
-        target_model_id = fallback_target.model_id;
-        resolved = resolve_model_client(*target_provider, target_model_info, target_model_id, "");
-      }
+    if (!resolved.ok()) {
+      return JsonValue{{"error", target_provider->id + ":" + target_model_id + ": " +
+                                     resolved.error}};
     }
-    if (!resolved.ok()) return JsonValue{{"error", resolved.error}};
     qcode::Client subagent_client = std::move(resolved.client);
 
     // Route this thread's logs to the child's own session file for the
@@ -490,79 +469,10 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
 
     if (abort_flag->load()) return JsonValue{{"error", "Subagent cancelled due to abort flag"}};
     if (!res.is_success()) {
-      if (!env.model_id.empty() && target_model_id != env.model_id && !abort_flag->load()) {
-        LOG_WARN("run_subagent_turn: subagent failed on '{}' ({}), retrying on lead model '{}:{}'",
-                 target_model_id, res.error_message(), env.provider_id, env.model_id);
-        if (fallback_from.empty()) {
-          fallback_from = target_provider->id + ":" + target_model_id;
-          fallback_reason = res.error_message();
-        }
-        const SubagentTarget fallback_target = resolve_subagent_target(
-            env.model_id, *env.providers, env.provider_id, env.model_id);
-        if (fallback_target.provider) {
-          ResolvedModelClient fallback_res = resolve_model_client(
-              *fallback_target.provider, fallback_target.model_info, fallback_target.model_id, "");
-          if (fallback_res.ok()) {
-            qcode::Client lead_client = std::move(fallback_res.client);
-            auto lead_generate = [&lead_client](GenerateOptions step_opts) {
-              step_opts.max_steps = 1;
-              return lead_client.generate_text(step_opts);
-            };
-            res = MultiStepCoordinator::execute_multi_step(
-                sub_opts, lead_generate,
-                MultiStepCoordinator::AutoCompact{
-                    .threshold = compaction::auto_compact_threshold(fallback_target.model_info),
-                    .on_compacted =
-                        [&sub_session_id](const std::string& message) {
-                          if (!sub_session_id.empty()) {
-                            qcode::session::save_message(sub_session_id, "User", message);
-                          }
-                        }});
-            target_provider = fallback_target.provider;
-            target_model_id = fallback_target.model_id;
-          }
-        }
-      }
-
-      // If still not successful and env.providers is present, pick the best rated fallback candidate
-      if (!res.is_success() && env.providers && !abort_flag->load()) {
-        std::set<std::string> tried = {target_provider->id + ":" + target_model_id};
-        if (!env.model_id.empty()) tried.insert(env.provider_id + ":" + env.model_id);
-        if (auto fallback = select_fallback_candidate(*env.providers, target_provider->id, target_model_id, tried)) {
-          ResolvedModelClient fallback_res = resolve_model_client(
-              *fallback->provider, fallback->model_info, fallback->model_id, sub_session_id);
-          if (fallback_res.ok()) {
-            LOG_WARN("run_subagent_turn: subagent failed on '{}:{}' ({}), retrying on fallback model '{}:{}'",
-                     target_provider->id, target_model_id, res.error_message(),
-                     fallback->provider->id, fallback->model_id);
-            if (fallback_from.empty()) {
-              fallback_from = target_provider->id + ":" + target_model_id;
-              fallback_reason = res.error_message();
-            }
-            qcode::Client fallback_client = std::move(fallback_res.client);
-            auto fallback_generate = [&fallback_client](GenerateOptions step_opts) {
-              step_opts.max_steps = 1;
-              return fallback_client.generate_text(step_opts);
-            };
-            res = MultiStepCoordinator::execute_multi_step(
-                sub_opts, fallback_generate,
-                MultiStepCoordinator::AutoCompact{
-                    .threshold = compaction::auto_compact_threshold(fallback->model_info),
-                    .on_compacted =
-                        [&sub_session_id](const std::string& message) {
-                          if (!sub_session_id.empty()) {
-                            qcode::session::save_message(sub_session_id, "User", message);
-                          }
-                        }});
-            target_provider = fallback->provider;
-            target_model_id = fallback->model_id;
-          }
-        }
-      }
-    }
-    if (!res.is_success()) {
-      return JsonValue{{"error", !res.error_message().empty() ? res.error_message()
-                                                              : "subagent generation failed"}};
+      const std::string message = !res.error_message().empty()
+                                      ? res.error_message()
+                                      : "subagent generation failed";
+      return JsonValue{{"error", target_provider->id + ":" + target_model_id + ": " + message}};
     }
     if (res.text.find_first_not_of(" \t\r\n") == std::string::npos) {
       return JsonValue{{"error", "empty output"}};
@@ -573,22 +483,9 @@ static JsonValue run_subagent_turn(const SubagentEnv& env,
                                     "done (" + target_provider->id + ":" + target_model_id +
                                         "): " + label.substr(0, 120));
     }
-    std::string output_text = res.text;
-    const std::string used_model_full = target_provider->id + ":" + target_model_id;
-    const std::string fallback_error =
-        fallback_reason.empty() ? "unknown error" : fallback_reason;
-    if (!fallback_from.empty()) {
-      output_text = "[model fallback: requested " + fallback_from + " failed (" +
-                    fallback_error + "); ran on " + used_model_full + "]\n\n" + output_text;
-    }
-    JsonValue out{{"output", output_text},
+    JsonValue out{{"output", res.text},
                   {"provider", target_provider->id},
                   {"model", target_model_id}};
-    if (!fallback_from.empty()) {
-      out["fallback"] = JsonValue{{"requested", fallback_from},
-                                  {"error", fallback_error},
-                                  {"used", used_model_full}};
-    }
     return out;
   } catch (const std::exception& e) {
     return JsonValue{{"error", std::string("subagent crashed: ") + e.what()}};

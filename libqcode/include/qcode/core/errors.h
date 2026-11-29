@@ -257,6 +257,11 @@ namespace qcode {
   lower.reserve(msg.size());
   for (char c : msg) lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
 
+  // Extended rate-limit lockout ("Rate limit / quota lockout: upstream requested
+  // Retry-After of Ns"). Its wait is far beyond any retry budget, so it fails
+  // fast. Checked first: the text also contains "rate limit".
+  if (lower.find("lockout") != std::string::npos) return false;
+
   // Rate limiting / capacity
   const bool rate_or_capacity =
       lower.find("rate increased too quickly") != std::string::npos ||
@@ -306,6 +311,8 @@ namespace qcode {
         if (lower.find(needle) != std::string::npos) return true;
       }
     }
+    // Provider stream idle timeout: "Timeout waiting for next event".
+    if (lower.find("timeout waiting") != std::string::npos) return true;
     // Bare "<word> timeout" style messages (e.g. "... request timeout").
     if (lower == "timeout") return true;
     if (lower.find("timeout") != std::string::npos &&
