@@ -24,6 +24,7 @@
 #include <unistd.h>
 #include <cstdlib>
 #include <optional>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -1130,6 +1131,56 @@ TEST_F(ServerRoutesTest, SessionSystemPromptEndpoint) {
 
     const std::string turn_prefix = j.value("turn_prefix", "");
     EXPECT_NE(turn_prefix.find("Orchestrator Mode"), std::string::npos);
+
+    // T48.1: the parts the prompt is assembled from, with their source.
+    ASSERT_TRUE(j.contains("prompt_parts"));
+    ASSERT_TRUE(j["prompt_parts"].is_array());
+    std::vector<std::string> part_names;
+    for (const auto& part : j["prompt_parts"]) {
+        part_names.push_back(part.value("name", ""));
+        EXPECT_EQ(part.value("source", ""), "builtin");
+    }
+    EXPECT_EQ(part_names,
+              (std::vector<std::string>{"orchestrator", "orchestrator-reminder"}));
+
+    // An override file is reported by its path and changes the prompt text.
+    {
+        const fs::path prompts_dir = fs::path(test_workspace_dir_) / "prompts";
+        fs::create_directories(prompts_dir);
+        {
+            std::ofstream(prompts_dir / "orchestrator.md") << "OVERRIDDEN IDENTITY\n";
+        }
+        RouteScopedEnvVar prompts("QCODE_PROMPTS_DIR");
+        prompts.set(prompts_dir.string());
+        auto overridden = client_->Get("/session/" + sid + "/system-prompt");
+        ASSERT_TRUE(overridden != nullptr);
+        ASSERT_EQ(overridden->status, 200);
+        auto oj = nlohmann::json::parse(overridden->body);
+        EXPECT_NE(oj.value("system_prompt", "").find("OVERRIDDEN IDENTITY"),
+                  std::string::npos);
+        ASSERT_TRUE(oj.contains("prompt_parts"));
+        ASSERT_FALSE(oj["prompt_parts"].empty());
+        EXPECT_EQ(oj["prompt_parts"][0].value("name", ""), "orchestrator");
+        EXPECT_EQ(oj["prompt_parts"][0].value("source", ""),
+                  (prompts_dir / "orchestrator.md").string());
+    }
+
+    // Normal mode lists its own identity only, and sends no per-turn reminder.
+    auto normal_mode = client_->Post("/session/" + sid + "/mode",
+                                     nlohmann::json({{"agent_mode", "normal"}}).dump(),
+                                     "application/json");
+    ASSERT_TRUE(normal_mode != nullptr);
+    ASSERT_EQ(normal_mode->status, 200);
+    auto normal_res = client_->Get("/session/" + sid + "/system-prompt");
+    ASSERT_TRUE(normal_res != nullptr);
+    ASSERT_EQ(normal_res->status, 200);
+    auto nj = nlohmann::json::parse(normal_res->body);
+    EXPECT_EQ(nj.value("agent_mode", ""), "normal");
+    EXPECT_EQ(nj.value("turn_prefix", std::string("x")), "");
+    ASSERT_TRUE(nj.contains("prompt_parts"));
+    ASSERT_EQ(nj["prompt_parts"].size(), 1u);
+    EXPECT_EQ(nj["prompt_parts"][0].value("name", ""), "normal");
+    EXPECT_EQ(nj["prompt_parts"][0].value("source", ""), "builtin");
 
     ASSERT_TRUE(j.contains("instructions"));
     ASSERT_TRUE(j["instructions"].is_array());

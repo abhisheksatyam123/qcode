@@ -99,6 +99,7 @@ target_sources(qcode-engine PRIVATE
     src/session/session_telemetry.cpp
     src/session/usage_stats.cpp
     src/session/system_prompt.cpp
+    src/session/prompt_files.cpp
     src/session/instructions.cpp
     src/session/task_notes.cpp
     src/session/git_workspace.cpp
@@ -116,6 +117,32 @@ target_sources(qcode-engine PRIVATE
     src/tools/multi_step_coordinator.cpp
     src/tools/tool_catalog.cpp
 )
+
+# ── Built-in prompt files (T48) ──
+# The prompt texts live as editable Markdown in libqcode/prompts/ and are
+# embedded into the engine at build time; editing a .md file triggers a
+# rebuild of the generated source.
+set(QCODE_PROMPT_FILES
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/orchestrator.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/normal.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/subagent.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/subagent-rules.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/orchestrator-reminder.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/compaction.md)
+set(QCODE_EMBEDDED_PROMPTS_CPP
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/prompt_files_builtin.cpp)
+add_custom_command(
+    OUTPUT ${QCODE_EMBEDDED_PROMPTS_CPP}
+    COMMAND ${CMAKE_COMMAND}
+            -DINPUT_DIR=${CMAKE_CURRENT_SOURCE_DIR}/prompts
+            -DOUTPUT_FILE=${QCODE_EMBEDDED_PROMPTS_CPP}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_prompts.cmake
+    DEPENDS
+        ${QCODE_PROMPT_FILES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_prompts.cmake
+    COMMENT "Embedding built-in prompts from libqcode/prompts/*.md"
+    VERBATIM)
+target_sources(qcode-engine PRIVATE ${QCODE_EMBEDDED_PROMPTS_CPP})
 
 # Keep third-party deps as BUILD_INTERFACE so install(EXPORT) does not require
 # them to be in an export set.

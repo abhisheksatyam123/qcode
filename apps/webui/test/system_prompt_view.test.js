@@ -90,6 +90,17 @@ test('viewer modal has instructions, collapsible prompt sections, copy and close
   assert.match(instructions, /opencode\.json "instructions"/);
   assert.match(instructions, /truncated/);
   assert.match(fnBody('bindSystemPromptModal'), /copyText\(/);
+  // T48.1: prompt parts list (name + built-in badge or override path).
+  assert.match(body, /systemPromptPartsHtml\(data\.prompt_parts\)/);
+  assert.ok(body.indexOf('systemPromptPartsHtml') < body.indexOf('Instructions'),
+    'prompt parts are listed above Instructions');
+  const parts = fnBody('systemPromptPartsHtml');
+  assert.match(parts, /Prompt parts/);
+  assert.match(parts, /sp-part-builtin/);
+  assert.match(parts, /built-in/);
+  assert.match(parts, /esc\(source\)/);
+  assert.match(parts, /sp-part-source/);
+  assert.match(parts, /if \(!Array\.isArray\(parts\) \|\| parts\.length === 0\) return '';/);
   assert.match(APP, /id="sp-close">Close<\/button>/);
   // Escape is handled by the shared modal keydown handler (closeModal).
   assert.match(APP, /if \(isModalOpen\(\)\) \{\n\s*e\.preventDefault\(\);\n\s*e\.stopPropagation\(\);\n\s*closeModal\(\);/);

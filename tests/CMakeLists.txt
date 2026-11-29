@@ -16,6 +16,7 @@ add_executable(qcode_tests
     unit/bus_json_codec_test.cpp
     unit/session_store_test.cpp
     unit/instructions_test.cpp
+    unit/prompt_files_test.cpp
     unit/multi_step_coordinator_test.cpp
     unit/net_dial_test.cpp
     unit/tool_catalog_test.cpp
@@ -47,6 +48,9 @@ add_executable(qcode_tests
     utils/mock_anthropic_client.cpp
     utils/test_fixtures.cpp
 )
+
+target_compile_definitions(qcode_tests PRIVATE
+    QCODE_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 target_link_libraries(qcode_tests
     PRIVATE

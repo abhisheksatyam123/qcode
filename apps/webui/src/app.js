@@ -2479,10 +2479,31 @@ function systemPromptMetaHtml(data) {
     + ' characters · ≈' + formatNumber(summary.approxTokens) + ' tokens</div>';
 }
 
+// T48.1: where each prompt part came from ("builtin" or an override path).
+// Rendered above Instructions; absent on older servers, in which case the
+// viewer stays exactly as before.
+function systemPromptPartsHtml(parts) {
+  if (!Array.isArray(parts) || parts.length === 0) return '';
+  return '<div class="sp-section-label">Prompt parts</div><div class="sp-parts">'
+    + parts.map((part) => {
+      const p = part || {};
+      const name = typeof p.name === 'string' ? p.name : '';
+      const source = typeof p.source === 'string' ? p.source : '';
+      const builtin = source === 'builtin';
+      const badge = builtin
+        ? '<span class="sp-tag sp-part-builtin">built-in</span>'
+        : '<span class="sp-part-source" title="' + esc(source) + '">'
+          + esc(source || 'override') + '</span>';
+      return '<div class="sp-part"><span class="sp-part-name">'
+        + esc(name || '(unnamed)') + '</span>' + badge + '</div>';
+    }).join('') + '</div>';
+}
+
 function systemPromptBodyHtml(data) {
   const prompt = typeof data.system_prompt === 'string' ? data.system_prompt : '';
   const turnPrefix = typeof data.turn_prefix === 'string' ? data.turn_prefix : '';
-  let html = '<div class="sp-section-label">Instructions</div>' + systemPromptInstructionsHtml(data.instructions);
+  let html = systemPromptPartsHtml(data.prompt_parts)
+    + '<div class="sp-section-label">Instructions</div>' + systemPromptInstructionsHtml(data.instructions);
   html += '<details class="sp-section" open><summary class="sp-section-head"><span>System prompt</span>'
     + '<button type="button" class="sp-copy" data-target="system">Copy</button></summary>'
     + '<pre class="sp-pre" id="sp-system-pre">' + esc(prompt) + '</pre></details>';

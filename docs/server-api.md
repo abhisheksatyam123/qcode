@@ -186,6 +186,11 @@ generate turn would send it. `system_prompt` is the identity, tool contract,
 and the [user/project instruction files](user-guide.md#custom-instructions);
 `turn_prefix` is the per-turn text `turn_prefix.cpp` appends (orchestrator
 reminder plus model catalog; empty for normal-mode and subagent sessions).
+`prompt_parts` lists the built-in prompt files the prompt was assembled from
+(`orchestrator`, `normal`, `subagent`, `subagent-rules`,
+`orchestrator-reminder`) with each part's source: `"builtin"` for the text
+embedded in the binary, or the absolute path of a runtime override file (see
+[Built-in prompts](user-guide.md#built-in-prompts)).
 `instructions` lists the loaded files without their content.
 
 - **Response (200 OK)**:
@@ -196,6 +201,10 @@ reminder plus model catalog; empty for normal-mode and subagent sessions).
     "workspace": "/home/user/project",
     "system_prompt": "### Identity\n\nYou are the Lead Orchestrator...",
     "turn_prefix": "\n\n<system-reminder>\n# Orchestrator Mode - System Reminder...",
+    "prompt_parts": [
+      {"name": "orchestrator", "source": "builtin"},
+      {"name": "orchestrator-reminder", "source": "builtin"}
+    ],
     "instructions": [
       {"path": "/home/user/.config/qcode/AGENTS.md", "scope": "global",
        "bytes": 812, "truncated": false},

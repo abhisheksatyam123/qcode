@@ -13,6 +13,7 @@
 #include <qcode/generation/turn_prefix.h>
 #include <qcode/session/system_prompt.h>
 #include <qcode/session/instructions.h>
+#include <qcode/session/prompt_files.h>
 #include <qcode/tools/task_tool.h>
 
 #include <nlohmann/json.hpp>
@@ -1094,6 +1095,23 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
             agent_mode);
     }
 
+    // Which built-in prompt parts the assembled prompt uses, and whether each
+    // came from the embedded default or a runtime override file.
+    nlohmann::json prompt_parts = nlohmann::json::array();
+    auto add_prompt_part = [&prompt_parts](const std::string& name) {
+        const qcode::PromptPart part = qcode::load_prompt(name);
+        prompt_parts.push_back({{"name", part.name}, {"source", part.source}});
+    };
+    if (is_subagent) {
+        add_prompt_part("subagent");
+        add_prompt_part("subagent-rules");
+    } else if (qcode::normalize_agent_mode(agent_mode) == qcode::kAgentModeNormal) {
+        add_prompt_part("normal");
+    } else {
+        add_prompt_part("orchestrator");
+    }
+    if (!turn_prefix.empty()) add_prompt_part("orchestrator-reminder");
+
     nlohmann::json instructions = nlohmann::json::array();
     for (const auto& file : qcode::load_instructions(workspace)) {
         instructions.push_back({{"path", file.path},
@@ -1108,6 +1126,7 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
         {"workspace", workspace},
         {"system_prompt", system_prompt},
         {"turn_prefix", turn_prefix},
+        {"prompt_parts", prompt_parts},
         {"instructions", instructions},
     };
     res.set_content(out.dump(), "application/json");

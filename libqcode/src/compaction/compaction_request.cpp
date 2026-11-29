@@ -6,6 +6,7 @@
 #include <qcode/generation/turn_prefix.h>
 #include <qcode/transform/provider_transform.h>
 #include <qcode/session/session_store.h>
+#include <qcode/session/prompt_files.h>
 #include <qcode/session/task_notes.h>
 
 #include <chrono>
@@ -18,41 +19,11 @@
 namespace qcode {
 namespace compaction {
 
-namespace {
-
-// Delivered as the FINAL user message of the replayed conversation — never
-// as a replacement system prompt — so the conversation's own system prompt,
-// tools and message prefix stay in front of it and the provider's warm
-// prefix cache is reused (dsh compaction-basic summarizer rule).
-const char* kDirective =
-    "You are now acting as a compaction engine for this AI coding assistant. "
-    "Condense the conversation ABOVE into a structured checkpoint (handoff "
-    "packet) so a fresh session can resume the work with no loss of "
-    "essential context.\n\n"
-    "Output EXACTLY the Markdown structure below: keep both sections, in "
-    "order. Use terse bullets, not prose paragraphs. Write \"(none)\" for an "
-    "empty section — never drop a section.\n\n"
-    "## Tasks\n"
-    "- [the user's requests and instructions; the task in progress right "
-    "now and its exact next step; other open tasks with the verified/current "
-    "state of each]\n\n"
-    "## Systems\n"
-    "- [concise facts that matter: code, APIs, data structures, files, "
-    "commands, verified evidence, blockers, and user preferences]\n\n"
-    "Rules:\n"
-    "- Preserve exact file paths, commands, error strings, identifiers, "
-    "numeric values, and user instructions — especially corrections and "
-    "feedback.\n"
-    "- Preserve the next actionable task, pending jobs, blockers, and "
-    "verified evidence.\n"
-    "- Do NOT mention this summarization request or that the context was "
-    "compacted.\n"
-    "- Output only the checkpoint text. Do NOT call any tool and take no "
-    "other action.\n";
-
-}  // namespace
-
-std::string directive() { return kDirective; }
+std::string directive() {
+  // Text: libqcode/prompts/compaction.md (or its override). The loader strips
+  // the file's final newline; the directive keeps it, as before.
+  return load_prompt("compaction").text + "\n";
+}
 
 std::string handoff_path(const std::string& session_id) {
   namespace fs = std::filesystem;

@@ -1,5 +1,7 @@
 #include <qcode/session/instructions.h>
 
+#include <qcode/session/prompt_files.h>
+
 #include <qcode/config/config.h>
 #include <qcode/core/logger.h>
 
@@ -179,17 +181,9 @@ std::string format_instructions_section(const std::vector<InstructionFile>& file
 }
 
 std::string subagent_rules_block() {
-  return
-      "### Rules\n\n"
-      "- Understand before changing: read the code and the task file first; do "
-      "not guess at how something works.\n"
-      "- Back every claim with code or a command's output (cite `file:line`). "
-      "Never invent.\n"
-      "- Verify (build/test) before reporting done, and say exactly what you "
-      "verified.\n"
-      "- Never run destructive actions (force push, `rm -rf`, history rewrites, "
-      "dropping data, restarting services). Ask the lead instead.\n"
-      "- Stay within the task's scope; report anything else instead of doing it.\n";
+  // Text: libqcode/prompts/subagent-rules.md (or its override). The loader
+  // drops the file's final newline; the block keeps one, as before.
+  return load_prompt("subagent-rules").text + "\n";
 }
 
 }  // namespace qcode

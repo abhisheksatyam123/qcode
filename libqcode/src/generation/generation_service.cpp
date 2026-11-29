@@ -1,4 +1,5 @@
 #include <qcode/generation/turn_prefix.h>
+#include <qcode/session/prompt_files.h>
 #include <qcode/generation/agent_mode.h>
 #include <qcode/generation/model_client.h>
 #include <qcode/tools/task_tool.h>
@@ -299,19 +300,17 @@ static std::string subagent_system_prompt(const SubagentEnv& env, const std::str
                                           const std::string& provider_id,
                                           const std::string& model_id,
                                           const std::string& description, bool vision) {
-  std::string s = "You are a subagent working for the orchestrator (the lead). Your task_id is " +
-                  task_id + "; you run on " + provider_id + ":" + model_id + ".\n";
-  if (!description.empty()) s += "Task: " + description + "\n";
-  s += "\n"
-       "- Work on your own. The orchestrator sees only your final message: end with a "
-       "clear, structured report (findings, changes, how you verified them).\n"
-       "- Do not ask the user. When you are blocked or need a decision, send a question "
-       "with task {action: \"message\", task_id: \"lead\", prompt: ...} and then "
-       "task {action: \"wait\"} for the reply.\n"
-       "- task {action: \"status\"} lists your sister subagents. Message a running "
-       "sister, or start (or resume) one for a separate sub-job.\n"
-       "- Messages from the lead or your sisters appear in the conversation as they "
-       "arrive.\n";
+  // Intro + bullets: libqcode/prompts/subagent.md (or its override). The
+  // description line expands to "Task: <description>\n" or nothing.
+  const std::string description_line =
+      description.empty() ? std::string() : "Task: " + description + "\n";
+  std::string s = qcode::expand_prompt_placeholders(
+      qcode::load_prompt("subagent").text,
+      {{"task_id", task_id},
+       {"provider", provider_id},
+       {"model", model_id},
+       {"description_line", description_line}});
+  s += "\n";  // the loader strips the file's final newline
   const auto notes = qcode::task_notes::resolve(env.workspace);
   if (notes.exists) {
     s += "- Task file: `" + notes.path +

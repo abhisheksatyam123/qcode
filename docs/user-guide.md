@@ -115,6 +115,37 @@ skipped. The files are not committed anywhere by qcode; they are plain
 Markdown you own. Use `GET /session/:id/system-prompt` (or the WebUI
 `/prompt` command) to see the exact assembled prompt.
 
+## Built-in prompts
+
+The built-in prompt texts live as plain Markdown files in the repository under
+`libqcode/prompts/`:
+
+| File | Used for |
+|------|----------|
+| `orchestrator.md` | orchestrator-mode identity |
+| `normal.md` | normal-mode identity |
+| `subagent.md` | subagent intro and bullets |
+| `subagent-rules.md` | the `### Rules` block every subagent prompt carries |
+| `orchestrator-reminder.md` | the per-turn orchestrator system reminder |
+| `compaction.md` | the compaction (handoff summary) directive |
+
+They are embedded into the binary at build time, so editing one triggers a
+rebuild and installed copies ship only the binary. Any of them can be
+overridden without a rebuild: put a file with the same name in
+`$QCODE_PROMPTS_DIR` when that variable is set, otherwise in
+`~/.config/qcode/prompts/`. An override is re-read on every turn (no restart)
+and applies to every session; files are capped at 64 KiB. As usual for
+Markdown, one trailing newline is not part of the text.
+
+`subagent.md` is a template. `{{task_id}}`, `{{provider}}` and `{{model}}`
+expand to the subagent's session id and model, and `{{description_line}}`
+expands to `Task: <description>` on its own line, or to nothing when the task
+has no description.
+
+Use `GET /session/:id/system-prompt` (or the WebUI `/prompt` command) to see
+the assembled prompt and the `prompt_parts` list, which names each part and
+says whether it came from `builtin` or from an override file.
+
 ## Keyboard shortcuts (TUI)
 
 | Key | Action |
