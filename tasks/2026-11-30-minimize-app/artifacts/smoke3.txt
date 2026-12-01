@@ -1,0 +1,21 @@
+Test project /home/abhi/projects/qcode/build/host-debug-tests
+    Start 270: OrchestratorSmokeServe
+1/5 Test #270: OrchestratorSmokeServe ...........   Passed    1.26 sec
+    Start 271: OrchestratorSmokeTui
+2/5 Test #271: OrchestratorSmokeTui .............   Passed   12.20 sec
+    Start 272: InterruptSmokeServe
+3/5 Test #272: InterruptSmokeServe ..............   Passed    0.82 sec
+    Start 273: SubagentMemorySmoke
+4/5 Test #273: SubagentMemorySmoke ..............   Passed   14.34 sec
+    Start 274: WebuiStopSmoke
+5/5 Test #274: WebuiStopSmoke ...................***Skipped   0.29 sec
+
+100% tests passed out of 5
+
+Label Time Summary:
+smoke    =  28.91 sec*proc (5 tests)
+
+Total Test time (real) =  28.94 sec
+
+The following tests did not run:
+	274 - WebuiStopSmoke (Skipped)

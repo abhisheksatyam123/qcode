@@ -257,7 +257,7 @@ bool handle_slash_command(
             }
         }
 
-        // 4. If query is a provider name/id alone (e.g. "anthropic", "cursor", "openrouter"), select that provider's default model
+        // 4. If query is a provider name/id alone (e.g. "anthropic", "openrouter"), select that provider's default model
         if (target_prov < 0) {
             std::string q = args;
             std::transform(q.begin(), q.end(), q.begin(), [](unsigned char c) { return std::tolower(c); });

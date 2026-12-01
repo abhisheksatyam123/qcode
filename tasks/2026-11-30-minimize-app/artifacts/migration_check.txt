@@ -1,0 +1,5 @@
+fresh served: False
+fresh db (user_version, study tables, total tables): (11, [], 8)
+real copy before: (11, ['study_attempts', 'study_chapters', 'study_courses', 'study_questions', 'study_topics'], 14)
+copy served: False
+real copy after: (11, ['study_attempts', 'study_chapters', 'study_courses', 'study_questions', 'study_topics'], 14)

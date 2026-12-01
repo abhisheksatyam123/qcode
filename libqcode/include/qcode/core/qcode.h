@@ -12,10 +12,6 @@
 #include <qcode/providers/anthropic.h>
 #endif
 
-#ifdef QCODE_HAS_CURSOR
-#include <qcode/providers/cursor.h>
-#endif
-
 #ifdef QCODE_HAS_ANTIGRAVITY
 #include <qcode/providers/antigravity.h>
 #endif

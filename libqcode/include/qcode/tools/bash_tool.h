@@ -87,8 +87,7 @@ inline JsonValue parameters() {
   p["workdir"] = JsonValue{
     {"type", "string"},
     {"description",
-     "Working directory. Defaults to the session workspace; on Android that is "
-     "the app sandbox ($HOME), not /."}
+     "Working directory. Defaults to the session workspace."}
   };
   p["timeout"] = JsonValue{
     {"type", "integer"},
@@ -159,7 +158,6 @@ ScopeConfig parse_scope_config(
 // Inputs to the availability decision, injected for testability.
 struct ScopeEnvironment {
   bool is_linux = true;
-  bool is_android = false;
   bool systemd_run_found = true;
   bool user_manager_reachable = true;
   bool probe_ok = true;

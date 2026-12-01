@@ -1,0 +1,33 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- Fast linker: lld
+-- Build type is 'Debug'
+-- Compiler is not EMSCRIPTEN
+-- Using the multi-header code from /home/abhi/project/qcode/third_party/nlohmann_json_patched/include/
+-- ┌─ FTXUI options ─────────────────────
+-- │ FTXUI_ENABLE_INSTALL     : ON
+-- │ FTXUI_BUILD_EXAMPLES     : OFF
+-- │ FTXUI_QUIET              : OFF
+-- │ FTXUI_BUILD_DOCS         : OFF
+-- │ FTXUI_BUILD_TESTS        : OFF
+-- │ FTXUI_BUILD_TESTS_FUZZER : OFF
+-- │ FTXUI_ENABLE_COVERAGE    : OFF
+-- │ FTXUI_DEV_WARNINGS       : OFF
+-- │ FTXUI_CLANG_TIDY         : OFF
+-- └─────────────────────────────────────
+-- 
+-- qcode 0.2.0 Configuration Summary
+--   Build type: Debug
+--   C++ standard: 20
+--   C++ named modules: OFF
+--   Build app: ON (qcode: tui | serve | prompt)
+--   Install prefix: /home/abhi/project/qcode/install
+--   Strict warnings: ON
+--   Sanitizers: OFF
+--   Fast linker: lld
+-- 
+-- Configuring done (0.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/abhi/projects/qcode/build/host-debug-tests
+[0/4] Re-checking globbed directories...
+[1/4] Copying WebUI next to qcode and pre-compressing it

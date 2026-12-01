@@ -16,7 +16,7 @@ struct ResolvedModelClient {
 };
 
 // Credentials are filled in like a lead turn: Antigravity / Anthropic OAuth
-// tokens, Cursor token, OPENROUTER_API_KEY / OPENAI_API_KEY when the config
+// tokens, OPENROUTER_API_KEY / OPENAI_API_KEY when the config
 // has no key. `session_id` keys transports that route by session (Zen).
 ResolvedModelClient resolve_model_client(const ProviderInfo& provider,
                                          const ModelInfo* model_info,

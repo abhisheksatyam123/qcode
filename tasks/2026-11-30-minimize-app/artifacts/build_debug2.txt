@@ -1,0 +1,53 @@
+[0/2] Re-checking globbed directories...
+-- GLOB mismatch!
+The following files were removed:
+  -/home/abhi/project/qcode/apps/webui/src/hero.js
+  -/home/abhi/project/qcode/apps/webui/src/hero.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/hero3d.js
+  -/home/abhi/project/qcode/apps/webui/src/hero3d.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/mirage.js
+  -/home/abhi/project/qcode/apps/webui/src/mirage.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/personality.js
+  -/home/abhi/project/qcode/apps/webui/src/personality.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/roam.js
+  -/home/abhi/project/qcode/apps/webui/src/roam.js.gz
+  -/home/abhi/project/qcode/apps/webui/src/vendor-three.min.js
+  -/home/abhi/project/qcode/apps/webui/src/vendor-three.min.js.gz
+[1/2] Re-running CMake...
+-- Fast linker: lld
+-- Build type is 'Debug'
+-- Compiler is not EMSCRIPTEN
+-- Using the multi-header code from /home/abhi/project/qcode/third_party/nlohmann_json_patched/include/
+-- ┌─ FTXUI options ─────────────────────
+-- │ FTXUI_ENABLE_INSTALL     : ON
+-- │ FTXUI_BUILD_EXAMPLES     : OFF
+-- │ FTXUI_QUIET              : OFF
+-- │ FTXUI_BUILD_DOCS         : OFF
+-- │ FTXUI_BUILD_TESTS        : OFF
+-- │ FTXUI_BUILD_TESTS_FUZZER : OFF
+-- │ FTXUI_ENABLE_COVERAGE    : OFF
+-- │ FTXUI_DEV_WARNINGS       : OFF
+-- │ FTXUI_CLANG_TIDY         : OFF
+-- └─────────────────────────────────────
+-- 
+-- qcode 0.2.0 Configuration Summary
+--   Build type: Debug
+--   C++ standard: 20
+--   C++ named modules: OFF
+--   Build tests: ON
+--   Build app: ON (qcode: tui | serve | prompt)
+--   Install prefix: /home/abhi/project/qcode/install
+--   Strict warnings: ON
+--   Sanitizers: OFF
+--   Fast linker: lld
+-- 
+-- Configuring done (0.8s)
+-- Generating done (0.2s)
+-- Build files have been written to: /home/abhi/projects/qcode/build/host-debug-tests
+[0/4] Re-checking globbed directories...
+[1/9] Copying WebUI next to qcode and pre-compressing it
+[2/9] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/session_store_test.cpp.o
+[3/9] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/session_store.cpp.o
+[4/9] Linking CXX static library libqcode/libqcode-engine.a
+[5/9] Linking CXX executable apps/qcode/qcode
+[6/9] Linking CXX executable tests/qcode_tests

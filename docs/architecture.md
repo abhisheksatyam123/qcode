@@ -12,7 +12,7 @@ import qcode.generation;
 import qcode;  // re-exports the three above
 ```
 
-Android NDK still uses headers (`#include <qcode/...>`) and the `qcode::compat::jthread` polyfill. Host named modules require Clang 18+ and `clang-scan-deps` (GCC keeps the header surface). Do not use `import std` (C++23) or `std::format` in this layer.
+Builds without named modules use headers (`#include <qcode/...>`) and the `qcode::compat::jthread` polyfill. Host named modules require Clang 18+ and `clang-scan-deps` (GCC keeps the header surface). Do not use `import std` (C++23) or `std::format` in this layer.
 
 ## Repository Layout
 - `libqcode/`: Core libraries `qcode-engine` (headless) and `qcode-ui` (FTXUI).
@@ -25,15 +25,13 @@ Android NDK still uses headers (`#include <qcode/...>`) and the `qcode::compat::
     - `cli/`: one-shot HTTP client mode (`qcode prompt`)
     - `main.cpp`: mode dispatcher; global `--help` / `--version`
   - `apps/webui`: Vite / JavaScript client; not a CMake target; served by `qcode serve`
-  - `apps/android`: Gradle/JNI wrapper; not `add_subdirectory` from root CMake
 
 The TUI, server, and CLI are static frontend libraries linked into one target,
 controlled by `QCODE_BUILD_APP`. The TUI runs generation in-process; prompt mode
 talks to a running server over HTTP.
 - `docs/`: architecture, build guides, and [server HTTP API](server-api.md)
-- `tests/`: Google Test suite (`unit/`, `utils/`)
-- `third_party/`: vendored httplib, nlohmann_json, sqlite, googletest, zlib, brotli, … (FTXUI is fetched via CMake FetchContent, not this tree)
-- `scripts/`: `build.py`, `format.py`, `lint.py`, plus Android Python fetch and a model-capabilities helper
+- `third_party/`: vendored httplib, nlohmann_json, sqlite, zlib, … (FTXUI is fetched via CMake FetchContent, not this tree)
+- `scripts/`: `build.py`, `format.py`, `lint.py`, plus a model-capabilities helper
 - `cmake/`: `find_package` install config template (`qcode-config.cmake.in`)
 - `build/`: ignored output root (`build/<preset>/`; see `CMakePresets.json` and `docs/building.md`)
 
@@ -46,7 +44,7 @@ libqcode/
   include/qcode/          src/
     core/                   core/          # message, bus_port, http, uuid, ssl
     config/                 config/        # opencode.json, ProviderInfo, ModelInfo
-    providers/              providers/     # openai/anthropic/cursor/antigravity/zen/go/registry
+    providers/              providers/     # openai/anthropic/antigravity/zen/go/registry
     transform/              transform/     # wire transforms + reasoning variants
     generation/             generation/    # generation_service / controller / continue
     session/                session/       # session_store, system_prompt, git_workspace
@@ -96,7 +94,6 @@ Key database characteristics:
   - `content` (TEXT): Message markdown, code blocks, or structured tool invocation/result JSON.
 - **`queued_prompts`**: Queued user prompts awaiting completion of active generation turns.
 - **`model_capabilities` & `model_runtime_stats`**: Telemetry on context window limits, benchmark scores, turn latencies, and user thumbs-up/down ratings.
-- **`study_*`**: legacy tables from the removed study feature (left in place; unused).
 
 ### 3. Comparison with Upstream OpenCode (`anomalyco/opencode`)
 - **Storage Strategy**:

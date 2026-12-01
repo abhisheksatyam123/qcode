@@ -132,11 +132,7 @@ ResolvedModelClient resolve_model_client(const ProviderInfo& provider,
     prov_opts.project_id = target_provider->project_id;
 
     qcode::providers::register_authenticated_providers();
-    if (target_provider->id == "cursor") {
-      if (prov_opts.api_key.empty()) {
-        prov_opts.api_key = get_cursor_access_token();
-      }
-    } else if (target_provider->id.find("antigravity") != std::string::npos ||
+    if (target_provider->id.find("antigravity") != std::string::npos ||
                target_provider->name.find("Antigravity") != std::string::npos) {
       const auto fresh = get_antigravity_token(/*force_refresh=*/false);
       if (!fresh.empty()) {
@@ -1477,7 +1473,7 @@ static void run_stream_generation_bus(qcode::Client& client,
   LOG_DEBUG("run_stream_generation_bus: streaming model={} system={}", stream_options.model, stream_options.system.size());
 
   // Do not call stream.has_error()/error_message() here: those iterate the
-  // whole stream and would discard Cursor/Grok text deltas before the UI
+  // whole stream and would discard text deltas before the UI
   // loop below can publish them.
 
   std::string text_buffer;
@@ -1794,9 +1790,7 @@ void run_generation_with_bus(
         provider_options.protocol = p.protocol;
         provider_options.project_id = p.project_id;
         for (const auto& m : p.models) {
-          if (m.id == model_id || m.name == model_id ||
-              ProviderTransform::cursor_picker_id(model_id) == m.id ||
-              ProviderTransform::cursor_picker_id(m.id) == model_id) {
+          if (m.id == model_id || m.name == model_id) {
             resolved_model_id = m.id;
             resolved_model = &m;
             if (!m.protocol.empty()) {
@@ -1808,9 +1802,7 @@ void run_generation_with_bus(
         break;
       }
     }
-    if (provider_id == "cursor" && provider_options.api_key.empty()) {
-      provider_options.api_key = get_cursor_access_token();
-    } else if ((provider_id == "anthropic" || provider_name == "Anthropic") &&
+    if ((provider_id == "anthropic" || provider_name == "Anthropic") &&
                (provider_options.api_key.empty() || provider_options.api_key.starts_with("sk-ant-oat"))) {
       provider_options.api_key = get_anthropic_token(/*force_refresh=*/false);
     } else if ((provider_id == "openai" || provider_name == "OpenAI") &&
@@ -1920,13 +1912,6 @@ void run_generation_with_bus(
                           resolved_model_id);
 
     // ── Dispatch ──
-    // ServerSideDuplex providers (e.g. Cursor AgentService) own their autonomous tool loop.
-    // Wrapping them in qcode's local tool loop is useless (no tool_calls returned)
-    // and can truncate multi-step agent turns. Always stream ServerSideDuplex providers.
-    // Still attach bash+task definitions and the subagent runner so Cursor exec
-    // can invoke `task` the same way the local tool loop does.
-    const bool is_server_duplex_agent =
-        (client.tool_execution_model() == ToolExecutionModel::ServerSideDuplex);
     if (enable_tools) {
       const bool supports_vision = (resolved_model != nullptr && resolved_model->vision);
       // Prompt-cache prefix: same builder compaction uses to replay tools.
@@ -1948,7 +1933,7 @@ void run_generation_with_bus(
              resolved_model_id, ctx.workspace});
       }
     }
-    if (enable_tools && !is_server_duplex_agent) {
+    if (enable_tools) {
       auto refresh_client = [&](qcode::Client& out_client) -> bool {
         // Re-read Antigravity OAuth (force refresh on 401).
         if (provider_id.find("antigravity") != std::string::npos ||
@@ -1981,14 +1966,6 @@ void run_generation_with_bus(
       run_tools_generation_bus(client, std::move(base_opts), bus, ctx,
                                refresh_client, provider_id, resolved_model, &providers);
     } else {
-      if (is_server_duplex_agent) {
-        LOG_INFO("ChatBus: ServerSideDuplex native agent stream (session_id={})",
-                 ctx.session_id);
-        bus.publish<SessionStatusChanged>({
-            .session_id = ctx.session_id,
-            .status = "agent",
-        });
-      }
       run_stream_generation_bus(client, std::move(base_opts), bus, ctx, provider_id,
                                 resolved_model);
     }

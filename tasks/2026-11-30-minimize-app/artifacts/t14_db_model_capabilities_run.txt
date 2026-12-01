@@ -1,0 +1,35 @@
+
+=============================================================================================================================
+1. ACTIVE MODEL CAPABILITIES TABLE
+=============================================================================================================================
+Provider    | Model ID                            | Architecture / Active Params        | Context | MultiTurn | Verified Spec / Metric       | Recommended For
+-------------------------------------------------------------------------------------------------------------------------------------------------
+antigravity | gemini-4-hydrogen                   | Google DeepMind Next-Gen Reasoning  | 1M      | Reliable  | Gemini 4 reasoning benchmark | Large-context agentic coding with low/medium/high thinking
+antigravity | claude-opus-4-6-thinking            | Anthropic Reasoning Model           | 200K    | Reliable  | SWE-bench Verified ~74.5%    | Complex Multi-File Refactoring & Architect Reasoning Tasks
+antigravity | claude-sonnet-4-6                   | Anthropic Frontier Model            | 200K    | Reliable  | SWE-bench Verified ~72.7%    | Production Agentic Workflows & Autonomous Coding
+opencode    | beam-free                           | beam (OpenCode free pool)           | 1M      | Reliable  | Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows | Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows
+opencode    | nemotron-3.5-super-vl-free          | nemotron (OpenCode free pool)       | 1M      | Reliable  | NVIDIA vision-language reasoning model for text, image, and video understanding and agentic tool use | NVIDIA vision-language reasoning model for text, image, and video understanding and agentic tool use
+opencode    | pulse-alpha-free                    | OpenCode free pool (OpenCode free pool) | 1M      | Reliable  | Stealth reasoning model with text and image input and tool use | Stealth reasoning model with text and image input and tool use
+opencode    | flint-40b-free                      | flint (OpenCode free pool)          | 262K    | Reliable  | Open-weight mixture-of-experts model with about 2.5B active parameters for local coding agents | Open-weight mixture-of-experts model with about 2.5B active parameters for local coding agents
+opencode    | nemotron-3.5-lightning-free         | nemotron (OpenCode free pool)       | 262K    | Reliable  | Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads | Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads
+opencode    | big-pickle                          | big-pickle (OpenCode free pool)     | 200K    | Reliable  | Reasoning model for deliberate analysis, multi-step problem solving, and tool use | Reasoning model for deliberate analysis, multi-step problem solving, and tool use
+opencode    | mimo-v2.6-flash-free                | mimo (OpenCode free pool)           | 200K    | Reliable  | MiMo Flash model for multimodal coding agents and long-context automation | MiMo Flash model for multimodal coding agents and long-context automation
+opencode    | deepseek-v4.1-flash-free            | deepseek-flash (OpenCode free pool) | 200K    | Reliable  | DeepSeek V4.1 Flash model for reasoning and agentic coding | DeepSeek V4.1 Flash model for reasoning and agentic coding
+opencode    | glm-5.3-flash-free                  | glm-flash (OpenCode free pool)      | 200K    | Reliable  | Native multimodal GLM model for efficient coding and long-horizon agent tasks | Native multimodal GLM model for efficient coding and long-horizon agent tasks
+openrouter  | thinkingmachines/inkling:free       | Thinking Machines 41B Active MoE    | 1M      | Reliable  | Multimodal 1M Context Open-Weight | High Context Multimodal Reasoning & Tasks
+openrouter  | thinkingmachines/inkling-small:free | Thinking Machines Compact Multimodal MoE | 1M      | Reliable  | Compact 1M Multimodal Model  | Fast High-Context Multimodal Inspection
+openrouter  | google/gemini-4-argon               | Google Next-Gen Argon Architecture  | 1M      | Reliable  | Google Argon Reasoning Benchmark | Deep Multi-Turn Agentic Engineering & Code
+openrouter  | nvidia/nemotron-3-ultra-550b-a55b:free | NVIDIA 550B MoE (55B Active)        | 1M      | Reliable  | Frontier MoE 1M Context      | Deep Reasoning & Large File Inspection
+openrouter  | nvidia/nemotron-3.5-lightning:free  | NVIDIA High-Speed Reasoning         | 1M      | Reliable  | Ultra-Low Latency Agentic    | Fast Multi-Turn Tools & Real-Time Code Edits
+openrouter  | nvidia/nemotron-3.5-super-vl:free   | NVIDIA 12B Active Multimodal MoE    | 1M      | Reliable  | Multimodal Frontier 1M Context | Multimodal Agent Workflows & Vision Code
+openrouter  | dots-studio/dots-3-note-preview:free | Dots Studio High Context            | 512K    | Reliable  | 512K High Context Preview    | Large Document & Payload Inspection
+openrouter  | nvidia/nemotron-3-super-120b-a12b:free | NVIDIA 120B MoE (12B Active)        | 262K    | Reliable  | Hybrid Mamba-Transformer MoE | Multi-agent Compute Efficiency Tasks
+openrouter  | poolside/laguna-s-2.1:free          | Poolside 118B MoE (8B Active)       | 262K    | Reliable  | 70.2% on Terminal-Bench 2.1  | Iterative Code Modifications & Diffs
+openrouter  | poolside/laguna-xs-2.1:free         | Poolside 33B MoE (3B Active)        | 262K    | Reliable  | Laguna XS.2 Successor        | Lightweight Code Edits & Fast Iteration
+openrouter  | google/gemma-4-26b-a4b-it:free      | Google Gemma 4 MoE Architecture     | 262K    | Reliable  | Gemma 4 Multimodal Reasoning | Multimodal Instruction & Code Tasks
+openrouter  | google/gemma-4-31b-it:free          | Google Gemma 4 31B Dense Architecture | 262K    | Reliable  | Gemma 4 31B Instruction Benchmark | Dense General Reasoning & Code Refactoring
+openrouter  | nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free | NVIDIA 30B MoE (3B Active) Omni     | 256K    | Reliable  | Ultra-Efficient Multimodal Reasoning | Fast Lightweight Tool Calls & Autocomplete
+openrouter  | cohere/north-mini-code:free         | Cohere 30B MoE (3B Active)          | 256K    | Reliable  | Cohere Debut Sparse MoE      | Fast Command Execution & Auto-complete
+openrouter  | liquid/lfm-2.5-2.6b:free            | Liquid AI Compact Reasoning Architecture | 65K     | Reliable  | Ultra-Compact Liquid Neural Network | Ultra-Fast Compact Tool Calls & Agents
+=================================================================================================================================================
+

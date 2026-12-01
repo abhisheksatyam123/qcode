@@ -6,9 +6,7 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
-Testing/
 compile_commands.json
-CTestTestfile.cmake
 _deps/
 
 # Nested / accidental CMake leftovers at repo root
@@ -29,9 +27,6 @@ qcode-server.log
 *.swp
 *~
 
-# CMake/gtest discovery scratch files
-tests/cmake_test_discovery_*.json
-
 # WebUI build
 apps/webui/dist/
 apps/webui/node_modules/
@@ -49,26 +44,17 @@ todo/
 .DS_Store
 Thumbs.db
 
-# Android local/build artifacts (SDK paths, NDK compile tree, Gradle cache)
-apps/android/.gradle/
-apps/android/local.properties
-apps/android/app/.cxx/
 **/__pycache__/
 
-# Legacy sibling build trees (superseded by build/<preset>/, never recreate)
-/build-android-arm64/
-/build-android-arm64-v8a/
-/build-android-deps/
 third_party/
 
 
 *.gz
 
-# Cloudflare wrangler cache created by the Gemini web bridge tooling
-.wrangler/
-
 # Task-folder evidence: screenshots, scripts and notes are tracked; bulky
 # test/build logs stay local (also matched by the `*.log` rule above).
 tasks/**/artifacts/*.log
 tasks/**/artifacts/.*keep
-tasks/**/artifacts/gtest_run.txt
+
+# Cloudflare wrangler local cache
+.wrangler/

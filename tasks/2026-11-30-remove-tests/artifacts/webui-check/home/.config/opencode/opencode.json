@@ -1,0 +1,1 @@
+{"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"Local","options":{"baseURL":"http://127.0.0.1:9/v1","apiKey":"x"},"models":{"test-model":{"name":"Test Model"}}}}}

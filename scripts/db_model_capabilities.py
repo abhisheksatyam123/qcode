@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
-SQLite Model Capabilities & Benchmark Directory Script.
-Defines industry benchmarks (SWE-bench, HumanEval, LiveCodeBench, Terminal-Bench 2.1, BFCL, GPQA, LMSYS Arena),
-stores model capabilities for active models (Antigravity, OpenCode Zen, OpenRouter),
+SQLite Model Capabilities Script.
+Stores model capabilities for active models (Antigravity, OpenCode Zen, OpenRouter),
 and logs official vs estimated data sources in ~/.qcode.db.
 """
 
@@ -16,19 +15,7 @@ def init_db():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
-    # 1. Benchmark Definitions Table
-    cursor.execute("DROP TABLE IF EXISTS benchmark_definitions;")
-    cursor.execute("""
-    CREATE TABLE benchmark_definitions (
-        name TEXT PRIMARY KEY,
-        full_name TEXT NOT NULL,
-        evaluates TEXT NOT NULL,
-        key_metric TEXT NOT NULL,
-        why_it_matters TEXT NOT NULL
-    );
-    """)
-
-    # 2. Model Capabilities & Specs Table
+    # 1. Model Capabilities & Specs Table
     cursor.execute("DROP TABLE IF EXISTS model_capabilities;")
     cursor.execute("""
     CREATE TABLE model_capabilities (
@@ -56,21 +43,6 @@ def seed_data():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
-    # === Industry Benchmark Glossary Data ===
-    benchmarks = [
-        ("SWE-bench Verified", "Software Engineering Benchmark (Human-Filtered)", "Resolving real GitHub issues in Python/C++ codebases", "% resolved issues", "Gold standard for full-repo agentic software engineering."),
-        ("Terminal-Bench 2.1", "Terminal Command & Execution Benchmark", "CLI tool usage, shell scripting, multi-step terminal actions", "% task completion", "Measures agent performance when executing bash/shell tools."),
-        ("BFCL", "Berkeley Function Calling Leaderboard", "JSON tool schema adherence, parameter extraction, function calling", "% valid tool calls", "Crucial for preventing infinite tool loops and parameter hallucinations."),
-        ("LiveCodeBench", "Live Algorithmic Coding Benchmark", "Solving newly released LeetCode/Codeforces problems (uncensored)", "Pass@1 accuracy", "Prevents test set contamination; tests raw algorithmic problem solving."),
-        ("HumanEval", "OpenAI HumanEval Benchmark", "Single-function Python code generation from docstrings", "Pass@1 accuracy", "Classic baseline for basic code syntax and function completion."),
-        ("Aider Benchmark", "Aider Code Refactoring Benchmark", "Editing existing code files & applying unified diffs", "% refactoring pass rate", "Measures diff generation accuracy and code modification precision."),
-        ("GPQA Diamond", "Google-Proof Q&A (Diamond Subset)", "Graduate-level scientific & technical reasoning", "Accuracy %", "Evaluates deep reasoning capacity beyond memorized knowledge."),
-        ("LMSYS Arena ELO", "LMSYS Chatbot Arena", "Blind human side-by-side preference evaluation", "ELO score", "Reflects real user preference and conversational quality.")
-    ]
-
-    for b in benchmarks:
-        cursor.execute("INSERT OR REPLACE INTO benchmark_definitions VALUES (?, ?, ?, ?, ?);", b)
-
     # === Active Model Specifications Data ===
     models_data = [
         ("antigravity", "claude-opus-4-6-thinking", "Claude Opus 4.6 Thinking", "Anthropic Reasoning Model", 200000, 8192, 1, 1, "SWE-bench Verified ~74.5%", "Anthropic Vendor Release", "Internal OAuth (Free)", "Complex Multi-File Refactoring & Architect Reasoning Tasks", int(time.time())),
@@ -88,7 +60,7 @@ def seed_data():
         ("opencode", "nemotron-3.5-lightning-free", "Nemotron 3.5 Lightning Free", "nemotron (OpenCode free pool)", 262144, 262144, 1, 1, "Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads", "OpenCode Zen API (2026-11-03)", "Free daily quota (resets 00:00 UTC)", "Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads", int(time.time())),
         ("opencode", "deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash Free", "deepseek-flash (OpenCode free pool)", 200000, 32000, 1, 1, "DeepSeek V4.1 Flash model for reasoning and agentic coding", "OpenCode Zen API (2026-11-03)", "Free daily quota (resets 00:00 UTC)", "DeepSeek V4.1 Flash model for reasoning and agentic coding", int(time.time())),
         ("opencode", "glm-5.3-flash-free", "GLM-5.3-Flash Free", "glm-flash (OpenCode free pool)", 200000, 32000, 1, 1, "Native multimodal GLM model for efficient coding and long-horizon agent tasks", "OpenCode Zen API (2026-11-03)", "Free daily quota (resets 00:00 UTC)", "Native multimodal GLM model for efficient coding and long-horizon agent tasks", int(time.time())),
-        ("opencode", "pulse-alpha-free", "Pulse Alpha Free", "OpenCode free pool (OpenCode free pool)", 1048576, 131072, 1, 1, "Stealth reasoning model with text and image input and tool use", "OpenCode Zen API (2026-11-03)", "Free daily quota (resets 00:00 UTC)", "Stealth reasoning model with text and image input and tool use", int(time.time()))
+        ("opencode", "pulse-alpha-free", "Pulse Alpha Free", "OpenCode free pool (OpenCode free pool)", 1048576, 131072, 1, 1, "Stealth reasoning model with text and image input and tool use", "OpenCode Zen API (2026-11-03)", "Free daily quota (resets 00:00 UTC)", "Stealth reasoning model with text and image input and tool use", int(time.time())),
 
         # OpenRouter Verified Models
         ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free", "Nemotron 3 Ultra 550B (Free)", "NVIDIA 550B MoE (55B Active)", 1000000, 65536, 1, 1, "Frontier MoE 1M Context", "NVIDIA Spec via OpenRouter API", "Strict (20 req/min)", "Deep Reasoning & Large File Inspection", int(time.time())),
@@ -123,15 +95,7 @@ def display():
     cursor = conn.cursor()
     
     print("\n" + "=" * 125)
-    print("1. KEY INDUSTRY BENCHMARKS EXPLAINED (Stored in ~/.qcode.db)")
-    print("=" * 125)
-    cursor.execute("SELECT name, evaluates, key_metric, why_it_matters FROM benchmark_definitions")
-    for name, ev, met, why in cursor.fetchall():
-        print(f"• {name:<20} | Evaluates: {ev:<65} | Metric: {met}")
-        print(f"  Why it matters: {why}\n")
-
-    print("=" * 125)
-    print("2. ACTIVE MODEL CAPABILITIES TABLE")
+    print("1. ACTIVE MODEL CAPABILITIES TABLE")
     print("=" * 125)
     cursor.execute("""
     SELECT provider, model_id, architecture_info, context_window, multi_turn_reliable, verified_benchmark, recommended_for 

@@ -12,7 +12,7 @@ Thank you for your interest in contributing to `qcode`!
 ### Building the Project
 
 ```bash
-uv run scripts/build.py --mode debug --tests
+uv run scripts/build.py --mode debug
 ```
 
 Or with CMake presets:
@@ -22,15 +22,7 @@ cmake --preset host-debug
 cmake --build --preset host-debug --parallel
 ```
 
-See [docs/building.md](docs/building.md) for release/Android presets and compile-commands export.
-
-### Running Tests
-
-```bash
-ctest --preset host-debug --output-on-failure
-```
-
-Tests require configuring with `-DBUILD_TESTS=ON` (included when using `scripts/build.py --tests`).
+See [docs/building.md](docs/building.md) for release presets and compile-commands export.
 
 ### Formatting & Linting
 
@@ -40,7 +32,5 @@ python3 scripts/lint.py
 ```
 
 ## Pull Request Guidelines
-1. Ensure all existing tests pass (`ctest --output-on-failure`).
-2. Add new unit tests for any new features or bug fixes.
-3. Keep PRs focused on a single topic or fix.
-4. Headless targets and examples should link `qcode::engine`; TUI code links `qcode::ui`.
+1. Keep PRs focused on a single topic or fix.
+2. Headless targets and examples should link `qcode::engine`; TUI code links `qcode::ui`.

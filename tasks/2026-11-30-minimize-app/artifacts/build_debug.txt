@@ -1,0 +1,226 @@
+[0/2] Re-checking globbed directories...
+-- GLOB mismatch!
+The following files were removed:
+  -/home/abhi/project/qcode/apps/webui/src/checkout.html
+  -/home/abhi/project/qcode/apps/webui/src/checkout.html.gz
+  -/home/abhi/project/qcode/apps/webui/src/checkout.js
+  -/home/abhi/project/qcode/apps/webui/src/checkout.js.gz
+[1/2] Re-running CMake...
+-- Fast linker: lld
+-- Build type is 'Debug'
+-- Compiler is not EMSCRIPTEN
+-- Using the multi-header code from /home/abhi/project/qcode/third_party/nlohmann_json_patched/include/
+-- ┌─ FTXUI options ─────────────────────
+-- │ FTXUI_ENABLE_INSTALL     : ON
+-- │ FTXUI_BUILD_EXAMPLES     : OFF
+-- │ FTXUI_QUIET              : OFF
+-- │ FTXUI_BUILD_DOCS         : OFF
+-- │ FTXUI_BUILD_TESTS        : OFF
+-- │ FTXUI_BUILD_TESTS_FUZZER : OFF
+-- │ FTXUI_ENABLE_COVERAGE    : OFF
+-- │ FTXUI_DEV_WARNINGS       : OFF
+-- │ FTXUI_CLANG_TIDY         : OFF
+-- └─────────────────────────────────────
+-- 
+-- qcode 0.2.0 Configuration Summary
+--   Build type: Debug
+--   C++ standard: 20
+--   C++ named modules: OFF
+--   Build tests: ON
+--   Build app: ON (qcode: tui | serve | prompt)
+--   Install prefix: /home/abhi/project/qcode/install
+--   Strict warnings: ON
+--   Sanitizers: OFF
+--   Fast linker: lld
+-- 
+-- Configuring done (0.6s)
+-- Generating done (0.2s)
+-- Build files have been written to: /home/abhi/projects/qcode/build/host-debug-tests
+[0/4] Re-checking globbed directories...
+[1/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/cmake_pch.hxx.gch
+[2/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/zen_boringssl_transport.cpp.o
+/home/abhi/project/qcode/libqcode/src/core/zen_boringssl_transport.cpp:12:9: warning: "CPPHTTPLIB_OPENSSL_SUPPORT" redefined
+   12 | #define CPPHTTPLIB_OPENSSL_SUPPORT
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~
+<command-line>: note: this is the location of the previous definition
+[3/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/message.cpp.o
+[4/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/stream_options.cpp.o
+[5/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/stream_result.cpp.o
+[6/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/generate_options.cpp.o
+[7/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/random.cpp.o
+[8/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/in_process_bus.cpp.o
+[9/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/http_client.cpp.o
+[10/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/http_request_handler.cpp.o
+[11/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/zen_http_client.cpp.o
+[12/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/net_dial.cpp.o
+[13/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/core/ssl_config.cpp.o
+[14/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/config/config.cpp.o
+[15/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/internal/base_provider_client.cpp.o
+[16/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/registry.cpp.o
+[17/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/zen_route.cpp.o
+[18/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/provider_profile.cpp.o
+[19/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/authenticated_providers.cpp.o
+[20/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_client.cpp.o
+[21/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_request_builder.cpp.o
+[22/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_response_parser.cpp.o
+[23/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_stream.cpp.o
+[24/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_cache.cpp.o
+[25/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_sse.cpp.o
+[26/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_responses.cpp.o
+[27/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_factory.cpp.o
+[28/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_client.cpp.o
+[29/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_oauth.cpp.o
+[30/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_thinking.cpp.o
+[31/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_request_builder.cpp.o
+[32/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_response_parser.cpp.o
+[33/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_stream.cpp.o
+[34/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/anthropic/anthropic_factory.cpp.o
+[35/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_client.cpp.o
+[36/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_request_builder.cpp.o
+[37/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_response_parser.cpp.o
+[38/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_factory.cpp.o
+[39/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/transform/provider_transform.cpp.o
+[40/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/transform/gemini_transform.cpp.o
+[41/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/generation_controller.cpp.o
+[42/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/generation_service.cpp.o
+[43/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/stream_step.cpp.o
+[44/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/turn_prefix.cpp.o
+[45/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/call_usage.cpp.o
+[46/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/session_title.cpp.o
+[47/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/compaction/compaction_request.cpp.o
+[48/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/session_telemetry.cpp.o
+[49/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/session_store.cpp.o
+[50/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/usage_stats.cpp.o
+[51/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/system_prompt.cpp.o
+[52/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/prompt_files.cpp.o
+[53/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/instructions.cpp.o
+[54/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/task_notes.cpp.o
+[55/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/git_workspace.cpp.o
+[56/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/token_budget.cpp.o
+[57/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/session/environment_info.cpp.o
+[58/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/tool_executor.cpp.o
+[59/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/bash_tool.cpp.o
+[60/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/task_target.cpp.o
+[61/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/task_tool.cpp.o
+[62/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/image_tool.cpp.o
+[63/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/vision/image_fit.cpp.o
+[64/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/multi_step_coordinator.cpp.o
+[65/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/tool_catalog.cpp.o
+[66/147] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/generated/prompt_files_builtin.cpp.o
+[67/147] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/cmake_pch.hxx.gch
+[68/147] Linking CXX static library libqcode/libqcode-engine.a
+[69/147] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/message_render.cpp.o
+[70/147] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/tool_renderers.cpp.o
+[71/147] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/markdown.cpp.o
+[72/147] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/commands.cpp.o
+[73/147] Building C object libqcode/CMakeFiles/qcode-ui.dir/__/third_party/md4c/md4c.c.o
+/home/abhi/project/qcode/third_party/md4c/md4c.c:165:6: warning: ISO C99 doesn’t support unnamed structs/unions [-Wpedantic]
+  165 |     };
+      |      ^
+/home/abhi/project/qcode/third_party/md4c/md4c.c:2012:36: warning: redefinition of typedef ‘MD_FOOTNOTE_DEF’ [-Wpedantic]
+ 2012 | typedef struct MD_FOOTNOTE_DEF_tag MD_FOOTNOTE_DEF;
+      |                                    ^~~~~~~~~~~~~~~
+/home/abhi/project/qcode/third_party/md4c/md4c.c:146:36: note: previous declaration of ‘MD_FOOTNOTE_DEF’ with type ‘MD_FOOTNOTE_DEF’ {aka ‘struct MD_FOOTNOTE_DEF_tag’}
+  146 | typedef struct MD_FOOTNOTE_DEF_tag MD_FOOTNOTE_DEF;
+      |                                    ^~~~~~~~~~~~~~~
+/home/abhi/project/qcode/third_party/md4c/md4c.c:2760:10: warning: ISO C99 doesn’t support unnamed structs/unions [-Wpedantic]
+ 2760 |         };
+      |          ^
+/home/abhi/project/qcode/third_party/md4c/md4c.c:2762:6: warning: ISO C99 doesn’t support unnamed structs/unions [-Wpedantic]
+ 2762 |     };
+      |      ^
+[74/147] Building CXX object libqcode/CMakeFiles/qcode-ui.dir/src/ui/app_store.cpp.o
+[75/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/cmake_pch.hxx.gch
+[76/147] Linking CXX static library libqcode/libqcode-ui.a
+[77/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/cmake_pch.hxx.gch
+[78/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/overlays.cpp.o
+[79/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/git_monitor.cpp.o
+[80/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/tui.cpp.o
+[81/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/prompt_wrap.cpp.o
+[82/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/clipboard.cpp.o
+[83/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/views.cpp.o
+[84/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/pickers.cpp.o
+[85/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/views_toast.cpp.o
+[86/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-tui.dir/tui/src/file_diff_preview.cpp.o
+[87/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/server.cpp.o
+[88/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/server_routes.cpp.o
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp: In function ‘bool qcode::server::rejected_session_path(const httplib::Request&, httplib::Response&)’:
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp:23:26: warning: loop variable ‘prefix’ creates a copy from type ‘const std::string’ {aka ‘const std::__cxx11::basic_string<char>’} [-Wrange-loop-construct]
+   23 |   for (const std::string prefix : {std::string("/session/"), std::string("/api/session/")}) {
+      |                          ^~~~~~
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp:23:26: note: use reference type to prevent copying
+   23 |   for (const std::string prefix : {std::string("/session/"), std::string("/api/session/")}) {
+      |                          ^~~~~~
+      |                          &
+[89/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/routes/route_system.cpp.o
+[90/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/routes/route_session.cpp.o
+[91/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/routes/route_session_ops.cpp.o
+[92/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/routes/session_runtime.cpp.o
+[93/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/bus_json_codec.cpp.o
+[94/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/routes/route_fs.cpp.o
+[95/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/http_utils.cpp.o
+[96/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-server.dir/server/src/workspace_fs.cpp.o
+[97/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/cmake_pch.hxx.gch
+[98/147] Linking CXX static library apps/qcode/libqcode-frontend-tui.a
+[99/147] Building CXX object apps/qcode/CMakeFiles/qcode-frontend-cli.dir/cli/src/cli.cpp.o
+[100/147] Linking CXX static library apps/qcode/libqcode-frontend-cli.a
+[101/147] Linking CXX static library apps/qcode/libqcode-frontend-server.a
+[102/147] Building CXX object apps/qcode/CMakeFiles/qcode.dir/main.cpp.o
+[103/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/openai_client_test.cpp.o
+[104/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/gemini_transform_test.cpp.o
+[105/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/anthropic_client_test.cpp.o
+[106/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/registry_test.cpp.o
+[107/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/tui_bus_test.cpp.o
+[108/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/agent_mode_test.cpp.o
+[109/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/openai_sse_fast_path_test.cpp.o
+[110/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/anthropic_sse_fast_path_test.cpp.o
+[111/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/task_tool_contract_test.cpp.o
+[112/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/task_notes_test.cpp.o
+[113/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/retryable_errors_test.cpp.o
+[114/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/compaction_task_folder_test.cpp.o
+[115/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/bus_json_codec_test.cpp.o
+[116/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/session_store_test.cpp.o
+[117/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/instructions_test.cpp.o
+[118/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/prompt_files_test.cpp.o
+[119/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/net_dial_test.cpp.o
+[120/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/multi_step_coordinator_test.cpp.o
+[121/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/antigravity_keyring_test.cpp.o
+[122/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/tool_catalog_test.cpp.o
+[123/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/environment_info_test.cpp.o
+[124/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/subagent_no_fallback_test.cpp.o
+[125/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/image_fit_test.cpp.o
+[126/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/stream_read_timeout_test.cpp.o
+[127/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/commands_test.cpp.o
+[128/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/bash_guardrail_test.cpp.o
+/home/abhi/project/qcode/tests/unit/bash_guardrail_test.cpp: In member function ‘virtual void BashGuardrailTest_ExecuteRefusesBlockedCommandInBothModes_Test::TestBody()’:
+/home/abhi/project/qcode/tests/unit/bash_guardrail_test.cpp:61:26: warning: loop variable ‘m’ creates a copy from type ‘const std::string’ {aka ‘const std::__cxx11::basic_string<char>’} [-Wrange-loop-construct]
+   61 |   for (const std::string m : {std::string("run"), std::string("background")}) {
+      |                          ^
+/home/abhi/project/qcode/tests/unit/bash_guardrail_test.cpp:61:26: note: use reference type to prevent copying
+   61 |   for (const std::string m : {std::string("run"), std::string("background")}) {
+      |                          ^
+      |                          &
+[129/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/tui/src/prompt_wrap.cpp.o
+[130/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/bash_tool_scope_test.cpp.o
+[131/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/tui/src/clipboard.cpp.o
+[132/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/bus_json_codec.cpp.o
+[133/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/workspace_fs.cpp.o
+[134/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/http_utils.cpp.o
+[135/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/server_routes.cpp.o
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp: In function ‘bool qcode::server::rejected_session_path(const httplib::Request&, httplib::Response&)’:
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp:23:26: warning: loop variable ‘prefix’ creates a copy from type ‘const std::string’ {aka ‘const std::__cxx11::basic_string<char>’} [-Wrange-loop-construct]
+   23 |   for (const std::string prefix : {std::string("/session/"), std::string("/api/session/")}) {
+      |                          ^~~~~~
+/home/abhi/project/qcode/apps/qcode/server/src/server_routes.cpp:23:26: note: use reference type to prevent copying
+   23 |   for (const std::string prefix : {std::string("/session/"), std::string("/api/session/")}) {
+      |                          ^~~~~~
+      |                          &
+[136/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_system.cpp.o
+[137/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_session.cpp.o
+[138/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_session_ops.cpp.o
+[139/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/session_runtime.cpp.o
+[140/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/__/apps/qcode/server/src/routes/route_fs.cpp.o
+[141/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/utils/test_fixtures.cpp.o
+[142/147] Linking CXX executable apps/qcode/qcode
+[143/147] Building CXX object tests/CMakeFiles/qcode_tests.dir/unit/server_routes_test.cpp.o
+[144/147] Linking CXX executable tests/qcode_tests

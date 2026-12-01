@@ -70,8 +70,8 @@ class TaskTool {
   // Stop running subagents that are, or belong to, `session_id`.
   static void delete_session_tasks(const std::string& session_id);
 
-  // Repairs Cursor's shredded Task protobuf arguments into {prompt,
-  // description, model}. Only the Cursor exec path needs it.
+  // Repairs shredded Task arguments from some models into {prompt,
+  // description, model}.
   static JsonValue normalize_spawn_args(JsonValue args);
   // Child session id from a task tool result (current and legacy shapes).
   static std::string session_id_from_result(const JsonValue& result);

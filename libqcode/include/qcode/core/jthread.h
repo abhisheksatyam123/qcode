@@ -1,7 +1,7 @@
 #pragma once
 
-// Polyfill for std::jthread / std::stop_token on platforms whose libc++
-// does not yet ship them (notably Android NDK r26).
+// Polyfill for std::jthread / std::stop_token on standard libraries that
+// do not yet ship them.
 
 #include <atomic>
 #include <memory>

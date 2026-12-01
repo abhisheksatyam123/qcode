@@ -1,6 +1,6 @@
 # qcode
 
-C++20 toolkit for AI-powered coding agents. One `qcode` binary provides an interactive TUI, a headless HTTP/WebUI server, and a one-shot prompt client; Android JNI is a separate frontend. Providers come from `opencode.json` (OpenAI, Anthropic, Cursor, Antigravity, and others).
+C++20 toolkit for AI-powered coding agents. One `qcode` binary provides an interactive TUI, a headless HTTP/WebUI server, and a one-shot prompt client. Providers come from `opencode.json` (OpenAI, Anthropic, OpenCode Zen/Go, OpenRouter, Antigravity, and others).
 
 ## Installation
 
@@ -12,11 +12,11 @@ curl -fsSL https://raw.githubusercontent.com/abhisheksatyam123/qcode/main/script
 
 This installs the latest tagged release to `~/.qcode/<version>/` and links `qcode` into `~/.local/bin`. Set `QCODE_VERSION=v0.2.0` to pin a version. Each download is checked against the release's `SHA256SUMS`. Run `qcode --version` to see the tag and commit.
 
-The binary uses the system OpenSSL and libcurl, so install these first:
+The binary uses the system OpenSSL, so install it first:
 
-- **Debian/Ubuntu:** `sudo apt-get install libssl3 libcurl4`
-- **Fedora/RHEL:** `sudo dnf install openssl-libs libcurl`
-- **macOS:** `brew install openssl@3 curl`
+- **Debian/Ubuntu:** `sudo apt-get install libssl3`
+- **Fedora/RHEL:** `sudo dnf install openssl-libs`
+- **macOS:** `brew install openssl@3`
 
 After installing, `install.sh` checks the binary's libraries with `ldd` (Linux) or `otool -L` (macOS) and prints the missing ones with the command to install them. The install still completes.
 
@@ -64,7 +64,7 @@ Binary (debug preset):
 |--------|------|
 | `qcode` | `build/host-debug/apps/qcode/qcode` |
 
-The binary has three modes: `qcode [tui]`, `qcode serve`, and `qcode prompt`. `apps/webui` (Vite) is served by `qcode serve`. `apps/android` is a separate Gradle/JNI project; see [docs/building.md](docs/building.md).
+The binary has three modes: `qcode [tui]`, `qcode serve`, and `qcode prompt`. `apps/webui` (Vite) is served by `qcode serve`; see [docs/building.md](docs/building.md).
 
 Headless code should link `qcode::engine`. The TUI mode links `qcode::ui` (FTXUI).
 
@@ -77,10 +77,8 @@ TUI and server modes load providers from a single `opencode.json`:
 
 Set provider API keys via environment variables (e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) or in that file’s provider options.
 
-OpenCode Zen free models use a native BoringSSL transport: the upstream
-free-tier gate rejects OpenSSL's TLS fingerprint, so `opencode.ai` requests use
-a small BoringSSL-backed client compiled into qcode. The bundled
-`third_party/boringssl` submodule is built automatically when present.
+All HTTPS traffic, including OpenCode Zen (`opencode.ai`), uses the system
+OpenSSL through the same httplib client as every other provider.
 
 OpenCode Go is a separate provider id, `opencode-go`, backed by
 `https://opencode.ai/inference/go/v1`. Keep the Go subscription key in
@@ -291,4 +289,4 @@ prompts. The older `--prompt "Hello"` flag is also accepted.
 Server logs go to `$QCODE_LOG_DIR/qcode-server-<session>.log` (same default
 directory as the TUI).
 
-For presets, tests, Android, and compile commands, see [docs/building.md](docs/building.md). Layout of the tree is in [docs/architecture.md](docs/architecture.md).
+For presets and compile commands, see [docs/building.md](docs/building.md). Layout of the tree is in [docs/architecture.md](docs/architecture.md).

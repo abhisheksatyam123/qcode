@@ -76,21 +76,8 @@ std::string resolve_session_workspace(const std::string& sid) {
         }
     }
     if (ws.empty()) {
-#ifdef __ANDROID__
-        if (const char* home = std::getenv("HOME"); home && *home) {
-            return home;
-        }
-#endif
         char cwd[4096] = {0};
         if (getcwd(cwd, sizeof(cwd))) ws = cwd;
-#ifdef __ANDROID__
-        // Avoid treating process "/" as a usable workspace.
-        if (ws == "/") {
-            if (const char* home = std::getenv("HOME"); home && *home) {
-                return home;
-            }
-        }
-#endif
     }
     return ws;
 }

@@ -37,14 +37,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Named modules (`import qcode.config`) on host Clang + Ninja with CMake 3.28+
-# and clang-scan-deps. Android, GCC, and Unix Makefiles keep the header surface.
+# and clang-scan-deps. GCC and Unix Makefiles keep the header surface.
 find_program(QCODE_CLANG_SCAN_DEPS NAMES clang-scan-deps clang-scan-deps-18)
 # Escape hatch: the module path is verified on Linux clang-18 in CI. Apple
 # clang reports as "AppleClang" and can pick it up on macOS, which CI does not
 # build, so the macOS release job turns modules off with this option.
 option(QCODE_DISABLE_CXX_MODULES "Force the header-only build even when named modules are available" OFF)
-if(NOT ANDROID
-   AND NOT QCODE_DISABLE_CXX_MODULES
+if(NOT QCODE_DISABLE_CXX_MODULES
    AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.28"
    AND CMAKE_CXX_COMPILER_ID MATCHES "Clang"
    AND QCODE_CLANG_SCAN_DEPS
@@ -64,7 +63,6 @@ if(CCACHE_PROGRAM AND NOT QCODE_CXX_MODULES)
 endif()
 
 # Build options
-option(BUILD_TESTS "Build tests" OFF)
 option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
 option(QCODE_BUILD_APP "Build the unified qcode application" ON)
 option(QCODE_USE_FAST_LINKER "Prefer mold/lld for faster host debug links" ON)
@@ -108,7 +106,7 @@ if(NOT MSVC)
     add_compile_options("$<$<NOT:$<CONFIG:Debug>>:-ffunction-sections>")
     add_compile_options("$<$<NOT:$<CONFIG:Debug>>:-fdata-sections>")
 endif()
-if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
+if(CMAKE_SYSTEM_NAME MATCHES "^Linux$")
     add_link_options("$<$<NOT:$<CONFIG:Debug>>:LINKER:--gc-sections>")
 endif()
 
@@ -146,13 +144,11 @@ endif()
 set(HTTPLIB_COMPILE_DEFS
     CPPHTTPLIB_OPENSSL_SUPPORT=1
     CPPHTTPLIB_ZLIB_SUPPORT=1
-    CPPHTTPLIB_BROTLI_SUPPORT=1
 )
 
 add_subdirectory(third_party)
 
 find_package(OpenSSL REQUIRED)
-find_package(CURL REQUIRED)
 
 # FTXUI is required by libqcode src/ui/ (markdown/message/tool UI),
 # not only by the TUI app binary.
@@ -173,11 +169,6 @@ add_subdirectory(libqcode)
 
 if(QCODE_BUILD_APP)
     add_subdirectory(apps/qcode)
-endif()
-
-if(BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(tests)
 endif()
 
 # === Installation ===
@@ -250,7 +241,6 @@ message(STATUS "qcode ${PROJECT_VERSION} Configuration Summary")
 message(STATUS "  Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "  C++ standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "  C++ named modules: ${QCODE_CXX_MODULES}")
-message(STATUS "  Build tests: ${BUILD_TESTS}")
 message(STATUS "  Build app: ${QCODE_BUILD_APP} (qcode: tui | serve | prompt)")
 message(STATUS "  Install prefix: ${CMAKE_INSTALL_PREFIX}")
 message(STATUS "  Strict warnings: ${QCODE_ENABLE_WARNINGS}")

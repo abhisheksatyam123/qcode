@@ -1,0 +1,6 @@
+before {'user_version': 11, 'study': ['study_attempts', 'study_chapters', 'study_courses', 'study_questions', 'study_topics'], 'tables': 14, 'sessions': 189, 'messages': 20176}
+GET /sessions -> <urlopen error [Errno 111] Connection refused>
+Error: no providers configured. Add a provider with at least one model to /tmp/tmp1ggq5m1x/.config/opencode/opencode.json.
+Its API key can go in the file or come from the environment, for example OPENAI_API_KEY.
+
+after  {'user_version': 12, 'study': [], 'tables': 9, 'sessions': 189, 'messages': 20176}

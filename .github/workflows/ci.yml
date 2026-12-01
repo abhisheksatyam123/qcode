@@ -8,26 +8,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  webui:
-    name: WebUI
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    # apps/webui has no dependencies and no bundler step: the server serves
-    # the sources in apps/webui/src directly, so there is nothing to `npm ci`
-    # or build. Run its node:test suite (`package.json` "test" script).
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 22
-
-    - name: Run WebUI tests
-      working-directory: apps/webui
-      run: node --test test/*.test.js
-
   ci:
     name: CI Pipeline
     runs-on: ubuntu-latest
@@ -47,10 +27,10 @@ jobs:
       uses: astral-sh/setup-uv@v6
 
     - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy ninja-build openssl libssl-dev libcurl4-openssl-dev pkg-config clang-18 clang-tools-18
+      run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy ninja-build openssl libssl-dev pkg-config clang-18 clang-tools-18
 
     # Pre-existing: most of the tree is not clang-format clean (also red on
-    # main). Do not skip compile/test on that historical debt.
+    # main). Do not skip the compile step on that historical debt.
     - name: Check code formatting
       continue-on-error: true
       run: uv run scripts/format.py --check
@@ -72,43 +52,4 @@ jobs:
       env:
         CC: clang-18
         CXX: clang++-18
-      run: uv run scripts/build.py --mode ${{ matrix.build_type }} --tests --export-compile-commands
-
-    - name: Install test helpers
-      # pyte drives the TUI smoke test (OrchestratorSmokeTui) through a pty.
-      run: python3 -m pip install --break-system-packages pyte
-
-    - name: Run tests
-      working-directory: build/host-${{ matrix.build_type }}
-      run: ctest --build-config ${{ matrix.build_type == 'debug' && 'Debug' || 'Release' }} --output-on-failure --parallel
-
-  asan:
-    name: ASan/UBSan
-    runs-on: ubuntu-latest
-    # Sanitizer build is slow and not a PR gate: run it on main pushes and manual dispatch.
-    if: github.event_name != 'pull_request'
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      with:
-        submodules: recursive
-
-    - name: Install uv
-      uses: astral-sh/setup-uv@v6
-
-    - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y ninja-build openssl libssl-dev libcurl4-openssl-dev pkg-config clang-18 clang-tools-18
-
-    - uses: lukka/get-cmake@latest
-
-    - name: Configure and build with sanitizers
-      env:
-        CC: clang-18
-        CXX: clang++-18
-      run: |
-        cmake --preset host-debug-asan
-        cmake --build --preset host-debug-asan --parallel --target qcode_tests qcode
-
-    - name: Run tests
-      working-directory: build/host-debug-asan
-      run: ctest --output-on-failure --parallel
+      run: uv run scripts/build.py --mode ${{ matrix.build_type }} --export-compile-commands

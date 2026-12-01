@@ -1,7 +1,6 @@
 #include <qcode/providers/authenticated_providers.h>
 
 #include <qcode/providers/antigravity.h>
-#include <qcode/providers/cursor.h>
 #include <qcode/config/config.h>
 #include <qcode/providers/registry.h>
 #include <mutex>
@@ -33,28 +32,6 @@ void register_authenticated_providers() {
                   : options.base_url;
           client_options.project_id = options.project_id;
           return ClientResolution{qcode::antigravity::create_client(token, client_options), ""};
-        });
-
-    // Cursor auth (access token) lives in the TUI (reads
-    // ~/.config/cursor/auth.json), so it is registered here rather than in the
-    // core registry -- mirroring the Antigravity pattern.
-    ProviderRegistry::instance().register_provider(
-        "cursor", [](const ProviderOptions& options) {
-          std::string token = options.api_key.empty()
-                                  ? qcode::get_cursor_access_token()
-                                  : options.api_key;
-          if (token.empty()) {
-            return ClientResolution::fail("Cursor access token failed.");
-          }
-          std::string aiserver = "https://api2.cursor.sh";
-          std::string agent =
-              options.base_url.empty()
-                  ? "https://agentn.global.api5.cursor.sh"
-                  : options.base_url;
-          qcode::cursor::Options cursor_options;
-          cursor_options.aiserver_base_url = aiserver;
-          cursor_options.agent_base_url = agent;
-          return ClientResolution{qcode::cursor::create_client(token, cursor_options), ""};
         });
   });
 }

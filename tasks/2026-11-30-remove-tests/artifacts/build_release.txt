@@ -1,0 +1,47 @@
+-- Build type is 'Release'
+-- Compiler is not EMSCRIPTEN
+-- Using the multi-header code from /home/abhi/project/qcode/third_party/nlohmann_json_patched/include/
+-- ┌─ FTXUI options ─────────────────────
+-- │ FTXUI_ENABLE_INSTALL     : ON
+-- │ FTXUI_BUILD_EXAMPLES     : OFF
+-- │ FTXUI_QUIET              : OFF
+-- │ FTXUI_BUILD_DOCS         : OFF
+-- │ FTXUI_BUILD_TESTS        : OFF
+-- │ FTXUI_BUILD_TESTS_FUZZER : OFF
+-- │ FTXUI_ENABLE_COVERAGE    : OFF
+-- │ FTXUI_DEV_WARNINGS       : OFF
+-- │ FTXUI_CLANG_TIDY         : OFF
+-- └─────────────────────────────────────
+-- 
+-- qcode 0.2.0 Configuration Summary
+--   Build type: Release
+--   C++ standard: 20
+--   C++ named modules: OFF
+--   Build app: ON (qcode: tui | serve | prompt)
+--   Install prefix: /home/abhi/project/qcode/install
+--   Strict warnings: ON
+--   Sanitizers: OFF
+--   Fast linker: system
+-- 
+-- Configuring done (1.0s)
+-- Generating done (0.3s)
+-- Build files have been written to: /home/abhi/project/qcode/build/host-release
+[  0%] Copying WebUI next to qcode and pre-compressing it
+[  0%] Built target brotlicommon
+[  3%] Built target zlibstatic
+[  3%] Built target sqlite3
+[  5%] Built target screen
+[ 21%] Built target fipsmodule
+[ 22%] Built target brotlidec
+[ 25%] Built target brotlienc
+[ 32%] Built target dom
+[ 35%] Built target component
+[ 35%] Built target qcode-webui-assets
+[ 78%] Built target crypto
+[ 84%] Built target ssl
+[ 95%] Built target qcode-engine
+[ 95%] Built target qcode-frontend-cli
+[ 96%] Built target qcode-ui
+[ 98%] Built target qcode-frontend-server
+[100%] Built target qcode-frontend-tui
+[100%] Built target qcode

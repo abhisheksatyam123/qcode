@@ -90,8 +90,8 @@ check_runtime_libs() {
         echo "warning: qcode needs shared libraries that are not installed:"
         echo "$missing" | sed 's/^/  /'
         echo "install them, then run qcode again:"
-        echo "  Debian/Ubuntu:  sudo apt-get install libssl3 libcurl4"
-        echo "  Fedora/RHEL:    sudo dnf install openssl-libs libcurl"
+        echo "  Debian/Ubuntu:  sudo apt-get install libssl3"
+        echo "  Fedora/RHEL:    sudo dnf install openssl-libs"
       fi
       ;;
     macos-*)
@@ -106,7 +106,7 @@ check_runtime_libs() {
           echo "warning: qcode needs libraries that are not installed:"
           sed 's/^/  /' "$tmp/missing"
           echo "install them, then run qcode again:"
-          echo "  brew install openssl@3 curl"
+          echo "  brew install openssl@3"
         fi
       fi
       ;;

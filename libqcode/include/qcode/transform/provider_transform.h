@@ -51,7 +51,7 @@ std::optional<double> top_p(const Model& model);
 /// Normalize messages for a specific provider/model:
 /// - Removes unsupported content parts (audio, video, etc. if unsupported)
 /// - Canonicalizes tool_call ids to [A-Za-z0-9_-]{1,64} (OpenAI Responses
-///   rejects longer call_id; required when switching Cursor/Grok → Muse Spark)
+///   rejects longer call_id; required when switching Grok → Muse Spark)
 /// - Drops reasoning / thought_signature that the target family cannot replay
 ///   (unsigned thoughts 400 Gemini; signed Gemini/Claude blobs 400 Muse/OpenAI)
 /// - Closes unpaired tool calls (see close_unpaired_tool_calls)
@@ -239,22 +239,6 @@ std::string opencode_go_wire_model_id(std::string model_id);
 /// Wire id for OpenRouter. Maps Zen free-pool aliases onto stealth/ox-alpha
 /// and meta/muse-spark-1.2.
 std::string openrouter_wire_model_id(std::string model_id);
-
-/// Cursor Agent exposes many effort SKUs (cursor-grok-4.6-high,
-/// claude-opus-5-thinking-low). Collapse those to the family ids the picker
-/// should show.
-[[nodiscard]] std::string cursor_family_id(std::string_view model_id);
-
-/// Picker id for a Cursor Agent SKU: known families first, then strip a
-/// trailing effort suffix (-thinking-low/medium/high or -low/medium/high).
-[[nodiscard]] std::string cursor_picker_id(std::string_view model_id);
-
-/// Map family + /variant effort onto the slug AgentService accepts.
-/// Grok: cursor-grok-4.6-{low,medium,high,xhigh} (medium default, max->xhigh)
-/// Opus: claude-opus-5 / claude-opus-5-thinking-{low,high}
-[[nodiscard]] std::string cursor_wire_model_id(
-    std::string_view model_id,
-    const std::optional<std::string>& effort = std::nullopt);
 
 /// Place reasoning-effort options the way OpenCode's transform.ts does:
 /// - OpenRouter (`@openrouter/ai-sdk-provider`): {"reasoning": {"effort": e}}

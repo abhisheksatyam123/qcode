@@ -1,0 +1,80 @@
+== libqcode/src/tools/bash_tool.cpp  [edited]
+   exit=0  flags=32
+== libqcode/src/tools/tool_catalog.cpp  [edited]
+   exit=0  flags=32
+== apps/qcode/server/src/workspace_fs.cpp  [edited (frontend)]
+   exit=0  flags=35
+== tests/unit/bash_tool_scope_test.cpp  [edited]
+   exit=0  flags=51
+== tests/unit/environment_info_test.cpp  [edited]
+   exit=0  flags=51
+== tests/unit/cxx_modules_test.cpp  [edited; NOT in compile DB, flags borrowed from environment_info_test]
+   exit=1  flags=51
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:8:1: error: ‘import’ does not name a type
+       8 | import qcode;
+         | ^~~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:8:1: note: C++20 ‘import’ only available with ‘-fmodules-ts’, which is not yet enabled with ‘-std=c++20’
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:9:1: error: ‘import’ does not name a type
+       9 | import qcode.config;
+         | ^~~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:9:1: note: C++20 ‘import’ only available with ‘-fmodules-ts’, which is not yet enabled with ‘-std=c++20’
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:10:1: error: ‘import’ does not name a type
+      10 | import qcode.transform;
+         | ^~~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:10:1: note: C++20 ‘import’ only available with ‘-fmodules-ts’, which is not yet enabled with ‘-std=c++20’
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp: In member function ‘virtual void {anonymous}::CxxModulesTest_ConfigPathFromImport_Test::TestBody()’:
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:15:21: error: ‘qcode’ has not been declared
+      15 |   const auto path = qcode::config_path();
+         |                     ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp: In member function ‘virtual void {anonymous}::CxxModulesTest_VariantHelpersFromImport_Test::TestBody()’:
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:21:3: error: ‘qcode’ has not been declared
+      21 |   qcode::ModelInfo model{};
+         |   ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:22:3: error: ‘model’ was not declared in this scope; did you mean ‘modfl’?
+      22 |   model.reasoning = true;
+         |   ^~~~~
+         |   modfl
+   In file included from /home/abhi/project/qcode/third_party/googletest/googletest/include/gtest/gtest.h:71,
+                    from /home/abhi/projects/qcode/build/host-debug-tests/tests/CMakeFiles/qcode_tests.dir/cmake_pch.hxx:17,
+                    from <command-line>:
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:26:13: error: ‘qcode’ has not been declared
+      26 |   EXPECT_EQ(qcode::ProviderTransform::default_variant(model), "high");
+         |             ^~~~~
+   In file included from /home/abhi/project/qcode/third_party/googletest/googletest/include/gtest/gtest-printers.h:126,
+                    from /home/abhi/project/qcode/third_party/googletest/googletest/include/gtest/gtest-matchers.h:49,
+                    from /home/abhi/project/qcode/third_party/googletest/googletest/include/gtest/internal/gtest-death-test-internal.h:47,
+                    from /home/abhi/project/qcode/third_party/googletest/googletest/include/gtest/gtest-death-test.h:43,
+                    from /home/abhi/project/qcode/third_party/googletest/googletest/include/gtest/gtest.h:64:
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:27:15: error: ‘qcode’ was not declared in this scope
+      27 |   EXPECT_TRUE(qcode::ProviderTransform::is_allowed_variant(model, "low"));
+         |               ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:28:16: error: ‘qcode’ was not declared in this scope
+      28 |   EXPECT_FALSE(qcode::ProviderTransform::is_allowed_variant(model, "max"));
+         |                ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:28:3: error: expected primary-expression before ‘(’ token
+      28 |   EXPECT_FALSE(qcode::ProviderTransform::is_allowed_variant(model, "max"));
+         |   ^~~~~~~~~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:28:16: error: ‘qcode’ is not a class, namespace, or enumeration
+      28 |   EXPECT_FALSE(qcode::ProviderTransform::is_allowed_variant(model, "max"));
+         |                ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:29:13: error: ‘qcode’ has not been declared
+      29 |   EXPECT_EQ(qcode::ProviderTransform::clamp_variant(model, "max"), "high");
+         |             ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:30:13: error: ‘qcode’ has not been declared
+      30 |   EXPECT_EQ(qcode::ProviderTransform::next_variant(model, "off"), "low");
+         |             ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp: In member function ‘virtual void {anonymous}::CxxModulesTest_ChatTransportFromImport_Test::TestBody()’:
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:34:9: error: ‘qcode’ has not been declared
+      34 |   using qcode::ProviderTransform::ChatTransport;
+         |         ^~~~~
+   /home/abhi/projects/qcode/tests/unit/cxx_modules_test.cpp:35:13: error: ‘qcode’ has not been declared
+      35 |   EXPECT_EQ(qcode::ProviderTransform::chat_transport_for("https://openrouter.ai/api/v1"),
+         |             ^~~~~
+   ... (55 more lines)
+== libqcode/src/session/instructions.cpp  [header check: core/logger.h]
+   exit=0  flags=32
+== apps/qcode/tui/src/tui.cpp  [header check: core/jthread.h (via ui/commands.h)]
+   exit=0  flags=35
+== libqcode/src/session/environment_info.cpp  [header check: tools/bash_tool.h (+ tool_catalog.h)]
+   exit=0  flags=32
+SUMMARY: 8/9 passed

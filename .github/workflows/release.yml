@@ -24,7 +24,7 @@ jobs:
         fetch-depth: 0   # git describe needs the tags
 
     - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y ninja-build openssl libssl-dev libcurl4-openssl-dev pkg-config clang-18 clang-tools-18
+      run: sudo apt-get update && sudo apt-get install -y ninja-build openssl libssl-dev pkg-config clang-18 clang-tools-18
 
     - uses: lukka/get-cmake@latest
 
@@ -33,7 +33,7 @@ jobs:
         CC: clang-18
         CXX: clang++-18
       run: |
-        cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+        cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
         cmake --build build/release --parallel --target qcode
 
     - name: Package
@@ -56,14 +56,14 @@ jobs:
         fetch-depth: 0
 
     - name: Install dependencies
-      run: brew install ninja pkg-config openssl@3 curl
+      run: brew install ninja pkg-config openssl@3
 
     - uses: lukka/get-cmake@latest
 
     - name: Configure and build
       run: |
         # Modules stay off here: CI never builds macOS, so the header-only path is the one we ship.
-        cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
+        cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release \
           -DQCODE_DISABLE_CXX_MODULES=ON \
           -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
         cmake --build build/release --parallel --target qcode

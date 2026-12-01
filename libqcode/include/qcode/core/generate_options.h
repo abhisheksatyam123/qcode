@@ -61,8 +61,8 @@ struct GenerateOptions {
   // with "output" (final subagent text) or "error".
   SubagentRunner subagent_runner;
   std::shared_ptr<std::atomic<bool>> abort_flag{nullptr};
-  // When true, ServerSideDuplex streams (Cursor/Grok) yield so a queued
-  // follow-up can start without the user having to Esc-abort the turn.
+  // When true, the stream yields so a queued follow-up can start without the
+  // user having to Esc-abort the turn.
   std::function<bool()> has_queued_work;
 
   // Callbacks for tool calling and retries

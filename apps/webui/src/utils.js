@@ -1,4 +1,4 @@
-export function formatContextTokens(tokens) {
+function formatContextTokens(tokens) {
   if (!tokens || tokens <= 0) return '';
   if (tokens >= 1000000) return (tokens / 1000000).toFixed(tokens % 1000000 === 0 ? 0 : 1) + 'M';
   if (tokens >= 1000) return Math.round(tokens / 1000) + 'k';
@@ -38,14 +38,14 @@ const THINKING_DESCRIPTIONS = {
 };
 
 // "xhigh" → "X-High"; unknown ids still get a readable label.
-export function thinkingLevelLabel(id) {
+function thinkingLevelLabel(id) {
   const s = String(id == null ? '' : id);
   if (!s) return '';
   if (s.toLowerCase() === 'xhigh') return 'X-High';
   return s.split(/[-_\s]+/).map(part => capitalize(part)).join('-');
 }
 
-export function thinkingLevelDescription(id) {
+function thinkingLevelDescription(id) {
   return THINKING_DESCRIPTIONS[String(id || '')] || '';
 }
 
@@ -106,7 +106,7 @@ export function modelTypeBadges(model) {
   return badges;
 }
 
-// qcode-webui utils — pure functions, no DOM. Imported by app.js; unit-tested directly.
+// qcode-webui utils — pure functions, no DOM. Imported by app.js.
 
 export function fuzzyScore(query, text) {
   query = query.toLowerCase();
@@ -210,7 +210,7 @@ export function usageCostSummary(usage) {
 }
 
 // Per-model rows ("provider/model") from usage.by_model, most expensive first.
-export function usageModelRows(usage) {
+function usageModelRows(usage) {
   const byModel = (usage && usage.by_model) || {};
   return Object.keys(byModel).map((key) => {
     const m = byModel[key] || {};
@@ -715,7 +715,7 @@ export function sessionLoadAttemptTimeoutMs(attempt) {
 
 // Runs attempt(n) until it returns a truthy value. Waits healthRetryDelayMs
 // between attempts and gives up with an Error once the next wait would pass
-// the budget. now() and sleep(ms) are injectable for tests.
+// the budget. now() and sleep(ms) are injectable.
 export async function retryWithBudget(attempt, budgetMs, opts = {}) {
   const now = opts.now || (() => Date.now());
   const sleep = opts.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -810,9 +810,9 @@ export function selectSessionsToEvict(sessions, activeId, maxLoaded) {
 // ── Composer attachments (pure; see todo/file-image-uploads.md) ──────────────
 // Images are sent inline as generate `attachments`; every other file is
 // uploaded to the session and referenced by path in the message text.
-export const IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-export const FILE_MAX_BYTES = 25 * 1024 * 1024;
+const IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const FILE_MAX_BYTES = 25 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 10;
 
 // 'image' only for the four inline-safe raster types (svg is a file).
@@ -844,7 +844,7 @@ export function stripDataUrlPrefix(dataUrl) {
 
 // Lines that reference uploaded files in the user text. `files` items are
 // {path, mime_type, size}; entries without a path are skipped.
-export function buildFileReferenceLines(files) {
+function buildFileReferenceLines(files) {
   const lines = [];
   for (const f of Array.isArray(files) ? files : []) {
     if (!f || !f.path) continue;
@@ -858,7 +858,7 @@ export function buildFileReferenceLines(files) {
 // A reloaded image larger than this (base64 chars, ~3 MB decoded) is shown as
 // a chip instead of a thumbnail: data URLs of that size in the DOM and in the
 // session cache cost more than the preview is worth.
-export const HISTORY_PREVIEW_MAX_B64 = 4 * 1024 * 1024;
+const HISTORY_PREVIEW_MAX_B64 = 4 * 1024 * 1024;
 
 // Attachment meta for a stored image envelope, in the shape
 // renderMessageAttachments() expects ({kind, name, previewUrl, ...}).
@@ -966,7 +966,7 @@ export function reconcilePromptQueue(clientQueue, serverQueued, inFlight) {
 
 // T36.5: a model switch is remembered per session in local storage until the
 // server stores it (the server persists provider/model only on the next
-// generate). `storage` is localStorage in the app, a Map-backed fake in tests.
+// generate). `storage` is localStorage.
 const SESSION_MODEL_KEY_PREFIX = 'qcode-session-model:';
 const SESSION_MODEL_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -1043,8 +1043,8 @@ export function editSessionPayload(sessionId, current, next) {
   return (body.title || body.workspace) ? body : null;
 }
 
-// Compact summary of GET /session/{id}/system-prompt for the viewer meta line
-// and for tests. `chars` counts the system prompt only; the per-turn reminder
+// Compact summary of GET /session/{id}/system-prompt for the viewer meta line.
+// `chars` counts the system prompt only; the per-turn reminder
 // is reported separately via hasTurnPrefix.
 export function summarizeSystemPrompt(data) {
   const d = data || {};

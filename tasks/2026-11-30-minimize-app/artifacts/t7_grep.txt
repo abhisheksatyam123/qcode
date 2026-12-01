@@ -1,0 +1,141 @@
+libqcode/src/ui/commands.cpp:260:        // 4. If query is a provider name/id alone (e.g. "anthropic", "cursor", "openrouter"), select that provider's default model
+libqcode/src/providers/provider_profile.cpp:36:  if (id == "cursor") return ProviderKind::kCursor;
+libqcode/src/providers/provider_profile.cpp:116:    case ProviderKind::kCursor:
+libqcode/src/providers/authenticated_providers.cpp:4:#include <qcode/providers/cursor.h>
+libqcode/src/providers/authenticated_providers.cpp:38:    // Cursor auth (access token) lives in the TUI (reads
+libqcode/src/providers/authenticated_providers.cpp:39:    // ~/.config/cursor/auth.json), so it is registered here rather than in the
+libqcode/src/providers/authenticated_providers.cpp:42:        "cursor", [](const ProviderOptions& options) {
+libqcode/src/providers/authenticated_providers.cpp:44:                                  ? qcode::get_cursor_access_token()
+libqcode/src/providers/authenticated_providers.cpp:47:            return ClientResolution::fail("Cursor access token failed.");
+libqcode/src/providers/authenticated_providers.cpp:54:          qcode::cursor::Options cursor_options;
+libqcode/src/providers/authenticated_providers.cpp:55:          cursor_options.aiserver_base_url = aiserver;
+libqcode/src/providers/authenticated_providers.cpp:56:          cursor_options.agent_base_url = agent;
+libqcode/src/providers/authenticated_providers.cpp:57:          return ClientResolution{qcode::cursor::create_client(token, cursor_options), ""};
+libqcode/src/generation/generation_service.cpp:135:    if (target_provider->id == "cursor") {
+libqcode/src/generation/generation_service.cpp:137:        prov_opts.api_key = get_cursor_access_token();
+libqcode/src/generation/generation_service.cpp:1480:  // whole stream and would discard Cursor/Grok text deltas before the UI
+libqcode/src/generation/generation_service.cpp:1798:              ProviderTransform::cursor_picker_id(model_id) == m.id ||
+libqcode/src/generation/generation_service.cpp:1799:              ProviderTransform::cursor_picker_id(m.id) == model_id) {
+libqcode/src/generation/generation_service.cpp:1811:    if (provider_id == "cursor" && provider_options.api_key.empty()) {
+libqcode/src/generation/generation_service.cpp:1812:      provider_options.api_key = get_cursor_access_token();
+libqcode/src/generation/generation_service.cpp:1923:    // ServerSideDuplex providers (e.g. Cursor AgentService) own their autonomous tool loop.
+libqcode/src/generation/generation_service.cpp:1926:    // Still attach bash+task definitions and the subagent runner so Cursor exec
+libqcode/src/generation/generation_controller.cpp:118:    // queued Grok/Cursor turn that spawned the instant this one died.
+libqcode/src/config/config.cpp:181:    } else if (provider.id == "cursor") {
+libqcode/src/config/config.cpp:548:std::string get_cursor_access_token() {
+libqcode/src/config/config.cpp:557:        token_path = std::filesystem::path(home) / ".config/cursor/auth.json";
+libqcode/src/config/config.cpp:567:        LOG_ERROR("Unable to read Cursor auth file: {}", error.what());
+libqcode/src/config/config.cpp:572:        LOG_ERROR("Cursor auth file has no accessToken");
+libqcode/src/config/config.cpp:661:static void remap_cursor_picker_ids(ProviderInfo& provider) {
+libqcode/src/config/config.cpp:666:        const auto picker_id = ProviderTransform::cursor_picker_id(configured.id);
+libqcode/src/config/config.cpp:685:    } else if (provider.id == "cursor") {
+libqcode/src/config/config.cpp:686:        remap_cursor_picker_ids(provider);
+libqcode/src/config/config.cpp:707:    if (provider.id == "cursor" && provider.api_key.empty()) {
+libqcode/src/config/config.cpp:708:        const auto token = get_cursor_access_token();
+libqcode/src/config/config.cpp:1114:    if (provider.id == "cursor" || provider.name == "Cursor") {
+libqcode/src/config/config.cpp:1115:        if (!get_cursor_access_token().empty()) return true;
+libqcode/src/tools/task_target.cpp:36:  // Cursor wire slugs encode effort (`cursor-grok-4.6-medium`). Catalog ids
+libqcode/src/tools/task_target.cpp:37:  // are picker ids (`cursor-grok-4.6`) after remap_cursor_picker_ids.
+libqcode/src/tools/task_target.cpp:38:  const std::string picked = ProviderTransform::cursor_picker_id(query);
+libqcode/src/tools/task_target.cpp:44:  // Older Cursor wire slugs (cursor-grok-4.5-high) are not in the live catalog.
+libqcode/src/tools/task_tool.cpp:447:// ── Cursor Task argument repair ──
+libqcode/src/tools/task_tool.cpp:449:bool is_cursor_agent_type(const std::string& s) {
+libqcode/src/tools/task_tool.cpp:496:// Cursor Task protobuf leftovers split a long prompt across numbered string
+libqcode/src/tools/task_tool.cpp:504:    if (v.empty() || is_cursor_agent_type(v) || looks_like_model_id(v) ||
+libqcode/src/tools/task_tool.cpp:617:  // Cursor Task protobuf leftovers: field 10 is often the real prompt; long
+libqcode/src/tools/task_tool.cpp:622:    if (prompt.empty() || is_cursor_agent_type(prompt) ||
+libqcode/src/tools/task_tool.cpp:630:        (prompt.empty() || is_cursor_agent_type(prompt))) {
+libqcode/src/tools/task_tool.cpp:640:  // Lead models mix Cursor Task fields with qcode spawn fields:
+libqcode/src/tools/task_tool.cpp:642:  if (is_cursor_agent_type(prompt_text) && looks_like_prompt_text(model)) {
+libqcode/src/tools/task_tool.cpp:661:        (prompt_text.empty() || is_cursor_agent_type(prompt_text))) {
+libqcode/src/tools/task_tool.cpp:662:      if (is_cursor_agent_type(prompt_text) && mode.empty()) mode = prompt_text;
+libqcode/src/tools/task_tool.cpp:669:                    : (is_cursor_agent_type(prompt_text) ? prompt_text : "general");
+libqcode/src/tools/task_tool.cpp:674:      (prompt_text.empty() || is_cursor_agent_type(prompt_text))) {
+libqcode/src/tools/task_tool.cpp:675:    if (is_cursor_agent_type(prompt_text) && mode.empty()) mode = prompt_text;
+libqcode/src/transform/provider_transform.cpp:363:std::string cursor_family_id(std::string_view model_id) {
+libqcode/src/transform/provider_transform.cpp:384:std::string cursor_picker_id(std::string_view model_id) {
+libqcode/src/transform/provider_transform.cpp:385:  const auto family = cursor_family_id(model_id);
+libqcode/src/transform/provider_transform.cpp:403:std::string cursor_wire_model_id(std::string_view model_id,
+libqcode/src/transform/provider_transform.cpp:405:  const std::string family = cursor_family_id(model_id);
+libqcode/src/transform/provider_transform.cpp:406:  const std::string base = family.empty() ? cursor_picker_id(model_id)
+libqcode/include/qcode/ui/themes.h:86:        {"cursor", 0x88C0D0u, 0x81A1C1u, 0x3FA266u, 0xE34671u, 0xE4E4E4u, 0x141414u, 0xF1B467u, 0x181818u, 0xE4E4E4u, 0xAAA0FAu, 0x82D2CEu, 0x81A1C1u, 0xE394DCu, 0xE4E4E4u, 0x82D2CEu, 0xF8C762u, 0xE4E4E4u, 0xE4E4E4u, 0x88C0D0u, 0x88C0D0u, 0x81A1C1u, 0xE4E4E4u, 0xE4E4E4u, 0x82D2CEu, 0xEFB080u, 0xE4E4E4u, 0xE394DCu, 0xF8C762u, 0xEFB080u, 0xE4E4E4u, 0xE4E4E4u},
+libqcode/include/qcode/ui/themes.h:364:        {"cursor", "Cursor Dark"},
+libqcode/include/qcode/providers/authenticated_providers.h:6:// Register core providers plus auth-backed ones (Antigravity, Cursor)
+libqcode/include/qcode/providers/registry.h:64:// Cursor and Antigravity are registered via register_authenticated_providers().
+libqcode/include/qcode/providers/provider_profile.h:14:  kCursor,
+libqcode/include/qcode/generation/generation_controller.h:91:    // force" cannot abort the next Grok/Cursor turn that just spawned.
+libqcode/include/qcode/generation/model_client.h:19:// tokens, Cursor token, OPENROUTER_API_KEY / OPENAI_API_KEY when the config
+libqcode/include/qcode/config/config.h:19:// Retrieve Cursor access token from env var or ~/.config/cursor/auth.json.
+libqcode/include/qcode/config/config.h:20:[[nodiscard]] std::string get_cursor_access_token();
+libqcode/include/qcode/tools/task_tool.h:73:  // Repairs Cursor's shredded Task protobuf arguments into {prompt,
+libqcode/include/qcode/tools/task_tool.h:74:  // description, model}. Only the Cursor exec path needs it.
+libqcode/include/qcode/core/qcode.h:15:#ifdef QCODE_HAS_CURSOR
+libqcode/include/qcode/core/qcode.h:16:#include <qcode/providers/cursor.h>
+libqcode/include/qcode/core/errors.h:41:    // 1. Check nested details array (Cursor, Google Connect-RPC, Vertex)
+libqcode/include/qcode/core/client.h:15:  ServerSideDuplex  // Duplex stream agents (e.g. Cursor AgentService): tools execute on bidi channel
+libqcode/include/qcode/core/generate_options.h:53:  // across turns (e.g. Cursor). Usually the TUI/server session UUID.
+libqcode/include/qcode/core/generate_options.h:64:  // When true, ServerSideDuplex streams (Cursor/Grok) yield so a queued
+libqcode/include/qcode/transform/provider_transform.h:54:///   rejects longer call_id; required when switching Cursor/Grok → Muse Spark)
+libqcode/include/qcode/transform/provider_transform.h:243:/// Cursor Agent exposes many effort SKUs (cursor-grok-4.6-high,
+libqcode/include/qcode/transform/provider_transform.h:246:[[nodiscard]] std::string cursor_family_id(std::string_view model_id);
+libqcode/include/qcode/transform/provider_transform.h:248:/// Picker id for a Cursor Agent SKU: known families first, then strip a
+libqcode/include/qcode/transform/provider_transform.h:250:[[nodiscard]] std::string cursor_picker_id(std::string_view model_id);
+libqcode/include/qcode/transform/provider_transform.h:255:[[nodiscard]] std::string cursor_wire_model_id(
+libqcode/modules/qcode.config.cppm:17:using ::qcode::get_cursor_access_token;
+libqcode/modules/qcode.transform.cppm:26:using ::qcode::ProviderTransform::cursor_family_id;
+libqcode/modules/qcode.transform.cppm:27:using ::qcode::ProviderTransform::cursor_picker_id;
+libqcode/modules/qcode.transform.cppm:28:using ::qcode::ProviderTransform::cursor_wire_model_id;
+libqcode/CMakeLists.txt:8:find_package(CURL REQUIRED)
+libqcode/CMakeLists.txt:72:    src/providers/cursor/cursor_client.cpp
+libqcode/CMakeLists.txt:73:    src/providers/cursor/cursor_agent_session.cpp
+libqcode/CMakeLists.txt:74:    src/providers/cursor/cursor_request_builder.cpp
+libqcode/CMakeLists.txt:75:    src/providers/cursor/cursor_response_parser.cpp
+libqcode/CMakeLists.txt:76:    src/providers/cursor/cursor_stream.cpp
+libqcode/CMakeLists.txt:77:    src/providers/cursor/cursor_factory.cpp
+libqcode/CMakeLists.txt:78:    src/providers/cursor/cursor_http2.cpp
+libqcode/CMakeLists.txt:79:    src/providers/cursor/cursor_bidi.cpp
+libqcode/CMakeLists.txt:80:    src/providers/cursor/cursor_proto.cpp
+libqcode/CMakeLists.txt:81:    src/providers/cursor/cursor_exec.cpp
+libqcode/CMakeLists.txt:82:    src/providers/cursor/cursor_kv.cpp
+libqcode/CMakeLists.txt:156:    CURL::libcurl
+libqcode/CMakeLists.txt:252:    QCODE_HAS_CURSOR=1
+CMakeLists.txt:155:find_package(CURL REQUIRED)
+tests/CMakeLists.txt:119:    QCODE_HAS_CURSOR=1
+tests/unit/tui_bus_test.cpp:209:  const auto old_id = session::create_new_session("cursor", "cursor-grok-4.6");
+tests/unit/tui_bus_test.cpp:221:  const auto new_id = session::create_new_session("cursor", "cursor-grok-4.6");
+apps/android/app/src/main/cpp/CMakeLists.txt:15:# Prefer the Android sysroot for OpenSSL/CURL when present
+apps/android/app/src/main/cpp/CMakeLists.txt:32:  set(CURL_DIR "${ANDROID_DEPS_SYSROOT}/lib/cmake/CURL" CACHE PATH "" FORCE)
+apps/android/app/src/main/cpp/CMakeLists.txt:66:# Static OpenSSL/CURL on Android need libdl.
+apps/webui/src/app.js:1991:  function markCursor() {
+apps/webui/src/app.js:2042:        markCursor();
+apps/webui/src/app.js:1991:  function markCursor() {
+apps/webui/src/app.js:2042:        markCursor();
+scripts/install.sh:4:#   curl -fsSL https://raw.githubusercontent.com/abhisheksatyam123/qcode/main/scripts/install.sh | sh
+scripts/install.sh:30:need curl
+scripts/install.sh:42:  url=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") \
+scripts/install.sh:58:curl -fsSL -o "$tmp/$asset" "$base/$asset" || die "download failed: $base/$asset"
+scripts/install.sh:59:curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" || die "download failed: $base/SHA256SUMS"
+scripts/install.sh:93:        echo "  Debian/Ubuntu:  sudo apt-get install libssl3 libcurl4"
+scripts/install.sh:94:        echo "  Fedora/RHEL:    sudo dnf install openssl-libs libcurl"
+scripts/install.sh:109:          echo "  brew install openssl@3 curl"
+scripts/fetch_mirage_wasm.sh:67:  if ! curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 20 -o "$tmp" "$url"; then
+scripts/deploy_server.sh:174:    if curl -fsS --max-time 3 "http://$HOST:$PORT/health" >/dev/null 2>&1; then
+scripts/deploy_server.sh:190:webui="\$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$HOST:$PORT/" 2>/dev/null || echo 000)"
+scripts/route_robustness.py:199:    # Requests without Origin (curl, the CLI) are not cross-site and stay open.
+scripts/qcode-server.sh:35:        if curl -fsS --max-time 5 "http://127.0.0.1:${2:-$PORT}/health"; then
+.github/workflows/ci.yml:50:      run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy ninja-build openssl libssl-dev libcurl4-openssl-dev pkg-config clang-18 clang-tools-18
+.github/workflows/ci.yml:100:      run: sudo apt-get update && sudo apt-get install -y ninja-build openssl libssl-dev libcurl4-openssl-dev pkg-config clang-18 clang-tools-18
+.github/workflows/release.yml:27:      run: sudo apt-get update && sudo apt-get install -y ninja-build openssl libssl-dev libcurl4-openssl-dev pkg-config clang-18 clang-tools-18
+.github/workflows/release.yml:59:      run: brew install ninja pkg-config openssl@3 curl
+docs/building.md:22:The Android host-side sysroot (OpenSSL/CURL unpack) lives at `build/android-deps/sysroot-<abi>/`.
+docs/user-guide.md:217:curl -H "Authorization: Bearer $QCODE_SERVER_TOKEN" http://<host>:9080/api/version
+docs/release-notes/v0.2.0.md:21:Linux x86_64 and macOS arm64 tarballs, with `SHA256SUMS`. The Linux binary needs the system OpenSSL and libcurl runtime libraries (`libssl3`, `libcurl4` on Debian/Ubuntu).
+docs/gemini-web-bridge.md:33:curl -s localhost:9099/v1/chat/completions -H 'content-type: application/json' \
+docs/architecture.md:4:`qcode` is a high-performance C++20 LLM workspace and terminal tool matching modern OpenCode/Cursor paradigms.
+docs/architecture.md:49:    providers/              providers/     # openai/anthropic/cursor/antigravity/zen/go/registry
+README.md:3:C++20 toolkit for AI-powered coding agents. One `qcode` binary provides an interactive TUI, a headless HTTP/WebUI server, and a one-shot prompt client; Android JNI is a separate frontend. Providers come from `opencode.json` (OpenAI, Anthropic, Cursor, Antigravity, and others).
+README.md:10:curl -fsSL https://raw.githubusercontent.com/abhisheksatyam123/qcode/main/scripts/install.sh | sh
+README.md:15:The binary uses the system OpenSSL and libcurl, so install these first:
+README.md:17:- **Debian/Ubuntu:** `sudo apt-get install libssl3 libcurl4`
+README.md:18:- **Fedora/RHEL:** `sudo dnf install openssl-libs libcurl`
+README.md:19:- **macOS:** `brew install openssl@3 curl`

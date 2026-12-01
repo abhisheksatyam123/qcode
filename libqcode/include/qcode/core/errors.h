@@ -38,7 +38,7 @@ namespace qcode {
       return {};
     }
 
-    // 1. Check nested details array (Cursor, Google Connect-RPC, Vertex)
+    // 1. Check nested details array (Google Connect-RPC, Vertex)
     const nlohmann::json* details_ptr = nullptr;
     if (j.contains("error") && j["error"].is_object() && j["error"].contains("details")) {
       details_ptr = &j["error"]["details"];

@@ -13,15 +13,14 @@ Usage:
 
 Examples:
     uv run scripts/build.py --mode debug
-    uv run scripts/build.py --mode release --tests
-    uv run scripts/build.py --mode debug --tests --clean --export-compile-commands
+    uv run scripts/build.py --mode release
+    uv run scripts/build.py --mode debug --clean --export-compile-commands
 
 This script handles:
 - CMake configuration with git submodule dependencies
 - Building in Debug or Release mode
-- Optional test building
 - Clean builds
-- Cross-platform support
+- Conda-safe host environment
 - Export compile commands for IDEs
 """
 
@@ -41,23 +40,20 @@ from rich.table import Table
 console = Console()
 
 
-def build_env_for(platform: str) -> dict[str, str]:
+def build_env() -> dict[str, str]:
     """Environment for CMake child processes.
 
     Conda-activated shells export CC/CXX pointing at a cross toolchain
     (e.g. aarch64-conda-linux-gnu), which breaks native host configures.
-    For host builds, drop cross-contaminating vars so CMake auto-detects
-    the system compiler. Android builds keep the environment (NDK
-    toolchain file sets compilers explicitly).
+    Drop cross-contaminating vars so CMake auto-detects the system compiler.
     """
     env = dict(os.environ)
-    if platform == "host":
-        # Conda's activation script exports a cross compiler plus optimized
-        # CFLAGS/CXXFLAGS/LDFLAGS. All of them leak into native debug builds.
-        for var in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS"):
-            value = env.get(var, "").lower()
-            if any(token in value for token in ("conda", "aarch64", "arm64")):
-                env.pop(var, None)
+    # Conda's activation script exports a cross compiler plus optimized
+    # CFLAGS/CXXFLAGS/LDFLAGS. All of them leak into native debug builds.
+    for var in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS"):
+        value = env.get(var, "").lower()
+        if any(token in value for token in ("conda", "aarch64", "arm64")):
+            env.pop(var, None)
     return env
 
 
@@ -184,11 +180,6 @@ def build_webui(project_root: Path, build_dir: Path):
     help="Build configuration (debug or release)"
 )
 @click.option(
-    "--tests", 
-    is_flag=True,
-    help="Enable building tests"
-)
-@click.option(
     "--clean", 
     is_flag=True,
     help="Clean build directory before building"
@@ -215,44 +206,25 @@ def build_webui(project_root: Path, build_dir: Path):
     help="Skip WebUI build"
 )
 @click.option(
-    "--platform",
-    type=click.Choice(["host", "android"], case_sensitive=False),
-    default="host",
-    help="Target platform. All outputs live under build/<platform>-<arch>-<mode>/ (default: host)"
-)
-@click.option(
-    "--arch",
-    type=str,
-    default=None,
-    help="Target arch (host default: native; android default: arm64-v8a)"
-)
-@click.option(
     "--preset",
     "preset_name",
     type=str,
     default=None,
-    help="Explicit CMake preset to use (overrides --platform/--arch/--mode mapping)"
+    help="Explicit CMake preset to use (overrides --mode mapping)"
 )
-def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_commands: bool,
-         jobs: Optional[int], no_webui: bool,
-         platform: str, arch: Optional[str], preset_name: Optional[str]):
+def main(mode: str, clean: bool, verbose: bool, export_compile_commands: bool,
+         jobs: Optional[int], no_webui: bool, preset_name: Optional[str]):
     """Build QCode with modern tooling."""
 
     # Get project paths
     script_dir = Path(__file__).parent
     project_root = script_dir.parent
 
-    # Resolve preset + per-platform build dir: build/<preset>/.
-    # Host presets are host-{debug,release}; android is android-arm64-v8a-{debug,release}.
+    # Resolve preset + build dir: build/<preset>/ (host-{debug,release}).
     # This keeps ONE build/ root instead of sibling build-* trees.
-    platform = platform.lower()
     mode = mode.lower()
     if preset_name is None:
-        if platform == "android":
-            arch_norm = (arch or "arm64-v8a").lower()
-            preset_name = f"android-{arch_norm}-{mode}"
-        else:
-            preset_name = f"host-{mode}"
+        preset_name = f"host-{mode}"
     build_dir = project_root / "build" / preset_name
 
     # Default parallelism: one heavy translation unit needs ~1 GB, so cap by
@@ -263,12 +235,6 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
     else:
         jobs_memory_limited = False
 
-    # Android cross builds need the NDK toolchain.
-    ndk_home = os.environ.get("ANDROID_NDK_HOME", "")
-    if preset_name.startswith("android-") and not ndk_home:
-        console.print("[red]Error: ANDROID_NDK_HOME is not set (required for --platform android).[/red]")
-        sys.exit(1)
-    
     # Display build configuration
     config_table = Table(title="Build Configuration", show_header=True, header_style="bold blue")
     config_table.add_column("Setting", style="cyan")
@@ -278,18 +244,13 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
     config_table.add_row("CMake preset", preset_name)
     config_table.add_row("Build directory", str(build_dir))
     config_table.add_row("Build mode", mode.upper())
-    config_table.add_row("With tests", "✓" if tests else "✗")
     config_table.add_row("Clean build", "✓" if clean else "✗")
     config_table.add_row("Export compile commands", "✓" if export_compile_commands else "✗")
     config_table.add_row(
         "Parallel jobs",
         f"{jobs} (memory-limited)" if jobs_memory_limited else str(jobs),
     )
-    is_android = preset_name.startswith("android-")
-    config_table.add_row(
-        "Build app",
-        "✗ (Android JNI only)" if is_android else "✓ (qcode: tui | serve | prompt)",
-    )
+    config_table.add_row("Build app", "✓ (qcode: tui | serve | prompt)")
     config_table.add_row("Build WebUI", "✗" if no_webui else "✓")
     
     console.print(config_table)
@@ -327,25 +288,14 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
         "-B", str(build_dir),
         "-S", str(project_root),
         f"-DCMAKE_BUILD_TYPE={mode.capitalize()}",
-        f"-DBUILD_TESTS={'ON' if tests else 'OFF'}",
         f"-DCMAKE_EXPORT_COMPILE_COMMANDS={'ON' if export_compile_commands else 'OFF'}",
-        f"-DQCODE_BUILD_APP={'OFF' if preset_name.startswith('android-') else 'ON'}",
+        "-DQCODE_BUILD_APP=ON",
     ]
     if shutil.which("ninja"):
         cmake_args[1:1] = ["-G", "Ninja"]
-    if preset_name.startswith("android-"):
-        import re as _re
-        _m = _re.match(r"android-(.+)-(debug|release)$", preset_name)
-        _abi = _m.group(1) if _m else "arm64-v8a"
-        cmake_args += [
-            f"-DCMAKE_TOOLCHAIN_FILE={ndk_home}/build/cmake/android.toolchain.cmake",
-            f"-DANDROID_ABI={_abi}",
-            "-DANDROID_PLATFORM=android-24",
-            "-DANDROID_STL=c++_shared",
-        ]
     
     console.print("[bold blue]Configuring with CMake...[/bold blue]")
-    child_env = build_env_for(platform)
+    child_env = build_env()
     run_command(cmake_args, cwd=project_root, env=child_env)
     
     # Build
@@ -377,14 +327,11 @@ def main(mode: str, tests: bool, clean: bool, verbose: bool, export_compile_comm
     
     # List built targets
     console.print("[bold]Built targets:[/bold]")
-    if preset_name.startswith("android-"):
-        console.print("  ✓ Android JNI libraries (host app disabled)")
+    binary = build_dir / "apps" / "qcode" / "qcode"
+    if binary.exists():
+        console.print(f"  ✓ qcode -> {binary}")
     else:
-        binary = build_dir / "apps" / "qcode" / "qcode"
-        if binary.exists():
-            console.print(f"  ✓ qcode -> {binary}")
-        else:
-            console.print("  ✗ qcode (not found)")
+        console.print("  ✗ qcode (not found)")
 
 
 if __name__ == "__main__":

@@ -88,7 +88,7 @@ private:
     std::shared_ptr<std::atomic<bool>> busy_;
     qcode::compat::jthread worker_;
     // After Esc, wait before auto-starting a queued prompt so "Esc again to
-    // force" cannot abort the next Grok/Cursor turn that just spawned.
+    // force" cannot abort the next Grok turn that just spawned.
     std::chrono::steady_clock::time_point queue_resume_at_{};
     // Set by Esc, cleared by the next send: queued prompts never auto-start
     // after the user stopped a turn. UI thread only.

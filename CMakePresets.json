@@ -15,7 +15,6 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "BUILD_TESTS": "OFF",
         "QCODE_BUILD_APP": "ON"
       }
     },
@@ -28,53 +27,6 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "BUILD_TESTS": "OFF",
-        "QCODE_BUILD_APP": "ON"
-      }
-    },
-    {
-      "name": "android-arm64-v8a-debug",
-      "displayName": "Android arm64-v8a Debug",
-      "description": "Cross-compile for Android arm64-v8a via NDK toolchain. Requires ANDROID_NDK_HOME. Output: build/android-arm64-v8a-debug/.",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/android-arm64-v8a-debug",
-      "toolchainFile": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "ANDROID_ABI": "arm64-v8a",
-        "ANDROID_PLATFORM": "android-24",
-        "ANDROID_STL": "c++_shared",
-        "BUILD_TESTS": "OFF",
-        "QCODE_BUILD_APP": "OFF"
-      }
-    },
-    {
-      "name": "android-arm64-v8a-release",
-      "displayName": "Android arm64-v8a Release",
-      "description": "Cross-compile for Android arm64-v8a via NDK toolchain. Requires ANDROID_NDK_HOME. Output: build/android-arm64-v8a-release/.",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/android-arm64-v8a-release",
-      "toolchainFile": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "ANDROID_ABI": "arm64-v8a",
-        "ANDROID_PLATFORM": "android-24",
-        "ANDROID_STL": "c++_shared",
-        "BUILD_TESTS": "OFF",
-        "QCODE_BUILD_APP": "OFF"
-      }
-    },
-    {
-      "name": "host-debug-asan",
-      "displayName": "Host Debug + ASan/UBSan",
-      "description": "Native Debug with Address and Undefined Behavior sanitizers. Output: build/host-debug-asan/.",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/host-debug-asan",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "BUILD_TESTS": "ON",
-        "QCODE_ENABLE_SANITIZERS": "ON",
         "QCODE_BUILD_APP": "ON"
       }
     }
@@ -87,53 +39,6 @@
     {
       "name": "host-release",
       "configurePreset": "host-release"
-    },
-    {
-      "name": "android-arm64-v8a-debug",
-      "configurePreset": "android-arm64-v8a-debug"
-    },
-    {
-      "name": "android-arm64-v8a-release",
-      "configurePreset": "android-arm64-v8a-release"
-    },
-    {
-      "name": "host-debug-asan",
-      "configurePreset": "host-debug-asan"
-    }
-  ],
-  "testPresets": [
-    {
-      "name": "host-debug",
-      "configurePreset": "host-debug",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error",
-        "stopOnFailure": false
-      }
-    },
-    {
-      "name": "host-release",
-      "configurePreset": "host-release",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error",
-        "stopOnFailure": false
-      }
-    },
-    {
-      "name": "host-debug-asan",
-      "configurePreset": "host-debug-asan",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error",
-        "stopOnFailure": false
-      }
     }
   ]
 }

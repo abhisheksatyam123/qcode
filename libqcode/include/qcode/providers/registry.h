@@ -61,7 +61,7 @@ class ProviderRegistry {
 };
 
 // Register key-based backends: opencode, openrouter.
-// Cursor and Antigravity are registered via register_authenticated_providers().
+// Antigravity is registered via register_authenticated_providers().
 void register_core_providers();
 
 }  // namespace providers

@@ -1,0 +1,4 @@
+Available configure presets:
+
+  "host-debug"   - Host Debug
+  "host-release" - Host Release

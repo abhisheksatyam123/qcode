@@ -32,9 +32,6 @@ target_link_libraries(httplib INTERFACE
     OpenSSL::SSL
     OpenSSL::Crypto
     ZLIB::ZLIB
-    Brotli::common
-    Brotli::decoder  
-    Brotli::encoder
     $<$<PLATFORM_ID:Windows>:ws2_32>
     $<$<PLATFORM_ID:Windows>:crypt32>
 )

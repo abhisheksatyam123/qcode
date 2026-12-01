@@ -9,9 +9,8 @@
 namespace qcode {
 namespace http {
 
-// Small client interface shared by the OpenSSL-backed httplib client and the
-// BoringSSL-backed Zen client. Only the operations qcode's HTTP call sites use
-// are exposed here.
+// Small client interface over the OpenSSL-backed httplib client. Only the
+// operations qcode's HTTP call sites use are exposed here.
 class HttpClient {
  public:
   virtual ~HttpClient() = default;
@@ -34,21 +33,13 @@ class HttpClient {
   virtual int port() const = 0;
 };
 
-// OpenSSL httplib transport, used for every provider except OpenCode Zen over
-// TLS.
+// OpenSSL httplib transport, used for every provider, OpenCode Zen included.
 //
 // `address_family` pins the client to AF_INET or AF_INET6 when the caller
 // already knows which family reaches the host; AF_UNSPEC lets httplib pick.
 // See core/net_dial.h for why the family has to be probed.
 std::unique_ptr<HttpClient> make_httplib_http_client(
     bool use_ssl, const std::string& host, int port, bool verify_ssl_cert,
-    int connection_timeout_sec, int read_timeout_sec, int address_family);
-
-// BoringSSL httplib transport for OpenCode Zen. Its ClientHello matches the
-// Bun/BoringSSL stack used by the official OpenCode client, which the free
-// tier currently requires.
-std::unique_ptr<HttpClient> make_zen_http_client(
-    const std::string& host, int port, bool verify_ssl_cert,
     int connection_timeout_sec, int read_timeout_sec, int address_family);
 
 // Pins `cli` to the address family that actually reaches `host:port` on this

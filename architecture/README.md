@@ -18,7 +18,6 @@ This project follows a clean‑architecture inspired layout. The main layers are
 
 4. **Frameworks / Drivers** – concrete entry points (apps, servers, CLI).
    - `apps/qcode` – unified `qcode` executable (`tui`, `serve`, `prompt` modes).
-   - `apps/android` – Android UI driver.
    - `apps/webui` – web UI served by `qcode serve`.
 
 ### Mapping Existing Structure

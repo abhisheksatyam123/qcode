@@ -90,19 +90,6 @@ window.copyPlantUmlCode = function(diagramId, btn) {
 };
 
 import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
-import { describeImage, getMirageEndpoint, setMirageEndpoint, getMirageWasmBase, setMirageWasmBase } from './mirage.js';
-
-// Console handle for the optional Mirage vision bridge (docs/cactus-spiddy.md).
-try {
-  window.qcodeSpiddy = Object.assign(window.qcodeSpiddy || {}, {
-    setMirageEndpoint: setMirageEndpoint,
-    getMirageEndpoint: getMirageEndpoint,
-    setMirageWasmBase: setMirageWasmBase,
-    getMirageWasmBase: getMirageWasmBase,
-  });
-} catch (_) {}
-import { lineFor } from './personality.js';
-import { roamModeFor, planRoam, pickRoamAct, ROAM_SIZE } from './roam.js';
 // ── SVG Icons ──
 const SVG_ICONS = {
   chat: `<svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
@@ -478,8 +465,6 @@ const activeViewBadge = document.getElementById('active-view-badge');
 const sessionsToggleBtn = document.getElementById('sessions-toggle-btn');
 const activeSessionCountBadge = document.getElementById('active-session-count-badge');
 const headerStatsBtn = document.getElementById('header-stats-btn');
-const headerAnimBtn = document.getElementById('header-anim-btn');
-const mascotStateBtn = document.getElementById('mascot-state-btn');
 const themeSelect = document.getElementById('theme-select');
 const themeSelectLabel = document.getElementById('theme-select-label');
 function syncThemeSelectLabel() {
@@ -611,62 +596,8 @@ let pickerCleanup = null;
 
 
 
-// Roaming Spiddy state (see roamSync). Declared above THEMES because init() runs during
-// module evaluation, before the hero section below.
-let roamCtl = null;     // mascot controller for the roaming Spiddy
-let roamMode = null;    // 'idle' | 'think' | 'tools' at the last sync
-let roamKey = '';       // last rendered mode|pose|emotion|caption
-let roamNextAt = 0;     // ms timestamp of the next relocation
-let roamSpot = null;    // last spot, px relative to the chat box
-let roamAct = null;     // current act (null when none)
-// Mascot play state: 'play' (animated), 'pause' (frozen, still visible), 'remove' (hidden).
-const MASCOT_STATE_KEY = 'qcode-mascot-state';
-// The button shows the next action: playing -> Pause, paused -> Remove, removed -> Play.
-const MASCOT_STATE_LABELS = { play: 'Pause', pause: 'Remove', remove: 'Play' };
-const MASCOT_STATE_TITLES = {
-  play: 'Pause mascot animation',
-  pause: 'Remove mascot from the chat',
-  remove: 'Show the mascot and play its animation',
-};
-let mascotState = 'play';
-try {
-  const saved = localStorage.getItem(MASCOT_STATE_KEY);
-  if (saved === 'play' || saved === 'pause' || saved === 'remove') mascotState = saved;
-  else if (localStorage.getItem('qcode-spiddy-still') === '1') mascotState = 'pause'; // legacy stop
-} catch (_) {}
-let roamTicker = null;  // one-second sync while a Spiddy theme is on
-let roamExpressionIdx = 0; // advances each 3D tick so every expression is used
-// The CSS mascot is gone; drop its stored choice once so it never lingers in storage.
-try { localStorage.removeItem('qcode-mascot-style'); } catch (_) {}
-let hero3dDisabled = false; // set once if WebGL/three.js is unavailable: then no mascot is shown
-// three.js and hero3d.js are loaded lazily, only when a hero theme shows the mascot. Neither is
-// fetched or parsed for the other themes. hero3dMod is the loaded hero3d.js module (null until then).
-let hero3dMod = null;
-let hero3dLoadPromise = null;
-function loadVendorThree() {
-  if (globalThis.THREE) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = '/vendor-three.min.js';
-    script.onload = () => (globalThis.THREE ? resolve() : reject(new Error('vendor-three.min.js did not define THREE')));
-    script.onerror = () => reject(new Error('failed to load /vendor-three.min.js'));
-    document.head.appendChild(script);
-  });
-}
-// Loads three.js, then hero3d.js, once. A failure disables the mascot for the session.
-function loadHero3D() {
-  if (hero3dMod) return Promise.resolve(hero3dMod);
-  if (!hero3dLoadPromise) {
-    hero3dLoadPromise = loadVendorThree()
-      .then(() => import('./hero3d.js'))
-      .then(mod => { hero3dMod = mod; return mod; }, err => {
-        hero3dDisabled = true;
-        console.warn('3D mascot unavailable (three.js failed to load); no mascot is shown.', err);
-        throw err;
-      });
-  }
-  return hero3dLoadPromise;
-}
+// The Spiddy mascot is gone: drop its stored choices once so they never linger in storage.
+try { ['qcode-mascot-style', 'qcode-mascot-state', 'qcode-spiddy-still'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
 
 const THEMES = {
   "qcode": {
@@ -712,96 +643,6 @@ const THEMES = {
     "danger": "#E06C75",
     "warning": "#F5A742",
     "success": "#7FD88F"
-  },
-  "spiddy": {
-    "title": "Spider-Man",
-    "ui": "pop",
-    "hero": "spiddy",
-    "bg": "#0B1622",
-    "surface": "#10202F",
-    "raised": "#162B3F",
-    "text": "#F4F1EA",
-    "muted": "#9FB3C8",
-    "accent": "#E23636",
-    "accent2": "#2F80ED",
-    "danger": "#FF4D4D",
-    "warning": "#FCDC58",
-    "bubble": "#FCDC58",
-    "success": "#6FD39A",
-    "heroSuit": "#336687",
-    "heroChest": "#ff6d36"
-  },
-  "spiddy-night": {
-    "title": "Batman",
-    "ui": "pop",
-    "hero": "spiddy",
-    "bg": "#0E1116",
-    "surface": "#161B24",
-    "raised": "#1F2630",
-    "text": "#E8ECF2",
-    "muted": "#98A2B3",
-    "accent": "#F5C518",
-    "accent2": "#5B6B82",
-    "danger": "#FF5C5C",
-    "warning": "#F5C518",
-    "bubble": "#F5C518",
-    "success": "#6FD39A",
-    "heroSuit": "#2A3140",
-    "heroChest": "#3B4A63"
-  },
-  "spiddy-steel": {
-    "title": "Iron Man",
-    "ui": "pop",
-    "hero": "spiddy",
-    "bg": "#140E10",
-    "surface": "#1E1517",
-    "raised": "#2A1D21",
-    "text": "#F7EDE6",
-    "muted": "#B9A7A0",
-    "accent": "#C8262E",
-    "accent2": "#E8B53A",
-    "danger": "#FF4D4D",
-    "warning": "#E8B53A",
-    "bubble": "#F5C35A",
-    "success": "#6FD39A",
-    "heroSuit": "#C8262E",
-    "heroChest": "#E8B53A"
-  },
-  "spiddy-jade": {
-    "title": "Hulk",
-    "ui": "pop",
-    "hero": "spiddy",
-    "bg": "#0C1510",
-    "surface": "#132119",
-    "raised": "#1B2E23",
-    "text": "#EAF6EE",
-    "muted": "#9BB7A5",
-    "accent": "#3FA34D",
-    "accent2": "#7E3FD0",
-    "danger": "#FF5C5C",
-    "warning": "#E5C454",
-    "bubble": "#B8F0C4",
-    "success": "#6FD39A",
-    "heroSuit": "#3FA34D",
-    "heroChest": "#7E3FD0"
-  },
-  "spiddy-brick": {
-    "title": "Brick Batman",
-    "ui": "pop",
-    "hero": "spiddy",
-    "bg": "#14161B",
-    "surface": "#1C1F26",
-    "raised": "#272B35",
-    "text": "#F6F3E8",
-    "muted": "#A9AEBA",
-    "accent": "#FACC15",
-    "accent2": "#3B82F6",
-    "danger": "#FF5C5C",
-    "warning": "#FACC15",
-    "bubble": "#FACC15",
-    "success": "#6FD39A",
-    "heroSuit": "#1E2430",
-    "heroChest": "#FACC15"
   }
 };
 
@@ -847,6 +688,8 @@ async function init() {
   try {
     // Only an explicit choice (qcode-theme) is kept; otherwise follow the OS setting.
     const savedTheme = localStorage.getItem('qcode-theme');
+    // A saved theme that no longer exists is dropped, so the OS setting applies again.
+    if (savedTheme && !THEMES[savedTheme]) localStorage.removeItem('qcode-theme');
     applyTheme(savedTheme && THEMES[savedTheme] ? savedTheme : systemThemeName(), { persist: false });
   } catch (_) {}
   restorePrefs();
@@ -1270,12 +1113,6 @@ function setupEventListeners() {
       e.stopPropagation();
       switchTab(state.activeTab === 'stats' ? 'chat' : 'stats');
     });
-  }
-  if (headerAnimBtn) {
-    headerAnimBtn.addEventListener('click', (e) => { e.stopPropagation(); roamChangeAct(); });
-  }
-  if (mascotStateBtn) {
-    mascotStateBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleMascotState(); });
   }
   if (tabSessionsBtn) {
     tabSessionsBtn.addEventListener('click', () => switchTab('sessions'));
@@ -2677,7 +2514,6 @@ function applyTheme(name, { persist = true } = {}) {
   root.dataset.theme = name;
   // UI identity: "pop" enables the comic styling in style.css; everything else stays classic.
   root.dataset.ui = t.ui || 'classic';
-  if (t.hero) root.dataset.hero = t.hero; else delete root.dataset.hero;
   const set = (k, v) => root.style.setProperty(k, v);
   root.style.colorScheme = t.scheme === 'light' ? 'light' : 'dark';
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -2699,8 +2535,6 @@ function applyTheme(name, { persist = true } = {}) {
   set('--warning', t.warning);
   set('--success', t.success);
   set('--pop-bubble', t.bubble || t.warning);
-  set('--hero-suit', t.heroSuit || '#336687');
-  set('--hero-chest', t.heroChest || '#ff6d36');
   // Text on accent buttons: pick black or white, whichever contrasts more with the accent.
   // Buttons and the logo use a gradient that starts 20% lighter than the accent, so check both ends.
   const accentEnds = [t.accent, mixHex(t.accent, '#ffffff', 0.2)];
@@ -2715,10 +2549,6 @@ function applyTheme(name, { persist = true } = {}) {
   persistPrefs();
   syncThemeToggle();
   syncThemeSelectLabel();
-  // The Spiddy greeting/stage is rendered by renderMessages. Defer to a microtask: init() runs
-  // before later module-level consts (renderCache) are initialised, and a
-  // synchronous render here would hit a TDZ error that init's try/catch silently swallows.
-  if (messagesEl) queueMicrotask(() => renderMessages());
   return true;
 }
 
@@ -2734,7 +2564,7 @@ function handleThemeCommand(args) {
     id,
     label: THEMES[id].title,
     sublabel: id,
-    category: THEMES[id].hero ? 'Heroes' : ((id === 'qcode' || id === 'qcode-light') ? 'Web' : 'Classic'),
+    category: (id === 'qcode' || id === 'qcode-light') ? 'Web' : 'Classic',
     isActive: id === state.theme
   }));
   showFuzzyPicker('Select Theme', items, state.theme, (chosen) => {
@@ -3737,26 +3567,6 @@ function renderAttachmentTray() {
 }
 
 // Message bubble chips: thumbnails for images, name/size chips for files.
-// "Spiddy look": send an attached image to the local Cactus Mirage bridge and print what
-// Spiddy saw. Optional: with no endpoint the button explains how to start the bridge.
-async function runSpiddyLook(btn, out, attachment) {
-  btn.disabled = true;
-  out.hidden = false;
-  out.textContent = lineFor('look', (attachment && attachment.name) || 'image') + ' …';
-  const res = await describeImage(attachment && attachment.previewUrl);
-  if (!res) {
-    out.textContent = getMirageEndpoint()
-      ? 'Mirage did not answer. Is tools/cactus_mirage_bridge.py still running?'
-      : 'Mirage is off. Run tools/cactus_mirage_bridge.py, then qcodeSpiddy.setMirageEndpoint("http://127.0.0.1:9102/describe")';
-    btn.disabled = false;
-    return;
-  }
-  out.innerHTML = '<span class="spiddy-look-name">Spiddy</span> ' + esc(res.summary);
-  out.title = res.tookMs ? 'Cactus Mirage · ' + (res.tookMs / 1000).toFixed(1) + 's' : 'Cactus Mirage';
-  btn.textContent = '👁 Look again';
-  btn.disabled = false;
-}
-
 function renderMessageAttachments(list) {
   const wrap = document.createElement('div');
   wrap.className = 'msg-attachments';
@@ -3770,17 +3580,6 @@ function renderMessageAttachments(list) {
       img.alt = a.name || 'image';
       img.title = a.name || 'image';
       fig.appendChild(img);
-      const lookBtn = document.createElement('button');
-      lookBtn.type = 'button';
-      lookBtn.className = 'msg-attach-look';
-      lookBtn.textContent = '👁 Spiddy look';
-      lookBtn.title = 'Ask Spiddy to look at this image (Cactus Mirage)';
-      const lookOut = document.createElement('div');
-      lookOut.className = 'spiddy-look';
-      lookOut.hidden = true;
-      lookBtn.addEventListener('click', () => { runSpiddyLook(lookBtn, lookOut, a); });
-      fig.appendChild(lookBtn);
-      fig.appendChild(lookOut);
       wrap.appendChild(fig);
     } else {
       const chip = document.createElement('span');
@@ -5923,205 +5722,7 @@ function reconcileChildren(parent, nodes) {
   while (cur) { const next = cur.nextSibling; parent.removeChild(cur); cur = next; }
 }
 
-function heroThemeActive() { return document.documentElement.dataset.hero === 'spiddy'; }
-
-// ── Roaming Spiddy ─────────────────────────────────────────────────────────
-// With the Spiddy theme on and a chat open, one Spiddy wanders the chat pane. It thinks
-// while the model works, shows tool poses while tools run, and does random acts when
-// idle. The planning is in roam.js; this block owns the element and a one-second sync.
-function roamReducedMotion() {
-  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-function roamTeardown() {
-  if (roamTicker) { clearInterval(roamTicker); roamTicker = null; }
-  if (roamCtl) { roamCtl.destroy(); roamCtl = null; }
-  roamMode = null; roamKey = ''; roamNextAt = 0; roamSpot = null; roamAct = null;
-}
-function persistMascotState() {
-  try { localStorage.setItem(MASCOT_STATE_KEY, mascotState); } catch (_) {}
-}
-// One button cycles play -> pause -> remove -> play.
-function cycleMascotState() {
-  mascotState = mascotState === 'play' ? 'pause' : mascotState === 'pause' ? 'remove' : 'play';
-  persistMascotState();
-  roamSync();
-}
-// The act pool for the mode Spiddy is in (3D heroes have their own larger, mode-specific pools).
-function roamPool(mode = 'idle') {
-  if (!hero3dMod) return [];
-  return hero3dMod.hero3dPoolFor(mode, state.theme);
-}
-// Pick a different act from the current pool (the pool for the mode Spiddy is in).
-// Changing the act also resumes a stopped Spiddy.
-function roamChangeAct() {
-  if (!hero3dMod || !roamCtl || !roamCtl.el || mascotState !== 'play') return;
-  const pool = roamPool(roamMode || 'idle');
-  const next = pickRoamAct(Math.random, roamAct, pool);
-  if (!next) return;
-  roamAct = next;
-  roamExpressionIdx += 1;
-  roamCtl.update({
-    animation: roamAct || 'idle',
-    expression: hero3dMod.hero3dExpressionFor({ mode: roamMode || 'idle', index: roamExpressionIdx }),
-  });
-  roamSync();
-}
-// The mascot controls show on hero themes: Anim only while playing, the state toggle always.
-function roamSyncHeaderButtons() {
-  const show = heroThemeActive() && !!document.getElementById('main');
-  if (mascotStateBtn) {
-    mascotStateBtn.classList.toggle('hidden', !show);
-    mascotStateBtn.dataset.state = mascotState;
-    mascotStateBtn.classList.toggle('active', mascotState !== 'play');
-    mascotStateBtn.title = MASCOT_STATE_TITLES[mascotState];
-    mascotStateBtn.setAttribute('aria-label', MASCOT_STATE_TITLES[mascotState]);
-    const label = mascotStateBtn.querySelector('span');
-    if (label) label.textContent = MASCOT_STATE_LABELS[mascotState];
-  }
-  if (headerAnimBtn) headerAnimBtn.classList.toggle('hidden', !show || mascotState !== 'play');
-}
-function roamLayer() { return document.getElementById('spiddy-roam'); }
-// The 3D mascot is pinned in the right gutter beside the message column, just above the
-// composer. It is small enough to sit outside the text without covering it.
-const HERO3D_ANCHOR = { right: 22, lift: 38 };
-function hero3dAnchor(box) {
-  const right = box.x + box.width;
-  const main = document.getElementById('main');
-  const input = document.getElementById('input-area');
-  const messages = document.getElementById('messages');
-  let composerTop = box.y + box.height;
-  if (main && input) {
-    composerTop = input.getBoundingClientRect().top - main.getBoundingClientRect().top;
-  }
-  // Centre the mascot in the gutter between the message column and the pane edge.
-  let left = right - HERO3D_ANCHOR.right;
-  if (main && messages) {
-    const mainLeft = main.getBoundingClientRect().left;
-    const columnRight = messages.getBoundingClientRect().right - mainLeft;
-    const gutter = Math.max(0, right - columnRight);
-    left = Math.min(right - HERO3D_ANCHOR.right, Math.max(columnRight + 6, columnRight + gutter / 2));
-  }
-  return {
-    left: Math.max(box.x + 20, left),
-    top: Math.max(70, composerTop - HERO3D_ANCHOR.lift),
-  };
-}
-// The chat pane's box inside #main (the composer is outside it, so Spiddy never sits on the input).
-function roamBox() {
-  const cc = document.getElementById('chat-container');
-  const main = document.getElementById('main');
-  if (!cc || !main) return null;
-  const a = cc.getBoundingClientRect();
-  const b = main.getBoundingClientRect();
-  return { x: a.left - b.left, y: a.top - b.top, width: a.width, height: a.height };
-}
-// The 3D chibi is the only mascot. Without WebGL or three.js there is none: the attempt is
-// made once, the failure is logged once, and nothing is drawn (no CSS fallback).
-function attachRoamCtl() {
-  const layer = roamLayer();
-  if (!layer || hero3dDisabled || !hero3dMod) return null;
-  try {
-    roamCtl = hero3dMod.attachHero3D(layer, {
-      hero: hero3dMod.hero3dForTheme(state.theme),
-      expression: 'neutral',
-      animation: 'idle',
-      reducedMotion: roamReducedMotion(),
-    });
-    return roamCtl;
-  } catch (err) {
-    hero3dDisabled = true;
-    console.warn('3D mascot unavailable (WebGL or three.js missing); no mascot is shown.', err);
-    return null;
-  }
-}
-
-function roamSync() {
-  roamSyncHeaderButtons();
-  const layer = roamLayer();
-  // Remove: keep the control visible but take the mascot off the page.
-  if (mascotState === 'remove') {
-    roamTeardown();
-    if (layer) { layer.hidden = true; delete layer.dataset.paused; }
-    return;
-  }
-  if (layer) layer.hidden = false;
-  const session = heroThemeActive() ? state.openSessions.find(s => s.id === state.sessionId) : null;
-  if (!session || !document.getElementById('main')) { roamTeardown(); return; }
-  // First use on a hero theme: load three.js + hero3d.js, then sync again. A failed load has
-  // set hero3dDisabled, so the retry below tears the mascot down instead of looping.
-  if (!hero3dMod) {
-    if (!hero3dDisabled && heroThemeActive() && mascotState !== 'remove') {
-      loadHero3D().then(() => roamSync(), () => roamSync());
-    } else {
-      roamTeardown();
-    }
-    return;
-  }
-  const h3d = hero3dMod;
-  const last = session.messages && session.messages[session.messages.length - 1];
-  const toolEvents = last && last.role === 'assistant' ? (last.toolEvents || []) : [];
-  const mode = roamModeFor({ generating: !!session.generating, toolEvents });
-  if (!roamCtl) attachRoamCtl();
-  if (!roamCtl) { roamTeardown(); return; }
-  const box = roamBox();
-
-  // Pause: freeze the current frame and stop picking new acts or relocating.
-  if (mascotState === 'pause') {
-    if (layer) layer.dataset.paused = '1';
-    roamCtl.setPaused(true);
-    if (box) {
-      const anchor = hero3dAnchor(box);
-      roamCtl.moveTo({ left: anchor.left, top: anchor.top, width: 0, height: 0 });
-    }
-    if (!roamTicker) roamTicker = setInterval(roamSync, 1000);
-    return;
-  }
-  if (layer) delete layer.dataset.paused;
-  roamCtl.setPaused(false);
-
-  const now = Date.now();
-  // Relocate on schedule, and straight away when the mode changes so the new act starts at once.
-  const relocate = !!box && box.width > 0 && (now >= roamNextAt || !roamSpot || mode !== roamMode);
-  roamMode = mode;
-  if (relocate) {
-    const reduced = roamReducedMotion();
-    const plan = planRoam({
-      mode,
-      box: { width: box.width, height: box.height, mascotWidth: ROAM_SIZE.mascotWidth, mascotHeight: ROAM_SIZE.mascotHeight },
-      theme: state.theme,
-      prev: roamSpot,
-      prevAct: roamAct,
-      reduced,
-      // 3D picks its own (hero-specific) act below; skip the CSS act pool.
-      pool: [],
-    });
-    roamSpot = plan.spot;
-    roamExpressionIdx += 1;
-    roamAct = reduced ? null : h3d.hero3dAnimationFor({ mode, theme: state.theme, toolEvents, rand: Math.random, prev: roamAct });
-    roamNextAt = now + plan.delayMs;
-  }
-  const act = roamAct;
-  const themeHero = h3d.hero3dForTheme(state.theme);
-  // File/web lookups get their own search dialogue and expression.
-  const voiceMode = mode === 'tools' && h3d.hero3dHasSearchTool(toolEvents) ? 'search' : mode;
-  const expression = h3d.hero3dExpressionFor({ mode: voiceMode, index: roamExpressionIdx });
-  // Every hero speaks only its own lines.
-  const caption = h3d.hero3dLineFor(state.theme, voiceMode, String(session.id || '') + ':' + voiceMode + ':' + roamExpressionIdx);
-  const key = themeHero + '|' + mode + '|' + caption + '|' + expression;
-  if (relocate || key !== roamKey) {
-    roamKey = key;
-    roamCtl.update({ hero: themeHero, expression, animation: act || 'idle', caption });
-  }
-  roamCtl.setReducedMotion(roamReducedMotion());
-  if (box) {
-    // Pinned below the thinking button, top-right of the chat area.
-    const anchor = hero3dAnchor(box);
-    roamCtl.moveTo({ left: anchor.left, top: anchor.top, width: 0, height: 0 });
-  }
-  if (!roamTicker) roamTicker = setInterval(roamSync, 1000);
-}
 function renderMessages() {
-  roamSync();
   const session = state.openSessions.find(s => s.id === state.sessionId);
   if (!session) { reconcileChildren(messagesEl, []); return; }
   const out = [];
@@ -6171,8 +5772,7 @@ function renderMessages() {
   if (session.messages.length === 0 && queue.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-chat';
-    // The Spiddy theme shows its mascot in the chat pane (roamSync), so no mark here.
-    const emptyMark = (heroThemeActive() || mascotState === 'remove') ? '' : '<div class="empty-chat-mark">Q</div>';
+    const emptyMark = '<div class="empty-chat-mark">Q</div>';
     empty.innerHTML = emptyMark
       + '<h2>What are we building?</h2>'
       + '<p>Ask QCode to explore the workspace, write code, or run a command.</p>'

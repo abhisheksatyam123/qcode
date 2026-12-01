@@ -1,0 +1,6 @@
+
+[Error] An active OpenCode Go subscription is required to use OpenCode Go models.
+
+Session ID: 0f28948e-2c43-4987-9e8f-034e9f23e7e6
+PONG
+Session ID: 0fe00adb-4a45-42a2-9f89-5f0c080d62bc

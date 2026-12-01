@@ -16,9 +16,6 @@ namespace qcode {
 // True when the on-disk Antigravity access token is missing or past expiry.
 [[nodiscard]] bool antigravity_token_needs_refresh();
 
-// Retrieve Cursor access token from env var or ~/.config/cursor/auth.json.
-[[nodiscard]] std::string get_cursor_access_token();
-
 // Retrieve Anthropic API token from env var or Claude Code credentials (~/.claude/.credentials.json).
 // When force_refresh is true, always attempt an OAuth refresh (used after 401).
 [[nodiscard]] std::string get_anthropic_token(bool force_refresh = false);

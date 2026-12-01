@@ -178,10 +178,6 @@ static void fill_known_provider_defaults(ProviderInfo& provider) {
         }
         header_if_absent(provider.headers, "HTTP-Referer", kOpenRouterReferer);
         header_if_absent(provider.headers, "X-Title", "opencode");
-    } else if (provider.id == "cursor") {
-        if (provider.api_url.empty()) {
-            provider.api_url = "https://agentn.global.api5.cursor.sh";
-        }
     } else if (provider.id == "antigravity") {
         if (provider.api_url.empty()) {
             provider.api_url =
@@ -545,35 +541,6 @@ bool antigravity_token_needs_refresh() {
     }
 }
 
-std::string get_cursor_access_token() {
-    if (const char* token = std::getenv("CURSOR_API_KEY");
-        token != nullptr && *token != '\0') {
-        return token;
-    }
-    std::filesystem::path token_path;
-    if (const char* configured = std::getenv("CURSOR_AUTH_FILE")) {
-        token_path = configured;
-    } else if (const char* home = std::getenv("HOME")) {
-        token_path = std::filesystem::path(home) / ".config/cursor/auth.json";
-    }
-    if (token_path.empty()) return "";
-
-    ordered_json document;
-    try {
-        std::ifstream input(token_path);
-        if (!input) return "";
-        document = ordered_json::parse(input);
-    } catch (const std::exception& error) {
-        LOG_ERROR("Unable to read Cursor auth file: {}", error.what());
-        return "";
-    }
-    std::string access = document.value("accessToken", "");
-    if (access.empty()) {
-        LOG_ERROR("Cursor auth file has no accessToken");
-    }
-    return access;
-}
-
 std::string get_anthropic_token(bool force_refresh) {
     if (const char* key = std::getenv("ANTHROPIC_API_KEY");
         key != nullptr && *key != '\0') {
@@ -658,23 +625,6 @@ std::string get_notes_root() {
 
 namespace {
 
-static void remap_cursor_picker_ids(ProviderInfo& provider) {
-    std::vector<ModelInfo> models;
-    std::unordered_set<std::string> seen;
-    for (const auto& configured : provider.models) {
-        if (configured.id.empty()) continue;
-        const auto picker_id = ProviderTransform::cursor_picker_id(configured.id);
-        if (!seen.insert(picker_id).second) continue;
-        ModelInfo model = configured;
-        model.id = picker_id;
-        if (model.name.empty() || model.name == configured.id) {
-            model.name = (picker_id == "auto") ? "Auto" : picker_id;
-        }
-        models.push_back(std::move(model));
-    }
-    provider.models = std::move(models);
-}
-
 // Fill omitted endpoint/headers only. JSON models, protocol, and headers win.
 static void apply_provider_runtime_defaults(ProviderInfo& provider) {
     fill_known_provider_defaults(provider);
@@ -682,8 +632,6 @@ static void apply_provider_runtime_defaults(ProviderInfo& provider) {
         std::erase_if(provider.models, [](const ModelInfo& model) {
             return zen_id_is_retired(model.id);
         });
-    } else if (provider.id == "cursor") {
-        remap_cursor_picker_ids(provider);
     }
     if ((provider.id == "opencode-go" || provider.id == "opencode_go") &&
         provider.api_key.empty()) {
@@ -702,12 +650,6 @@ static void apply_provider_runtime_defaults(ProviderInfo& provider) {
         const auto key = get_openrouter_api_key();
         if (!key.empty()) {
             provider.api_key = key;
-        }
-    }
-    if (provider.id == "cursor" && provider.api_key.empty()) {
-        const auto token = get_cursor_access_token();
-        if (!token.empty()) {
-            provider.api_key = token;
         }
     }
     if (provider.id == "antigravity" && provider.api_key.empty()) {
@@ -735,8 +677,10 @@ static void apply_provider_runtime_defaults(ProviderInfo& provider) {
 
 }  // namespace
 
-static bool is_supported_provider(std::string_view /*id*/) {
-    return true;
+// Provider ids with no client in this build. "cursor" (removed) is skipped so an
+// old opencode.json entry never shows up in the picker; its models stay unused.
+static bool is_supported_provider(std::string_view id) {
+    return id != "cursor";
 }
 
 namespace {
@@ -1110,9 +1054,6 @@ bool is_provider_authenticated(const ProviderInfo& provider) {
     }
     if (provider.id == "antigravity" || provider.name == "Antigravity") {
         if (!get_antigravity_token().empty()) return true;
-    }
-    if (provider.id == "cursor" || provider.name == "Cursor") {
-        if (!get_cursor_access_token().empty()) return true;
     }
     if (provider.id == "anthropic" || provider.name == "Anthropic") {
         const char* key = std::getenv("ANTHROPIC_API_KEY");

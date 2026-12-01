@@ -33,22 +33,6 @@ const ModelInfo* find_model(const ProviderInfo& provider, std::string_view query
   for (const auto& m : provider.models) {
     if (m.id == query || m.name == query) return &m;
   }
-  // Cursor wire slugs encode effort (`cursor-grok-4.6-medium`). Catalog ids
-  // are picker ids (`cursor-grok-4.6`) after remap_cursor_picker_ids.
-  const std::string picked = ProviderTransform::cursor_picker_id(query);
-  if (picked != query) {
-    for (const auto& m : provider.models) {
-      if (m.id == picked || m.name == picked) return &m;
-    }
-  }
-  // Older Cursor wire slugs (cursor-grok-4.5-high) are not in the live catalog.
-  // Bind to the current Grok picker id on this provider instead of failing spawn.
-  const std::string q = std::string(query);
-  if (q.rfind("cursor-grok", 0) == 0 || picked.rfind("cursor-grok", 0) == 0) {
-    for (const auto& m : provider.models) {
-      if (m.id.rfind("cursor-grok", 0) == 0) return &m;
-    }
-  }
   return nullptr;
 }
 

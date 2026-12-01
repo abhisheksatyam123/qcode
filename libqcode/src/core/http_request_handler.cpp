@@ -101,13 +101,6 @@ std::unique_ptr<HttpClient> new_client(bool use_ssl, const std::string& host,
   // timeout instead of using IPv4. The probe answer is cached per host:port,
   // so this costs one short TCP handshake per provider, once.
   const int address_family = net::probe_address_family(host, resolved_port);
-  if (use_ssl && qcode::providers::is_opencode_zen_url(host)) {
-    // Zen's free-tier gate fingerprints the TLS stack. BoringSSL's
-    // ClientHello is accepted where OpenSSL's is not.
-    return make_zen_http_client(host, port, verify_ssl_cert,
-                                connection_timeout_sec, read_timeout_sec,
-                                address_family);
-  }
   return make_httplib_http_client(use_ssl, host, port, verify_ssl_cert,
                                   connection_timeout_sec, read_timeout_sec,
                                   address_family);

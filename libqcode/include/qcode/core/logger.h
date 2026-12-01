@@ -13,7 +13,7 @@
 #include <string_view>
 #include <thread>
 
-// NDK libc++ (r26) does not yet provide std::atomic<std::shared_ptr<T>>.
+// Some libc++ releases do not yet provide std::atomic<std::shared_ptr<T>>.
 #if defined(__cpp_lib_atomic_shared_ptr) && __cpp_lib_atomic_shared_ptr >= 201711L
 #define QCODE_LOGGER_ATOMIC_SHARED_PTR 1
 #else

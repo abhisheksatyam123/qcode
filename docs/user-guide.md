@@ -237,7 +237,7 @@ command runs in its own transient systemd scope instead of the server's
 cgroup. A runaway command is then OOM-killed inside its own scope, or reclaimed
 by systemd-oomd as the heaviest cgroup, while the server keeps running.
 
-The scope is enabled only when all of these hold: Linux (not Android),
+The scope is enabled only when all of these hold: Linux,
 `systemd-run` is on `PATH` (or at `/usr/bin/systemd-run`), and
 `$XDG_RUNTIME_DIR/systemd/private` or `$XDG_RUNTIME_DIR/bus` exists. The first
 use probes `systemd-run --user --scope ... true`; if the probe fails, the tool

@@ -84,7 +84,7 @@ def find_cpp_files() -> List[Path]:
     """Find all C++ source files in the project."""
     project_dir = Path(__file__).parent.parent
     extensions = {".cc", ".cpp", ".cxx"}
-    exclude_dirs = {"build", "build-android-arm64", "build-android-arm64-v8a", "build-android-deps", "vcpkg_installed", ".cache", ".git", "third_party"}
+    exclude_dirs = {"build", "vcpkg_installed", ".cache", ".git", "third_party"}
     
     files = []
     for ext in extensions:

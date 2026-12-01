@@ -223,7 +223,6 @@ static bool run_migrations(sqlite3* db) {
             sqlite3_finalize(vstmt);
         }
     }
-    const int kSchemaVersion = 5;
     if (user_version < 3) {
         const char* schema_sessions =
             "CREATE TABLE IF NOT EXISTS sessions ("
@@ -290,55 +289,10 @@ static bool run_migrations(sqlite3* db) {
         if (!migration_step(db, "PRAGMA user_version = 3;")) return false;
     }
 
-    // ── Migration v3 → v4: study buddy tables ──
+    // ── Migration v3 → v4: no-op version bump ──
+    // The study tables v4 used to create are dropped in v12.
     if (user_version < 4) {
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS study_courses ("
-            "  id TEXT PRIMARY KEY,"
-            "  title TEXT NOT NULL,"
-            "  root_path TEXT NOT NULL,"
-            "  created_at INTEGER"
-            ");")) return false;
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS study_chapters ("
-            "  id TEXT PRIMARY KEY,"
-            "  course_id TEXT NOT NULL,"
-            "  slug TEXT NOT NULL,"
-            "  title TEXT NOT NULL,"
-            "  path TEXT NOT NULL,"
-            "  order_index INTEGER DEFAULT 0,"
-            "  FOREIGN KEY(course_id) REFERENCES study_courses(id) ON DELETE CASCADE"
-            ");")) return false;
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS study_topics ("
-            "  id TEXT PRIMARY KEY,"
-            "  chapter_id TEXT NOT NULL,"
-            "  name TEXT NOT NULL,"
-            "  mastery REAL DEFAULT 0,"
-            "  last_seen_at INTEGER DEFAULT 0,"
-            "  FOREIGN KEY(chapter_id) REFERENCES study_chapters(id) ON DELETE CASCADE"
-            ");")) return false;
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS study_questions ("
-            "  id TEXT PRIMARY KEY,"
-            "  chapter_id TEXT NOT NULL,"
-            "  topic_id TEXT,"
-            "  type TEXT NOT NULL,"
-            "  prompt_html TEXT NOT NULL,"
-            "  choices_json TEXT DEFAULT '[]',"
-            "  answer_key TEXT DEFAULT '',"
-            "  difficulty INTEGER DEFAULT 1,"
-            "  FOREIGN KEY(chapter_id) REFERENCES study_chapters(id) ON DELETE CASCADE,"
-            "  FOREIGN KEY(topic_id) REFERENCES study_topics(id) ON DELETE SET NULL"
-            ");")) return false;
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS study_attempts ("
-            "  id TEXT PRIMARY KEY,"
-            "  question_id TEXT NOT NULL,"
-            "  student_answer TEXT,"
-            "  correct INTEGER DEFAULT 0,"
-            "  score REAL DEFAULT 0,"
-            "  feedback TEXT DEFAULT '',"
-            "  created_at INTEGER,"
-            "  FOREIGN KEY(question_id) REFERENCES study_questions(id) ON DELETE CASCADE"
-            ");")) return false;
         if (!migration_step(db, "PRAGMA user_version = 4;")) return false;
-        (void)kSchemaVersion;
     }
 
     // ── Migration v4 → v5: persist cumulative token counts on sessions ──
@@ -380,43 +334,9 @@ static bool run_migrations(sqlite3* db) {
         if (!migration_step(db, "PRAGMA user_version = 9;")) return false;
     }
 
-    // ── Migration v9 → v10: subagent_runs (unused since the router was removed; kept for schema history) ──
-    // No foreign keys: runs are learning data and outlive their sessions.
+    // ── Migration v9 → v10: version bump only. This version used to create subagent_runs and
+    // subagent_arms; those tables are dropped in v13 (unused since the router was removed).
     if (user_version < 10) {
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS subagent_runs ("
-            "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
-            "  task_id TEXT NOT NULL,"
-            "  attempt INTEGER NOT NULL,"
-            "  parent_session_id TEXT DEFAULT '',"
-            "  provider TEXT,"
-            "  model TEXT,"
-            "  mode TEXT,"
-            "  difficulty TEXT,"
-            "  outcome TEXT,"
-            "  error TEXT DEFAULT '',"
-            "  latency_ms REAL DEFAULT 0,"
-            "  started_at INTEGER,"
-            "  rating INTEGER,"
-            "  rating_note TEXT DEFAULT '',"
-            "  quality REAL DEFAULT -1,"
-            "  UNIQUE(task_id, attempt)"
-            ");")) return false;
-        // UNIQUE(task_id, attempt) already indexes lookups by task_id.
-        if (!migration_step(db, "CREATE INDEX IF NOT EXISTS idx_subagent_runs_parent "
-            "ON subagent_runs(parent_session_id, started_at);")) return false;
-        if (!migration_step(db, "CREATE TABLE IF NOT EXISTS subagent_arms ("
-            "  key TEXT PRIMARY KEY,"
-            "  alpha REAL DEFAULT 0,"
-            "  beta REAL DEFAULT 0,"
-            "  runs INTEGER DEFAULT 0,"
-            "  failures INTEGER DEFAULT 0,"
-            "  rated INTEGER DEFAULT 0,"
-            "  rating_sum REAL DEFAULT 0,"
-            "  latency_ms REAL DEFAULT 0,"
-            "  cooldown_until INTEGER DEFAULT 0,"
-            "  consecutive_transient INTEGER DEFAULT 0,"
-            "  updated_at INTEGER DEFAULT 0"
-            ");")) return false;
         if (!migration_step(db, "PRAGMA user_version = 10;")) return false;
     }
 
@@ -424,6 +344,27 @@ static bool run_migrations(sqlite3* db) {
     if (user_version < 11) {
         if (!migration_step(db, "ALTER TABLE sessions ADD COLUMN usage_stats TEXT DEFAULT '';")) return false;
         if (!migration_step(db, "PRAGMA user_version = 11;")) return false;
+    }
+
+    // ── Migration v11 → v12: study feature removed; tables dropped ──
+    // Children first because of the foreign keys between them.
+    if (user_version < 12) {
+        if (!migration_step(db, "DROP TABLE IF EXISTS study_attempts;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS study_questions;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS study_topics;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS study_chapters;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS study_courses;")) return false;
+        if (!migration_step(db, "PRAGMA user_version = 12;")) return false;
+    }
+
+    // ── Migration v12 → v13: drop unused tables (subagent_runs, subagent_arms, benchmark_definitions).
+    // Nothing in C++ reads them; their rows were deleted on user approval. Index goes with its table.
+    if (user_version < 13) {
+        if (!migration_step(db, "DROP INDEX IF EXISTS idx_subagent_runs_parent;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS subagent_arms;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS subagent_runs;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS benchmark_definitions;")) return false;
+        if (!migration_step(db, "PRAGMA user_version = 13;")) return false;
     }
 
     // Ensure performance indexes exist on messages and sessions

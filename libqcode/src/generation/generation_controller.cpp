@@ -115,7 +115,7 @@ void GenerationController::request_abort() {
         worker_.request_stop();
     }
     // Hold auto-start so a second Esc ("force stop") cannot land on a
-    // queued Grok/Cursor turn that spawned the instant this one died.
+    // queued Grok turn that spawned the instant this one died.
     queue_resume_at_ = std::chrono::steady_clock::now() +
                        std::chrono::milliseconds(2000);
 }

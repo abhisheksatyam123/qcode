@@ -33,7 +33,6 @@ std::string normalize_workspace(std::string workspace) {
 ProviderKind provider_kind(std::string_view provider_id,
                            std::string_view base_url) {
   const auto id = to_lower(provider_id);
-  if (id == "cursor") return ProviderKind::kCursor;
   if (id == "opencode-go" || id == "opencode_go") {
     return ProviderKind::kOpenCodeGo;
   }
@@ -113,7 +112,6 @@ ProviderCall prepare_provider_call(providers::ProviderOptions& options,
         options.protocol = wire_protocol_id(WireProtocol::kChatCompletions);
       }
       break;
-    case ProviderKind::kCursor:
     case ProviderKind::kAntigravity:
     case ProviderKind::kCompatible:
       if (to_lower(provider_id) == "anthropic") {

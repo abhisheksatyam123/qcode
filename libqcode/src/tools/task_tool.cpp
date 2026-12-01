@@ -444,9 +444,9 @@ std::string session_model(const std::string& id) {
   return provider + ":" + model;
 }
 
-// ── Cursor Task argument repair ──
+// ── Task argument repair (lead models often mix field names) ──
 
-bool is_cursor_agent_type(const std::string& s) {
+bool is_task_agent_type(const std::string& s) {
   return s == "explore" || s == "implement" || s == "verify" || s == "general" ||
          s == "generalPurpose";
 }
@@ -464,7 +464,7 @@ bool looks_like_model_id(const std::string& s) {
     return false;
   }
   if (is_inherit_model_id(s)) return true;
-  if (s.rfind("cursor-", 0) == 0 || s.rfind("claude-", 0) == 0 ||
+  if (s.rfind("claude-", 0) == 0 ||
       s.rfind("gemini-", 0) == 0 || s.rfind("composer-", 0) == 0) {
     return true;
   }
@@ -493,15 +493,15 @@ bool looks_like_tool_call_label(const std::string& s) {
   return s.rfind("call-", 0) == 0 && s.find("fc_") != std::string::npos;
 }
 
-// Cursor Task protobuf leftovers split a long prompt across numbered string
-// fields (commonly 10 then 12, cut at 69 bytes mid-path). Join nearby shards.
+// Some models split a long prompt across numbered string fields (seen as
+// 10 then 12, cut mid-path). Join nearby shards.
 std::string reassemble_numbered_prompt_shards(const JsonValue& args) {
   if (!args.is_object()) return {};
   std::vector<std::pair<int, std::string>> shards;
   for (auto it = args.begin(); it != args.end(); ++it) {
     if (!is_numeric_json_key(it.key()) || !it.value().is_string()) continue;
     const std::string v = it.value().get<std::string>();
-    if (v.empty() || is_cursor_agent_type(v) || looks_like_model_id(v) ||
+    if (v.empty() || is_task_agent_type(v) || looks_like_model_id(v) ||
         looks_like_hex_id(v) || looks_like_tool_call_label(v)) {
       continue;
     }
@@ -614,12 +614,12 @@ void TaskTool::delete_session_tasks(const std::string& session_id) {
 }
 
 JsonValue TaskTool::normalize_spawn_args(JsonValue args) {
-  // Cursor Task protobuf leftovers: field 10 is often the real prompt; long
-  // text is split across nearby numbered fields (10 + 12).
+  // Field 10 is often the real prompt; long text is split across nearby
+  // numbered fields (10 + 12).
   const std::string assembled = reassemble_numbered_prompt_shards(args);
   if (!assembled.empty()) {
     const std::string prompt = args.value("prompt", "");
-    if (prompt.empty() || is_cursor_agent_type(prompt) ||
+    if (prompt.empty() || is_task_agent_type(prompt) ||
         assembled.size() > prompt.size()) {
       args["prompt"] = assembled;
     }
@@ -627,7 +627,7 @@ JsonValue TaskTool::normalize_spawn_args(JsonValue args) {
     const std::string f10 = args["10"].get<std::string>();
     const std::string prompt = args.value("prompt", "");
     if (looks_like_prompt_text(f10) &&
-        (prompt.empty() || is_cursor_agent_type(prompt))) {
+        (prompt.empty() || is_task_agent_type(prompt))) {
       args["prompt"] = f10;
     }
   }
@@ -637,9 +637,9 @@ JsonValue TaskTool::normalize_spawn_args(JsonValue args) {
   std::string subagent_type = args.value("subagent_type", "");
   std::string mode = args.value("mode", "");
 
-  // Lead models mix Cursor Task fields with qcode spawn fields:
+  // Lead models mix foreign Task fields with qcode spawn fields:
   // prompt=mode, subagent_type=model id, model=actual prompt.
-  if (is_cursor_agent_type(prompt_text) && looks_like_prompt_text(model)) {
+  if (is_task_agent_type(prompt_text) && looks_like_prompt_text(model)) {
     const std::string actual_prompt = model;
     if (mode.empty()) mode = prompt_text;
     if (looks_like_model_id(subagent_type)) {
@@ -658,21 +658,21 @@ JsonValue TaskTool::normalize_spawn_args(JsonValue args) {
   if (looks_like_model_id(subagent_type) &&
       (model.empty() || looks_like_prompt_text(model))) {
     if (looks_like_prompt_text(model) &&
-        (prompt_text.empty() || is_cursor_agent_type(prompt_text))) {
-      if (is_cursor_agent_type(prompt_text) && mode.empty()) mode = prompt_text;
+        (prompt_text.empty() || is_task_agent_type(prompt_text))) {
+      if (is_task_agent_type(prompt_text) && mode.empty()) mode = prompt_text;
       args["prompt"] = model;
       prompt_text = model;
     }
     args["model"] = subagent_type;
     model = subagent_type;
     subagent_type = !mode.empty() ? mode
-                    : (is_cursor_agent_type(prompt_text) ? prompt_text : "general");
+                    : (is_task_agent_type(prompt_text) ? prompt_text : "general");
     args["subagent_type"] = subagent_type;
   }
 
   if (looks_like_prompt_text(model) &&
-      (prompt_text.empty() || is_cursor_agent_type(prompt_text))) {
-    if (is_cursor_agent_type(prompt_text) && mode.empty()) mode = prompt_text;
+      (prompt_text.empty() || is_task_agent_type(prompt_text))) {
+    if (is_task_agent_type(prompt_text) && mode.empty()) mode = prompt_text;
     args["prompt"] = model;
     prompt_text = model;
     args.erase("model");

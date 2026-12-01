@@ -3,7 +3,7 @@
 namespace qcode {
 namespace providers {
 
-// Register core providers plus auth-backed ones (Antigravity, Cursor)
+// Register core providers plus auth-backed ones (Antigravity)
 // that need local token helpers. Used by TUI and server. Idempotent.
 void register_authenticated_providers();
 
