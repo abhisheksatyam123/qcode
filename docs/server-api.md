@@ -13,8 +13,6 @@ Unversioned JSON API served by `qcode serve` (default port 9080). WebUI static f
 | GET | `/health`, `/api/health` | `{"status":"ok"}` |
 | GET | `/api/version` | server name + version |
 | GET | `/providers` | provider/model catalog from config |
-| GET | `/api/models/performance` | telemetry summaries |
-| POST | `/api/models/feedback` | body: `{"model_id": "...", "rating": "up"|"down"}` |
 
 ## Sessions & Generation
 

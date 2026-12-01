@@ -1,0 +1,72 @@
+libqcode/src/session/session_store.cpp:67:"SELECT COALESCE(MAX(id), 0) FROM messages WHERE session_id = ?;
+libqcode/src/session/session_store.cpp:113:"INSERT INTO messages (session_id, sender, content, created_at) 
+libqcode/src/session/session_store.cpp:228:"CREATE TABLE IF NOT EXISTS sessions (
+libqcode/src/session/session_store.cpp:240:"CREATE TABLE IF NOT EXISTS messages (
+libqcode/src/session/session_store.cpp:255:"ALTER TABLE sessions ADD COLUMN workspace TEXT DEFAULT '';
+libqcode/src/session/session_store.cpp:262:"CREATE TABLE IF NOT EXISTS model_capabilities (
+libqcode/src/session/session_store.cpp:277:"CREATE TABLE IF NOT EXISTS model_runtime_stats (
+libqcode/src/session/session_store.cpp:300:"ALTER TABLE sessions ADD COLUMN prompt_tokens INTEGER DEFAULT 0;
+libqcode/src/session/session_store.cpp:301:"ALTER TABLE sessions ADD COLUMN completion_tokens INTEGER DEFAULT 0;
+libqcode/src/session/session_store.cpp:302:"ALTER TABLE sessions ADD COLUMN total_tokens INTEGER DEFAULT 0;
+libqcode/src/session/session_store.cpp:308:"CREATE TABLE IF NOT EXISTS queued_prompts (
+libqcode/src/session/session_store.cpp:320:"ALTER TABLE sessions ADD COLUMN agent_mode TEXT DEFAULT '';
+libqcode/src/session/session_store.cpp:321:"ALTER TABLE sessions ADD COLUMN reasoning_mode TEXT DEFAULT '';
+libqcode/src/session/session_store.cpp:327:"ALTER TABLE sessions ADD COLUMN parent_session_id TEXT DEFAULT '';
+libqcode/src/session/session_store.cpp:333:"ALTER TABLE sessions ADD COLUMN persona TEXT DEFAULT '';
+libqcode/src/session/session_store.cpp:345:"ALTER TABLE sessions ADD COLUMN usage_stats TEXT DEFAULT '';
+libqcode/src/session/session_store.cpp:352:"DROP TABLE IF EXISTS study_attempts;
+libqcode/src/session/session_store.cpp:353:"DROP TABLE IF EXISTS study_questions;
+libqcode/src/session/session_store.cpp:354:"DROP TABLE IF EXISTS study_topics;
+libqcode/src/session/session_store.cpp:355:"DROP TABLE IF EXISTS study_chapters;
+libqcode/src/session/session_store.cpp:356:"DROP TABLE IF EXISTS study_courses;
+libqcode/src/session/session_store.cpp:363:"DROP INDEX IF EXISTS idx_subagent_runs_parent;
+libqcode/src/session/session_store.cpp:364:"DROP TABLE IF EXISTS subagent_arms;
+libqcode/src/session/session_store.cpp:365:"DROP TABLE IF EXISTS subagent_runs;
+libqcode/src/session/session_store.cpp:366:"DROP TABLE IF EXISTS benchmark_definitions;
+libqcode/src/session/session_store.cpp:371:"CREATE INDEX IF NOT EXISTS idx_messages_session_created ON messages(session_id, created_at);
+libqcode/src/session/session_store.cpp:373:"DROP INDEX IF EXISTS idx_messages_session_id;
+libqcode/src/session/session_store.cpp:374:"CREATE INDEX IF NOT EXISTS idx_sessions_parent ON sessions(parent_session_id);
+libqcode/src/session/session_store.cpp:418:"SELECT COUNT(*) FROM sessions WHERE title = ?;
+libqcode/src/session/session_store.cpp:438:"INSERT INTO sessions (id, title, provider, model, created_at, workspace) VALUES (?, ?, ?, ?, ?, ?);
+libqcode/src/session/session_store.cpp:463:"SELECT sessions.id 
+libqcode/src/session/session_store.cpp:497:"SELECT 1 FROM sessions WHERE id = ? LIMIT 1;
+libqcode/src/session/session_store.cpp:517:"SELECT COALESCE(parent_session_id, '') FROM sessions WHERE id = ? LIMIT 1;
+libqcode/src/session/session_store.cpp:533:"UPDATE sessions SET parent_session_id = ? WHERE id = ?;
+libqcode/src/session/session_store.cpp:549:"INSERT INTO sessions (id, title, provider, model, created_at, workspace, agent_mode, parent_session_id) 
+libqcode/src/session/session_store.cpp:612:"UPDATE queued_prompts SET content = content || char(10) || ? 
+libqcode/src/session/session_store.cpp:637:"INSERT INTO queued_prompts (session_id, content, created_at) VALUES (?, ?, ?);
+libqcode/src/session/session_store.cpp:658:"SELECT content FROM queued_prompts WHERE session_id = ? ORDER BY id ASC;
+libqcode/src/session/session_store.cpp:680:"DELETE FROM queued_prompts WHERE id = (
+libqcode/src/session/session_store.cpp:709:"DELETE FROM queued_prompts WHERE id = (
+libqcode/src/session/session_store.cpp:730:"DELETE FROM queued_prompts WHERE session_id = ?;
+libqcode/src/session/session_store.cpp:752:"SELECT sender, content, id FROM messages WHERE session_id = ? ORDER BY id ASC;
+libqcode/src/session/session_store.cpp:976:"DELETE FROM messages WHERE session_id = ?;
+libqcode/src/session/session_store.cpp:988:"INSERT INTO messages (session_id, sender, content, created_at) 
+libqcode/src/session/session_store.cpp:1147:"SELECT sender, content FROM messages WHERE session_id = ? ORDER BY id ASC;
+libqcode/src/session/session_store.cpp:1170:"SELECT sender, content FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT 1;
+libqcode/src/session/session_store.cpp:1196:"SELECT sessions.id, sessions.title 
+libqcode/src/session/session_store.cpp:1254:"SELECT 
+libqcode/src/session/session_store.cpp:1285:"SELECT 
+libqcode/src/session/session_store.cpp:1306:"SELECT COALESCE(workspace, '') FROM sessions WHERE id = ?;
+libqcode/src/session/session_store.cpp:1326:"SELECT COALESCE(title, '') FROM sessions WHERE id = ?;
+libqcode/src/session/session_store.cpp:1357:"SELECT COALESCE(title, ''), COALESCE(workspace, ''), 
+libqcode/src/session/session_store.cpp:1414:"SELECT COUNT(*), 
+libqcode/src/session/session_store.cpp:1465:"UPDATE sessions SET 
+libqcode/src/session/session_store.cpp:1488:"SELECT COALESCE(usage_stats, '') FROM sessions WHERE id = ?;
+libqcode/src/session/session_store.cpp:1522:"SELECT COALESCE(usage_stats, '') FROM sessions WHERE id = ?;
+libqcode/src/session/session_store.cpp:1538:"UPDATE sessions SET usage_stats = ? WHERE id = ?;
+libqcode/src/session/session_store.cpp:1568:"UPDATE sessions SET title = ? WHERE id = ?;
+libqcode/src/session/session_store.cpp:1585:"UPDATE sessions SET workspace = ? WHERE id = ?;
+libqcode/src/session/session_store.cpp:1601:"SELECT COALESCE(provider, ''), COALESCE(model, '') FROM sessions WHERE id = ?;
+libqcode/src/session/session_store.cpp:1629:"UPDATE sessions SET provider = ?, model = ? WHERE id = ?;
+libqcode/src/session/session_store.cpp:1650:"SELECT agent_mode, reasoning_mode FROM sessions WHERE id = ?;
+libqcode/src/session/session_store.cpp:1680:"UPDATE sessions SET agent_mode = ?, reasoning_mode = ? WHERE id = ?;
+libqcode/src/session/session_store.cpp:1699:"SELECT id FROM sessions WHERE parent_session_id = ?;
+libqcode/src/session/session_store.cpp:1735:"SELECT COALESCE(parent_session_id, '') FROM sessions WHERE id = ? LIMIT 1;
+libqcode/src/session/session_store.cpp:1834:"DELETE FROM sessions WHERE id = ?;
+libqcode/src/session/session_telemetry.cpp:17:"INSERT INTO model_capabilities (
+libqcode/src/session/session_telemetry.cpp:54:"INSERT INTO model_capabilities (model_id, provider, model_name) VALUES (?, ?, ?) 
+libqcode/src/session/session_telemetry.cpp:67:"INSERT INTO model_runtime_stats (
+libqcode/src/session/session_telemetry.cpp:98:"INSERT INTO model_runtime_stats (
+libqcode/src/session/session_telemetry.cpp:126:"SELECT c.model_id, c.provider, c.model_name, c.architecture_info, c.context_window, c.output_limit, 
+libqcode/src/session/session_telemetry.cpp:175:"SELECT c.model_id, c.provider, c.model_name, c.architecture_info, c.context_window, c.output_limit, 

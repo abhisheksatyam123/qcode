@@ -93,7 +93,6 @@ Key database characteristics:
   - `sender` (TEXT): `user`, `assistant`, `system`, or `thought`.
   - `content` (TEXT): Message markdown, code blocks, or structured tool invocation/result JSON.
 - **`queued_prompts`**: Queued user prompts awaiting completion of active generation turns.
-- **`model_capabilities` & `model_runtime_stats`**: Telemetry on context window limits, benchmark scores, turn latencies, and user thumbs-up/down ratings.
 
 ### 3. Comparison with Upstream OpenCode (`anomalyco/opencode`)
 - **Storage Strategy**:

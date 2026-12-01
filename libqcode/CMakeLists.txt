@@ -82,7 +82,6 @@ target_sources(qcode-engine PRIVATE
     # session
     src/compaction/compaction_request.cpp
     src/session/session_store.cpp
-    src/session/session_telemetry.cpp
     src/session/usage_stats.cpp
     src/session/system_prompt.cpp
     src/session/prompt_files.cpp

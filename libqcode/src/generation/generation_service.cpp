@@ -233,15 +233,6 @@ std::optional<FallbackTarget> select_fallback_candidate(
           score += 20.0;
         }
 
-        // Factor in historical runtime telemetry
-        const auto perf = qcode::session::get_model_performance_summary(mod.id, prov.id);
-        if (perf.total_turns > 0) {
-          score += (perf.success_rate() * 0.2);
-          if (perf.failed_turns > 0) {
-            score -= (perf.failed_turns * 5.0);
-          }
-        }
-
         if (mod.reasoning) score += 5.0;
 
         scored.push_back({&prov, &mod, score});
@@ -1438,11 +1429,6 @@ static void run_tools_generation_bus(
              gen_result.usage.reasoning_completion_tokens,
              options.reasoning_effort.value_or("off"), options.model,
              !fatal_error && !aborted);
-    if (!aborted) {
-      qcode::session::record_generation_turn(options.model, provider_id,
-                                             !fatal_error, stuck,
-                                             turn_steps > 0 ? turn_model_ms / turn_steps : 0.0);
-    }
   }
   bus.publish<TokenUsageUpdated>({
       .prompt_tokens = gen_result.usage.prompt_tokens,
@@ -1642,8 +1628,6 @@ static void run_stream_generation_bus(qcode::Client& client,
                latency_ms, ttft_ms, stream_out_tokens, stream_think_tokens,
                stream_options.reasoning_effort.value_or("off"), stream_options.model);
 
-      qcode::session::record_generation_turn(stream_options.model, provider_id,
-                                             false, false, latency_ms);
       return;
 
     } else if (event.is_finish() && event.usage.has_value()) {
@@ -1715,10 +1699,6 @@ static void run_stream_generation_bus(qcode::Client& client,
              "out_tokens={} think_tokens_total={} effort={} model={} ok={}",
              latency_ms, ttft_ms, stream_out_tokens, stream_think_tokens,
              effort, stream_options.model, !aborted);
-    if (!aborted) {
-      qcode::session::record_generation_turn(stream_options.model, provider_id,
-                                             true, false, latency_ms);
-    }
   }
   bus.publish<MessageDelta>({
       .session_id = ctx.session_id,

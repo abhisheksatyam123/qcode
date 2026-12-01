@@ -1,6 +1,6 @@
 #pragma once
 
-// Internal SQLite helpers shared by session_store.cpp and session_telemetry.cpp.
+// Internal SQLite helpers used by session_store.cpp.
 // Not a public API.
 
 #include <qcode/session/session_store.h>

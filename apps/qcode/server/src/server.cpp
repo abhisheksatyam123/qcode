@@ -178,7 +178,6 @@ int qcode::app::run_server(int argc, char* argv[]) {
 
     auto providers_list = std::make_shared<std::vector<qcode::ProviderInfo>>(
         qcode::load_providers_from_config());
-    qcode::session::seed_model_capabilities(*providers_list);
     if (providers_list->empty()) {
         LOG_ERROR("No providers configured. Add them to {}",
                   qcode::config_path());

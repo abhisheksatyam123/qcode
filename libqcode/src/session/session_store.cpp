@@ -256,7 +256,7 @@ static bool run_migrations(sqlite3* db) {
         if (!migration_step(db, "PRAGMA user_version = 2;")) return false;
     }
 
-    // ── Migration v2 → v3: add model_capabilities and model_runtime_stats tables ──
+    // ── Migration v2 → v3: add model_capabilities and model_runtime_stats tables (dropped in v14) ──
     if (user_version < 3) {
         const char* schema_cap =
             "CREATE TABLE IF NOT EXISTS model_capabilities ("
@@ -328,7 +328,7 @@ static bool run_migrations(sqlite3* db) {
         if (!migration_step(db, "PRAGMA user_version = 8;")) return false;
     }
 
-    // ── Migration v8 → v9: persona column (unused since personas were removed; kept for schema history) ──
+    // ── Migration v8 → v9: persona column (unused; dropped in v14) ──
     if (user_version < 9) {
         if (!migration_step(db, "ALTER TABLE sessions ADD COLUMN persona TEXT DEFAULT '';")) return false;
         if (!migration_step(db, "PRAGMA user_version = 9;")) return false;
@@ -365,6 +365,29 @@ static bool run_migrations(sqlite3* db) {
         if (!migration_step(db, "DROP TABLE IF EXISTS subagent_runs;")) return false;
         if (!migration_step(db, "DROP TABLE IF EXISTS benchmark_definitions;")) return false;
         if (!migration_step(db, "PRAGMA user_version = 13;")) return false;
+    }
+
+    // ── Migration v13 → v14: drop telemetry tables and the unused sessions.persona column.
+    // model_capabilities / model_runtime_stats had no remaining readers once the fallback
+    // score term, TUI perf line and /api/models/* routes were removed. persona was never set
+    // (its v9 ADD COLUMN is kept above for history). DROP COLUMN is guarded so it is a no-op
+    // when the column is already absent.
+    if (user_version < 14) {
+        if (!migration_step(db, "DROP TABLE IF EXISTS model_runtime_stats;")) return false;
+        if (!migration_step(db, "DROP TABLE IF EXISTS model_capabilities;")) return false;
+        bool has_persona = false;
+        {
+            sqlite3_stmt* cstmt = nullptr;
+            if (sqlite3_prepare_v2(db, "PRAGMA table_info(sessions);", -1, &cstmt, nullptr) == SQLITE_OK) {
+                while (sqlite3_step(cstmt) == SQLITE_ROW) {
+                    const char* name = reinterpret_cast<const char*>(sqlite3_column_text(cstmt, 1));
+                    if (name && std::string(name) == "persona") has_persona = true;
+                }
+            }
+            sqlite3_finalize(cstmt);
+        }
+        if (has_persona && !migration_step(db, "ALTER TABLE sessions DROP COLUMN persona;")) return false;
+        if (!migration_step(db, "PRAGMA user_version = 14;")) return false;
     }
 
     // Ensure performance indexes exist on messages and sessions

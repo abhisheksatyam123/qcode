@@ -8,6 +8,7 @@
 - [done] 2026-11-29-subagent-model-selection — Subagent model selection: strict model, full catalog for lead — f247c432
 - [done] 2026-11-29-improvements-and-hydrogen-cache — Further improvements; Hydrogen prompt caching check — a21bc465
 - [done] 2026-11-29-tests-smallmodel-remaining — Remove unnecessary tests, drop small_model, finish remaining improvements — 05aa55c0
-- [done] 2026-11-30-minimize-app — Find gaps to minimize the app — uncommitted
-- [done] 2026-11-30-remove-tests — Remove all tests — uncommitted
-- [done] 2026-12-01-remove-boringssl-brotli — Remove BoringSSL and Brotli — uncommitted
+- [done] 2026-11-30-minimize-app — Find gaps to minimize the app — 9d06277b
+- [done] 2026-11-30-remove-tests — Remove all tests — 9d06277b
+- [done] 2026-12-01-remove-boringssl-brotli — Remove BoringSSL and Brotli — 9d06277b
+- [done] 2026-12-01-db-tables-review — Review remaining DB tables/columns and related code for cleanup — uncommitted

@@ -4,7 +4,6 @@
 #include <chrono>
 #include <ctime>
 #include <string>
-#include <unordered_map>
 
 namespace qcode {
 namespace tui {
@@ -88,31 +87,7 @@ ftxui::Element build_theme_popup(
            size(WIDTH, EQUAL, 56) | hcenter;
 }
 
-// ── Model selector popup with Capability & Telemetry Inspector ──
-// Render-path wrapper around session::get_model_performance_summary (a SQLite
-// query). Results are memoized per (provider, model) and refreshed at most
-// once every kPerfSummaryTtl so the UI does not hit the DB on every frame.
-const session::ModelPerformanceSummary& cached_model_performance_summary(
-    const std::string& model_id, const std::string& provider) {
-    struct CacheEntry {
-        session::ModelPerformanceSummary value;
-        std::chrono::steady_clock::time_point fetched_at{};
-        bool valid = false;
-    };
-    static std::unordered_map<std::string, CacheEntry> cache;
-    static constexpr auto kPerfSummaryTtl = std::chrono::seconds(2);
-
-    const std::string key = provider + '\x1f' + model_id;
-    auto& entry = cache[key];
-    const auto now = std::chrono::steady_clock::now();
-    if (!entry.valid || now - entry.fetched_at >= kPerfSummaryTtl) {
-        entry.value = session::get_model_performance_summary(model_id, provider);
-        entry.fetched_at = now;
-        entry.valid = true;
-    }
-    return entry.value;
-}
-
+// ── Model selector popup with model details panel ──
 ftxui::Element build_model_popup(
     const std::vector<ModelEntry>& entries,
     int select_idx,
@@ -129,7 +104,7 @@ ftxui::Element build_model_popup(
     left_lines.push_back(separatorLight());
 
     Elements right_lines;
-    right_lines.push_back(text(" Capability & Runtime Inspector") | bold | color(accent2(theme)));
+    right_lines.push_back(text(" Model Details") | bold | color(accent2(theme)));
     right_lines.push_back(separatorLight());
 
     if (entries.empty()) {
@@ -175,60 +150,12 @@ ftxui::Element build_model_popup(
             left_lines.push_back(text("  ▼ " + std::to_string(total - window_end) + " more models below") | dim | color(accent(theme)));
         }
 
-        // ── Populate Right Inspector Panel for selected item ──
+        // ── Populate Right details panel for selected item ──
         const auto& sel_entry = entries[select_idx];
-        const auto& perf = cached_model_performance_summary(sel_entry.model_id, sel_entry.category);
-
         right_lines.push_back(hbox({ text(" Model: ") | bold | color(accent(theme)), text(sel_entry.model_name) | bold }));
         right_lines.push_back(hbox({ text(" Provider: ") | dim, text(sel_entry.category) }));
         if (!sel_entry.model_id.empty() && sel_entry.model_id != sel_entry.model_name) {
             right_lines.push_back(hbox({ text(" ID: ") | dim, text(sel_entry.model_id) | dim }));
-        }
-        if (!perf.architecture_info.empty()) {
-            right_lines.push_back(hbox({ text(" Arch: ") | dim, text(perf.architecture_info) }));
-        }
-
-        right_lines.push_back(separatorLight());
-        right_lines.push_back(text(" SPECIFICATIONS & BENCHMARKS") | bold | color(accent(theme)));
-        
-        std::string ctx_str = perf.context_window > 0 ? (std::to_string(perf.context_window / 1000) + "K tokens") : "Default";
-        if (perf.context_window >= 1000000) ctx_str = std::to_string(perf.context_window / 1000000) + "M tokens";
-        right_lines.push_back(hbox({ text(" Context Window: ") | dim, text(ctx_str) | color(Color::Green) }));
-
-        std::string mt_str = perf.multi_turn_reliable ? "Reliable (Multi-turn)" : "Unstable (Single-turn)";
-        right_lines.push_back(hbox({ text(" Tool Reliability: ") | dim, text(mt_str) | color(perf.multi_turn_reliable ? Color::Green : Color::Yellow) }));
-
-        if (!perf.verified_benchmark.empty()) {
-            right_lines.push_back(hbox({ text(" Verified Bench: ") | dim, text(perf.verified_benchmark) | bold }));
-        }
-        if (!perf.recommended_for.empty()) {
-            right_lines.push_back(hbox({ text(" Recommended: ") | dim, text(perf.recommended_for) }));
-        }
-
-        right_lines.push_back(separatorLight());
-        right_lines.push_back(text(" LOCAL RUNTIME TELEMETRY") | bold | color(accent(theme)));
-
-        char rate_buf[32];
-        snprintf(rate_buf, sizeof(rate_buf), "%.1f%%", perf.success_rate());
-        std::string succ_str = std::string(rate_buf) + " (" + std::to_string(perf.successful_turns) + "/" + std::to_string(perf.total_turns) + " turns)";
-        right_lines.push_back(hbox({ text(" Success Rate: ") | dim, text(succ_str) | bold | color(perf.success_rate() > 80.0 ? Color::Green : Color::Red) }));
-
-        if (perf.tool_loop_failures > 0) {
-            right_lines.push_back(hbox({ text(" Loop Failures: ") | dim, text(std::to_string(perf.tool_loop_failures)) | color(Color::Red) }));
-        }
-        if (perf.avg_latency_ms > 0.0) {
-            char lat_buf[32];
-            snprintf(lat_buf, sizeof(lat_buf), "%.0f ms", perf.avg_latency_ms);
-            right_lines.push_back(hbox({ text(" Avg Latency: ") | dim, text(lat_buf) }));
-        }
-        if (perf.positive_feedback_count > 0 || perf.negative_feedback_count > 0) {
-            std::string fb_str = "👍 " + std::to_string(perf.positive_feedback_count) + "   👎 " + std::to_string(perf.negative_feedback_count);
-            right_lines.push_back(hbox({ text(" User Ratings: ") | dim, text(fb_str) }));
-        }
-
-        if (perf.total_turns >= 3 && perf.success_rate() < 70.0) {
-            right_lines.push_back(separatorLight());
-            right_lines.push_back(text(" ⚠️ High failure rate recorded locally!") | color(Color::Red) | bold);
         }
     }
 
