@@ -11,4 +11,6 @@
 - [done] 2026-11-30-minimize-app — Find gaps to minimize the app — 9d06277b
 - [done] 2026-11-30-remove-tests — Remove all tests — 9d06277b
 - [done] 2026-12-01-remove-boringssl-brotli — Remove BoringSSL and Brotli — 9d06277b
-- [done] 2026-12-01-db-tables-review — Review remaining DB tables/columns and related code for cleanup — uncommitted
+- [done] 2026-12-01-db-tables-review — Review remaining DB tables/columns and related code for cleanup — 1d21f8cb
+- [open] 2026-12-01-webui-improvements — WebUI improvement candidates
+- [done] 2026-12-01-hydrogen-check — Check hydrogen model — config only

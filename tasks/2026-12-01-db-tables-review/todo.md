@@ -19,7 +19,9 @@
 - Orphan messages (310 / 182 ids) date 2026-07-15..09-07; delete now cascades (session_store.cpp:1832-1834) -> historical, no bug.
 
 ## Result
-- Uncommitted, not deployed. Option A (user confirmed "go with A").
+- Commit 1d21f8cb "Drop model telemetry tables and unused sessions.persona column" on main, pushed to origin/main 2026-12-01 (9d06277b..1d21f8cb).
+- Deployed: deploy OK via qcode-deploy-when-idle-1796096064; live DB now v14 with messages, queued_prompts, sessions. Live DB backup before v14: ~/.qcode.db.bak-pre-v14-20261201090421 (v13, 201 sessions, quick_check ok).
+- Option A (user confirmed "go with A").
 - Removed: libqcode/src/session/session_telemetry.cpp, scripts/db_model_capabilities.py, telemetry API in session_store.h, callers in server.cpp, tui.cpp, generation_service.cpp (fallback perf term + 3 record calls), route_system.cpp (/api/models/performance, /api/models/feedback), TUI picker perf inspector (now Model/Provider/ID), docs. ~430 lines deleted.
 - Migration v14 (session_store.cpp ~369-391): drop model_runtime_stats, model_capabilities; guarded DROP COLUMN sessions.persona.
 - Verify: release build EXIT 0, no warnings in touched files (artifacts/T3-build.log). DB copy v13 -> v14: tables messages, queued_prompts, sessions; persona gone; 202 sessions / 22,304 messages; integrity ok. Removed routes 404; anthropic prompt -> PONG.
@@ -32,3 +34,5 @@
 - 2026-12-01 08:59 [sub] done (anthropic:claude-haiku-5-5): Remove model telemetry tables
 
 - 2026-12-01 09:05 [lead] T3 verified; removed scripts/db_model_capabilities.py; T4 DB-copy migration + prompt OK; done, uncommitted
+- 2026-12-01 09:04 [lead] committed 1d21f8cb (not pushed); DB backed up; deploy scheduled
+- 2026-12-01 09:08 [lead] pushed 1d21f8cb; deploy OK; live DB v14 (3 tables)
