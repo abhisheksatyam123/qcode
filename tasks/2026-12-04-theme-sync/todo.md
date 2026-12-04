@@ -19,5 +19,8 @@ Facts:
       QCode Paper: 0 unpainted cells, only <3:1 text is the decorative md_hr rule
       OpenCode: identical fg/bg colour set to the old installed binary
 - [x] Commit + push
-- [ ] Deploy terminal binary (needs user OK: replaces ~/.local/bin/qcode)
+- [x] Deploy (user approved): rebuilt at e118f3a; ~/.local/bin/qcode 068f972 -> e118f3a; webui app.js(+.gz) updated
+      backup: ~/.local/share/qcode-backup-20261204-pre-themes/ (binary + webui)
+      verified: installed binary picker lists 3 themes, all render; :9080 serves new app.js (gzip), web picker lists 3
+      server on :9080 not restarted (its code is unchanged; it runs the old binary image until next restart)
 Images (local only): artifacts/tui-*.png
