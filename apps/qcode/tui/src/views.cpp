@@ -474,7 +474,7 @@ static Element build_stats_tab(const ChatState& state,
                            text(fmt_ms(usage.model_ms_max)) |
                                color(usage.model_ms_max >= 60000.0   ? Color(Color::Red)
                                      : usage.model_ms_max >= 20000.0 ? Color(Color::Yellow)
-                                                                     : Color(Color::Default))));
+                                                                     : theme_fg(theme))));
         {
             const double secs = usage.model_ms_total / 1000.0;
             char speed[48];
@@ -514,7 +514,7 @@ static Color queue_amber() { return Color::RGB(0xE8, 0xB8, 0x4A); }
 // Compact Opencode-style queued block: amber left bar, clean indentation,
 // without bulky borders, duplicate headers, or empty lines.
 static Element render_queued_block(const std::vector<std::string>& queue,
-                                   const std::string& /*theme*/) {
+                                   const std::string& theme) {
     if (queue.empty()) return text("");
 
     Elements rows;
@@ -530,7 +530,7 @@ static Element render_queued_block(const std::vector<std::string>& queue,
             rows.push_back(
                 hbox({
                     text("┃ ") | color(queue_amber()),
-                    text("  ---") | dim | color(Color::GrayDark),
+                    text("  ---") | dim | color(dim_gray(theme)),
                 }));
         }
         std::istringstream iss(queue[qi]);
@@ -542,14 +542,14 @@ static Element render_queued_block(const std::vector<std::string>& queue,
                 hbox({
                     text("┃ ") | color(queue_amber()),
                     text("  "),
-                    paragraph(line) | color(Color::GrayLight) | flex,
+                    paragraph(line) | color(theme_subtle(theme)) | flex,
                 }));
         }
         if (!any) {
             rows.push_back(
                 hbox({
                     text("┃ ") | color(queue_amber()),
-                    text("  (empty prompt)") | dim | color(Color::GrayDark),
+                    text("  (empty prompt)") | dim | color(dim_gray(theme)),
                 }));
         }
     }
@@ -684,7 +684,7 @@ ftxui::Element render_view(
     const bool use_have_cost = hdr_cost.available;
     std::string hdr_tokens = format_usage_upstream(usage_total, window_size, use_cost, use_have_cost);
     int ctx_pct = 0;
-    Color ctx_color = Color::Default;
+    Color ctx_color = theme_fg(theme);
     if (window_size > 0 && usage_total > 0) {
       ctx_pct = (int)(usage_total * 100 / window_size);
       if (ctx_pct > 100) ctx_pct = 100;
@@ -938,15 +938,15 @@ ftxui::Element render_view(
                     bool active = (state.slash_suggestion_mode && state.slash_suggestion_idx == i);
                     std::string marker = active ? " ▶ " : "   ";
                     auto row = hbox({
-                        text(marker + matches[i].first) | color(active ? accent2(theme) : Color::White) | bold,
+                        text(marker + matches[i].first) | color(active ? accent2(theme) : theme_text(theme)) | bold,
                         text("  (" + matches[i].second + ")") | dim
                     });
                     if (active) {
-                        row = row | bgcolor(bg_popup()) | bold;
+                        row = row | bgcolor(bg_popup(theme)) | bold;
                     }
                     rows.push_back(row);
                 }
-                return vbox(std::move(rows)) | borderRounded | color(accent(theme)) | bgcolor(bg_popup());
+                return vbox(std::move(rows)) | borderRounded | color(accent(theme)) | bgcolor(bg_popup(theme));
             }
         } else if (prompt_input.size() >= 9 && prompt_input.substr(0, 9) == "/variant ") {
             std::string filter_str = prompt_input.substr(9);
@@ -978,14 +978,14 @@ ftxui::Element render_view(
                     std::string marker = active ? " ▶ " : "   ";
                     auto row = hbox({
                         text(marker + matches[i].title) |
-                            color(active ? accent2(theme) : Color::White) | bold,
+                            color(active ? accent2(theme) : theme_text(theme)) | bold,
                         text("  " + matches[i].description) | dim
                     });
-                    if (active) row = row | bgcolor(bg_popup()) | bold;
+                    if (active) row = row | bgcolor(bg_popup(theme)) | bold;
                     rows.push_back(row);
                 }
                 return vbox(std::move(rows)) | borderRounded | color(accent(theme)) |
-                       bgcolor(bg_popup());
+                       bgcolor(bg_popup(theme));
             }
         } else if (prompt_input.size() > 0 && prompt_input[0] == '/' && prompt_input.find(' ') == std::string::npos) {
             std::string filter_str = prompt_input.substr(1);
@@ -1003,15 +1003,15 @@ ftxui::Element render_view(
                     bool active = (state.slash_suggestion_mode && state.slash_suggestion_idx == i);
                     std::string marker = active ? " ▶ " : "   ";
                     auto row = hbox({
-                        text(marker + "/" + matches[i].name) | color(active ? accent2(theme) : Color::White) | bold,
+                        text(marker + "/" + matches[i].name) | color(active ? accent2(theme) : theme_text(theme)) | bold,
                         text("  " + matches[i].description) | dim
                     });
                     if (active) {
-                        row = row | bgcolor(bg_popup()) | bold;
+                        row = row | bgcolor(bg_popup(theme)) | bold;
                     }
                     rows.push_back(row);
                 }
-                return vbox(std::move(rows)) | borderRounded | color(accent(theme)) | bgcolor(bg_popup());
+                return vbox(std::move(rows)) | borderRounded | color(accent(theme)) | bgcolor(bg_popup(theme));
             }
         }
         return std::nullopt;
@@ -1201,7 +1201,7 @@ ftxui::Element render_view(
                              " earlier messages · scroll up to view ") |
                             dim | hcenter,
                         -1);
-                add_row(separatorLight() | color(dim_gray()), -1);
+                add_row(separatorLight() | color(dim_gray(theme)), -1);
             }
             // Renders history row `i` (and caches it when finished).
             std::vector<const qcode::Message*> paired_results;
@@ -1415,12 +1415,12 @@ ftxui::Element render_view(
 
                 Element path_el =
                     text(entry.path) |
-                    color(active ? accent2(theme) : Color::Default);
+                    color(active ? accent2(theme) : theme_fg(theme));
                 if (active) path_el = std::move(path_el) | bold;
 
                 Element row = hbox({
                     text(marker) |
-                        color(active ? accent2(theme) : Color::Default),
+                        color(active ? accent2(theme) : theme_fg(theme)),
                     std::move(path_el),
                     text(entry.untracked ? "  (new)" : "") | dim |
                         color(Color::Yellow),
@@ -1429,7 +1429,7 @@ ftxui::Element render_view(
                     text("  "),
                 });
                 if (active) {
-                    row = std::move(row) | bgcolor(bg_popup());
+                    row = std::move(row) | bgcolor(bg_popup(theme));
                 }
                 if (state.file_row_boxes) {
                     row = std::move(row) |
@@ -1438,7 +1438,7 @@ ftxui::Element render_view(
                 rows.push_back(std::move(row));
             }
 
-            rows.push_back(separatorLight() | color(dim_gray()));
+            rows.push_back(separatorLight() | color(dim_gray(theme)));
             rows.push_back(hbox({
                 text("  "),
                 text(std::to_string(changes->size()) + " files") | dim,
@@ -1603,7 +1603,7 @@ ftxui::Element render_view(
                 const bool is_current = (state.session_id && sid == *state.session_id);
                 const bool is_active_cursor = (static_cast<int>(row_i) == state.selected_session_item);
 
-                Color status_col = Color::Default;
+                Color status_col = theme_fg(theme);
                 if (status == "running") status_col = Color::Yellow;
                 else if (status == "done") status_col = Color::Green;
                 else if (status == "error" || status == "interrupted" || status == "killed") status_col = Color::Red;
@@ -1611,7 +1611,7 @@ ftxui::Element render_view(
                 std::string marker = is_active_cursor ? "▶ " : (is_current ? "● " : "  ");
                 Element row = hbox(
                     text(marker) | color(is_active_cursor ? accent2(theme)
-                                         : (is_current ? accent(theme) : Color::Default)),
+                                         : (is_current ? accent(theme) : theme_fg(theme))),
                     text("[" + status + "] ") | bold | color(status_col),
                     text(!model_str.empty() ? ("{" + model_str + "} ") : "") | dim,
                     text(desc) | bold,
@@ -1619,7 +1619,7 @@ ftxui::Element render_view(
                     text(is_current ? "[open] " : "  ") | color(Color::Green) | bold
                 );
                 if (is_active_cursor) {
-                    row = std::move(row) | bgcolor(bg_popup());
+                    row = std::move(row) | bgcolor(bg_popup(theme));
                 }
                 if (state.subagent_row_boxes) {
                     row = std::move(row) |

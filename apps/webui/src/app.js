@@ -655,6 +655,7 @@ let pickerCleanup = null;
 // The Spiddy mascot is gone: drop its stored choices once so they never linger in storage.
 try { ['qcode-mascot-style', 'qcode-mascot-state', 'qcode-spiddy-still'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
 
+// <generated:themes> from themes/themes.json by scripts/gen_themes.py. Do not edit by hand.
 const THEMES = {
   "qcode": {
     "title": "QCode Pop",
@@ -701,6 +702,7 @@ const THEMES = {
     "success": "#7FD88F"
   }
 };
+// </generated:themes>
 
 let slashMenuEl = null;
 let slashActiveIdx = -1;

@@ -652,7 +652,7 @@ bool handle_slash_command(
         h << "Available commands:\n"
           << "  /model [list]     - select provider/model\n"
           << "  /variant [off|<effort>] - thinking effort from the selected model's config\n"
-          << "  /theme [name]     - set UI theme (classic + pastel: mint/sky/rose/...)\n"
+          << "  /theme [name]     - set UI theme (qcode, qcode-light, opencode)\n"
           << "  /new [name] [workspace] - new session (optional title + workspace path)\n"
           << "  /session <id>     - load a persistent session by id\n"
           << "  /rename <name>    - rename the current session title\n"

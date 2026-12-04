@@ -61,15 +61,15 @@ ftxui::Element render_toast_overlay(
 
         Elements row_parts;
         row_parts.push_back(text(badge_icon) | bold | color(badge_col));
-        row_parts.push_back(text(main_text) | color(Color::White));
+        row_parts.push_back(text(main_text) | color(theme_text(theme)));
 
         if (!hint_text.empty()) {
-            row_parts.push_back(text(" · " + hint_text) | dim | color(Color::GrayLight));
+            row_parts.push_back(text(" · " + hint_text) | dim | color(theme_subtle(theme)));
         }
         row_parts.push_back(text(" "));
 
         auto toast_card = hbox(std::move(row_parts))
-            | bgcolor(bg_popup())
+            | bgcolor(bg_popup(theme))
             | borderLight
             | color(badge_col);
 

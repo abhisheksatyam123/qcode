@@ -352,7 +352,7 @@ int qcode::app::run_tui(int argc, char* argv[]) {
     input_opts.transform = [&](InputState s) {
         if (s.is_placeholder) {
             // Empty content: FTXUI's placeholder (single short line).
-            return s.element | bgcolor(Color::Default);
+            return s.element | bgcolor(qcode::theme_screen_bg(*state.theme));
         }
         // Wrap long lines into vertical rows. FTXUI's stock render draws one
         // row per '\n' and clips (text() never wraps), so without this the
@@ -361,7 +361,7 @@ int qcode::app::run_tui(int argc, char* argv[]) {
         Element wrapped = qcode::tui::render_wrapped_input(
             prompt_input, prompt_cursor, wrap_w, s.focused, s.hovered,
             &prompt_rows_content_box, &prompt_rows_vp_box);
-        return wrapped | bgcolor(Color::Default);
+        return wrapped | bgcolor(qcode::theme_screen_bg(*state.theme));
     };
     Component input = Input(&prompt_input, "Ask anything...", input_opts);
 
@@ -1663,7 +1663,12 @@ int qcode::app::run_tui(int argc, char* argv[]) {
             overlays.show_help,
             tab_toggle, state.scroll_line, input);
 
-        auto layout = main_view;
+        // Light themes paint their own background and text colour; dark
+        // themes keep the terminal's (theme_screen_bg returns Default).
+        const std::string& cur_theme = *state.theme;
+        auto layout = qcode::theme_is_light(cur_theme)
+            ? (main_view | bgcolor(qcode::theme_bg(cur_theme)) | color(qcode::theme_text(cur_theme)))
+            : main_view;
 
         // Toasts sit just above the footer bar.
         auto toasts = store.toasts();

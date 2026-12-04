@@ -1,0 +1,18 @@
+// Generated from themes/themes.json by scripts/gen_themes.py. Do not edit by hand.
+// The build runs `scripts/gen_themes.py --check` and fails if this file is stale.
+#pragma once
+
+// Included by qcode/ui/themes.h after ThemePalette is defined.
+namespace qcode {
+
+inline constexpr ThemePalette kThemePalettes[] = {
+    // id, title, light, accent, accent2, success, error, muted, panel_bg, warning, bg, md_text,
+    // md_heading, md_link, md_link_text, md_code, md_quote, md_emph, md_strong, md_hr,
+    // md_list_item, md_list_enum, md_image, md_image_text, md_codeblock, syn_comment, syn_keyword,
+    // syn_function, syn_variable, syn_string, syn_number, syn_type, syn_operator, syn_punct
+    {"qcode", "QCode Pop", false, 0xFF4D6Du, 0x3A86FFu, 0x52E0A0u, 0xFF5C5Cu, 0xB7AFCBu, 0x201B2Eu, 0xFFD23Fu, 0x16131Fu, 0xFFF8E7u, 0xFF4D6Du, 0x6FA8FFu, 0x52E0A0u, 0xFFD23Fu, 0xB7AFCBu, 0xFFD23Fu, 0xFF8FA3u, 0x6B6385u, 0xFF4D6Du, 0x6FA8FFu, 0xFF4D6Du, 0x6FA8FFu, 0xFFF8E7u, 0x8A82A6u, 0xFF4D6Du, 0x6FA8FFu, 0xFFF8E7u, 0x52E0A0u, 0xFFD23Fu, 0xC792EAu, 0xFF8FA3u, 0xB7AFCBu},
+    {"qcode-light", "QCode Paper", true, 0xE63946u, 0x1D5FD1u, 0x1B8A5Au, 0xC1121Fu, 0x5B5275u, 0xFFFFFFu, 0xB07A00u, 0xFFF6E0u, 0x1B1530u, 0xB0122Au, 0x1D5FD1u, 0x146B45u, 0x8A5A00u, 0x5B5275u, 0x8A5A00u, 0x1B1530u, 0xB8AE95u, 0xB0122Au, 0x1D5FD1u, 0xB0122Au, 0x1D5FD1u, 0x1B1530u, 0x6E6585u, 0xB0122Au, 0x1D5FD1u, 0x1B1530u, 0x146B45u, 0x8A5A00u, 0x7A3FB0u, 0xB0122Au, 0x5B5275u},
+    {"opencode", "OpenCode", false, 0xFAB283u, 0x5C9CF5u, 0x7FD88Fu, 0xE06C75u, 0x808080u, 0x141414u, 0xF5A742u, 0x0A0A0Au, 0xEEEEEEu, 0x9D7CD8u, 0xFAB283u, 0x56B6C2u, 0x7FD88Fu, 0xE5C07Bu, 0xE5C07Bu, 0xF5A742u, 0x808080u, 0xFAB283u, 0x56B6C2u, 0xFAB283u, 0x56B6C2u, 0xEEEEEEu, 0x808080u, 0x9D7CD8u, 0xFAB283u, 0xE06C75u, 0x7FD88Fu, 0xF5A742u, 0xE5C07Bu, 0x56B6C2u, 0xEEEEEEu},
+};
+
+}  // namespace qcode

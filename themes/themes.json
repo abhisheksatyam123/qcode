@@ -1,0 +1,68 @@
+{
+  "_comment": "Single source of truth for qcode themes (web UI + terminal UI). Edit here, then run: python3 scripts/gen_themes.py. The build fails if the generated files drift (scripts/gen_themes.py --check).",
+  "themes": [
+    {
+      "id": "qcode",
+      "title": "QCode Pop",
+      "scheme": "dark",
+      "ui": "pop",
+      "colors": {
+        "bg": "#16131F", "surface": "#201B2E", "raised": "#2A2440",
+        "text": "#FFF8E7", "muted": "#B7AFCB",
+        "accent": "#FF4D6D", "accent2": "#3A86FF",
+        "danger": "#FF5C5C", "warning": "#FFD23F", "bubble": "#FFD23F", "success": "#52E0A0"
+      },
+      "terminal": {
+        "md_heading": "#FF4D6D", "md_link": "#6FA8FF", "md_link_text": "#52E0A0", "md_code": "#FFD23F",
+        "md_quote": "#B7AFCB", "md_emph": "#FFD23F", "md_strong": "#FF8FA3", "md_hr": "#6B6385",
+        "md_list_item": "#FF4D6D", "md_list_enum": "#6FA8FF", "md_image": "#FF4D6D", "md_image_text": "#6FA8FF",
+        "md_codeblock": "#FFF8E7",
+        "syn_comment": "#8A82A6", "syn_keyword": "#FF4D6D", "syn_function": "#6FA8FF", "syn_variable": "#FFF8E7",
+        "syn_string": "#52E0A0", "syn_number": "#FFD23F", "syn_type": "#C792EA", "syn_operator": "#FF8FA3",
+        "syn_punct": "#B7AFCB"
+      }
+    },
+    {
+      "id": "qcode-light",
+      "title": "QCode Paper",
+      "scheme": "light",
+      "ui": "pop",
+      "colors": {
+        "bg": "#FFF6E0", "surface": "#FFFFFF", "raised": "#FBEBC4",
+        "text": "#1B1530", "muted": "#5B5275",
+        "accent": "#E63946", "accent2": "#1D5FD1",
+        "danger": "#C1121F", "warning": "#B07A00", "bubble": "#FFD23F", "success": "#1B8A5A"
+      },
+      "terminal": {
+        "md_heading": "#B0122A", "md_link": "#1D5FD1", "md_link_text": "#146B45", "md_code": "#8A5A00",
+        "md_quote": "#5B5275", "md_emph": "#8A5A00", "md_strong": "#1B1530", "md_hr": "#B8AE95",
+        "md_list_item": "#B0122A", "md_list_enum": "#1D5FD1", "md_image": "#B0122A", "md_image_text": "#1D5FD1",
+        "md_codeblock": "#1B1530",
+        "syn_comment": "#6E6585", "syn_keyword": "#B0122A", "syn_function": "#1D5FD1", "syn_variable": "#1B1530",
+        "syn_string": "#146B45", "syn_number": "#8A5A00", "syn_type": "#7A3FB0", "syn_operator": "#B0122A",
+        "syn_punct": "#5B5275"
+      }
+    },
+    {
+      "id": "opencode",
+      "title": "OpenCode",
+      "scheme": "dark",
+      "ui": "classic",
+      "colors": {
+        "bg": "#0A0A0A", "surface": "#141414", "raised": "#1E1E1E",
+        "text": "#EEEEEE", "muted": "#808080",
+        "accent": "#FAB283", "accent2": "#5C9CF5",
+        "danger": "#E06C75", "warning": "#F5A742", "success": "#7FD88F"
+      },
+      "terminal": {
+        "md_heading": "#9D7CD8", "md_link": "#FAB283", "md_link_text": "#56B6C2", "md_code": "#7FD88F",
+        "md_quote": "#E5C07B", "md_emph": "#E5C07B", "md_strong": "#F5A742", "md_hr": "#808080",
+        "md_list_item": "#FAB283", "md_list_enum": "#56B6C2", "md_image": "#FAB283", "md_image_text": "#56B6C2",
+        "md_codeblock": "#EEEEEE",
+        "syn_comment": "#808080", "syn_keyword": "#9D7CD8", "syn_function": "#FAB283", "syn_variable": "#E06C75",
+        "syn_string": "#7FD88F", "syn_number": "#F5A742", "syn_type": "#E5C07B", "syn_operator": "#56B6C2",
+        "syn_punct": "#EEEEEE"
+      }
+    }
+  ]
+}

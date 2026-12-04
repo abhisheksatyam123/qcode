@@ -86,8 +86,8 @@ Elements wrap_plain_block(const std::string& body_text, int width) {
 }
 
 Color prompt_green(const std::string& theme) { return theme_prompt(theme); }
-Color command_fg() { return Color::RGB(0xE5, 0xE5, 0xE5); }
-Color output_fg() { return Color::RGB(0xB0, 0xB0, 0xB0); }
+Color command_fg(const std::string& theme) { return theme_is_light(theme) ? theme_text(theme) : Color::RGB(0xE5, 0xE5, 0xE5); }
+Color output_fg(const std::string& theme) { return theme_is_light(theme) ? theme_subtle(theme) : Color::RGB(0xB0, 0xB0, 0xB0); }
 Color error_fg(const std::string& theme) { return theme_error(theme); }
 Color muted_fg(const std::string& theme) { return theme_muted(theme); }
 Color success_fg(const std::string& theme) { return theme_success(theme); }
@@ -234,20 +234,20 @@ Element ToolBlock(const std::string& icon,
             title_row.push_back(text(icon + " ") | dim | color(accent_color));
         }
         title_row.push_back(text("# " + truncate_utf8(description, 60)) | bold |
-                            color(command_fg()));
+                            color(command_fg(theme)));
         if (!title.empty() && description.find(title) == std::string::npos) {
             title_row.push_back(text(" · " + title) | dim | color(muted_fg(theme)));
         }
     } else if (!command.empty()) {
         title_row.push_back(text("$ ") | bold | color(prompt_green(theme)));
         title_row.push_back(text(truncate_utf8(command, 70)) | bold |
-                            color(command_fg()));
+                            color(command_fg(theme)));
     } else {
         if (!icon.empty() && icon != "$") {
             title_row.push_back(text(icon + " ") | dim | color(accent_color));
         }
         title_row.push_back(text(!title.empty() ? title : "tool") | bold |
-                            color(command_fg()));
+                            color(command_fg(theme)));
     }
 
     title_row.push_back(filler());
@@ -294,7 +294,7 @@ Element ToolBlock(const std::string& icon,
                 if (!line.empty() && line.back() == '\r') line.pop_back();
                 body.push_back(hbox({
                     text(first_line ? "  $ " : "    ") | bold | color(prompt_green(theme)),
-                    text(line) | bold | color(command_fg()),
+                    text(line) | bold | color(command_fg(theme)),
                 }));
                 first_line = false;
             }
@@ -312,7 +312,7 @@ Element ToolBlock(const std::string& icon,
     auto block = vbox(std::move(body));
     // Soft left rail + panel background (OpenCode BlockTool feel).
     block = hbox({
-        text("┃") | color(Color::RGB(0x44, 0x44, 0x55)),
+        text("┃") | color(theme_is_light(theme) ? theme_faint(theme) : Color::RGB(0x44, 0x44, 0x55)),
         text(" "),
         std::move(block) | flex,
     });
@@ -341,7 +341,7 @@ Element render_truncated_output(const std::string& output,
         }
     }
 
-    const Color line_color = is_error ? error_fg(theme) : output_fg();
+    const Color line_color = is_error ? error_fg(theme) : output_fg(theme);
     const bool unlimited = max_lines <= 0;
 
     while (std::getline(stream, line)) {
@@ -444,7 +444,7 @@ static Element render_shell_output(const qcode::ToolCallContentPart& call_part,
         if (!workdir.empty()) {
             body.push_back(hbox({
                 text("in ") | dim | color(muted_fg(theme)),
-                text(workdir) | dim | color(Color::RGB(0x7A, 0xA2, 0xF7)),
+                text(workdir) | dim | color(theme_is_light(theme) ? accent2(theme) : Color::RGB(0x7A, 0xA2, 0xF7)),
             }));
         }
     }
@@ -550,9 +550,9 @@ static Element render_reasoning(const qcode::ReasoningContentPart& rp,
         if (!rp.text.empty()) {
             const long long est = (long long)(rp.text.size() + 3) / 4;
             bits.push_back(text(" · " + format_compact_tokens(est)) |
-                           dim | color(Color::GrayDark));
+                           dim | color(dim_gray(theme)));
         }
-        bits.push_back(text(" · click to expand") | dim | color(Color::GrayDark));
+        bits.push_back(text(" · click to expand") | dim | color(dim_gray(theme)));
         Element header = hbox(std::move(bits));
         if (header_box) header = std::move(header) | reflect_simple(*header_box);
         // Same existing background + rail as ToolBlock/User rows.
@@ -573,7 +573,7 @@ static Element render_reasoning(const qcode::ReasoningContentPart& rp,
 
     Element header_row = hbox({
         thought_line("-"),
-        text(" · click to collapse") | dim | color(Color::GrayDark),
+        text(" · click to collapse") | dim | color(dim_gray(theme)),
     });
     if (header_box) header_row = std::move(header_row) | reflect_simple(*header_box);
     Element content = vbox({
@@ -622,7 +622,7 @@ Element render_message(const qcode::Message& msg, const ChatState& state,
             if (const auto* img =
                     std::get_if<qcode::ImageContentPart>(&part)) {
                 user_lines.push_back(hbox({
-                    text("┃ ") | color(user_green()),
+                    text("┃ ") | color(user_green(theme)),
                     text("[image: " + img->mime_type + ", " +
                          std::to_string(img->data.size()) + " b64 chars]") |
                         dim,
@@ -633,7 +633,7 @@ Element render_message(const qcode::Message& msg, const ChatState& state,
             if (!tp || tp->text.empty()) continue;
             for (auto& chunk : wrap_plain_block(tp->text, wrap_w)) {
                 user_lines.push_back(
-                    hbox({text("┃ ") | color(user_green()), std::move(chunk)}) |
+                    hbox({text("┃ ") | color(user_green(theme)), std::move(chunk)}) |
                     bgcolor(theme_panel_bg(theme)));
             }
         }

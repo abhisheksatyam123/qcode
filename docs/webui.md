@@ -66,7 +66,7 @@ Build: none. The CMake target `qcode-webui-assets` copies `apps/webui/src/` next
 ## UI Polish & Styling
 - **Unified Tool Call Background**: All tool blocks (`.tool-block`, `.tool-header`, `.tool-body`, `.tool-output`, `.error`, and `.message.tool`) share `#0d131f` background for visual consistency.
 - **Background Message Sync**: Automatically synchronizes session messages on window focus, online event, or visibility changes without interrupting active streaming turns.
-- **Theme Engine**: Color theme switching via `/theme`. The catalog keeps the two QCode Pop themes (`qcode`, `qcode-light`) and `opencode` as the only classic palette; all other classic themes were removed.
+- **Theme Engine**: Color theme switching via `/theme`. Three themes, shared with the terminal UI: QCode Pop (`qcode`), QCode Paper (`qcode-light`) and OpenCode (`opencode`). They are defined once in `themes/themes.json`; `scripts/gen_themes.py` generates the web `THEMES` table and `libqcode/include/qcode/ui/themes_generated.h`, and the build fails if either is out of date.
 - **QCode Pop identity**: the `qcode` and `qcode-light` themes set `ui: 'pop'`, which turns on the comic styling under `html[data-ui="pop"]` (ink outlines, hard shadows, halftone canvas). The `opencode` classic palette is unaffected.
 
 ## Persistence & Local Storage

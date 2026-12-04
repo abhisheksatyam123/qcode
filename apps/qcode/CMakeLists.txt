@@ -132,3 +132,27 @@ add_custom_command(
 )
 add_custom_target(qcode-webui-assets ALL DEPENDS "${QCODE_WEBUI_STAMP}")
 add_dependencies(qcode qcode-webui-assets)
+
+# Themes come from themes/themes.json, which generates both the web UI's THEMES
+# table and the terminal palette header. Fail the build if either drifted
+# (fix: python3 scripts/gen_themes.py). Skipped when Python 3 is unavailable.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    set(QCODE_THEMES_STAMP "${CMAKE_CURRENT_BINARY_DIR}/themes-check.stamp")
+    add_custom_command(
+        OUTPUT "${QCODE_THEMES_STAMP}"
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/gen_themes.py" --check
+        COMMAND ${CMAKE_COMMAND} -E touch "${QCODE_THEMES_STAMP}"
+        DEPENDS
+            "${CMAKE_SOURCE_DIR}/themes/themes.json"
+            "${CMAKE_SOURCE_DIR}/scripts/gen_themes.py"
+            "${QCODE_WEBUI_SRC}/app.js"
+            "${CMAKE_SOURCE_DIR}/libqcode/include/qcode/ui/themes_generated.h"
+        COMMENT "Checking themes are in sync with themes/themes.json"
+        VERBATIM
+    )
+    add_custom_target(qcode-themes-check ALL DEPENDS "${QCODE_THEMES_STAMP}")
+    add_dependencies(qcode qcode-themes-check)
+else()
+    message(STATUS "Python 3 not found: skipping the themes sync check")
+endif()

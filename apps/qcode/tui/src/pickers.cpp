@@ -62,14 +62,14 @@ ftxui::Element build_theme_popup(
             });
 
             auto row = hbox({
-                text(marker) | color(i == select_idx ? accent2(theme) : (active ? accent(theme) : Color::Default)),
+                text(marker) | color(i == select_idx ? accent2(theme) : (active ? accent(theme) : theme_fg(theme))),
                 swatch,
-                text(e.name) | (i == select_idx ? bold : nothing) | color(i == select_idx ? Color::White : (active ? accent2(theme) : Color::GrayLight)),
+                text(e.name) | (i == select_idx ? bold : nothing) | color(i == select_idx ? theme_text(theme) : (active ? accent2(theme) : theme_subtle(theme))),
                 text("  (" + e.description + ")") | dim,
             });
 
             if (i == select_idx)
-                row = row | bgcolor(bg_popup()) | bold;
+                row = row | bgcolor(bg_popup(theme)) | bold;
             else if (active)
                 row = row | color(accent2(theme));
             lines.push_back(row);
@@ -83,7 +83,7 @@ ftxui::Element build_theme_popup(
     lines.push_back(separatorLight());
     lines.push_back(text(" ↑↓ navigate  Enter select  Esc cancel") | dim);
 
-    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup()) | color(accent(theme)) |
+    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup(theme)) | color(accent(theme)) |
            size(WIDTH, EQUAL, 56) | hcenter;
 }
 
@@ -140,7 +140,7 @@ ftxui::Element build_model_popup(
 
             auto line = text(line_text);
             if (i == select_idx)
-                line = line | bgcolor(bg_popup()) | bold;
+                line = line | bgcolor(bg_popup(theme)) | bold;
             else if (active)
                 line = line | color(accent2(theme));
             left_lines.push_back(line);
@@ -165,7 +165,7 @@ ftxui::Element build_model_popup(
     auto left_box = vbox(std::move(left_lines)) | size(WIDTH, EQUAL, 34);
     auto right_box = vbox(std::move(right_lines)) | size(WIDTH, EQUAL, 40);
 
-    return hbox({ left_box, separatorLight(), right_box }) | borderRounded | bgcolor(bg_popup()) | color(accent(theme)) | hcenter;
+    return hbox({ left_box, separatorLight(), right_box }) | borderRounded | bgcolor(bg_popup(theme)) | color(accent(theme)) | hcenter;
 }
 
 std::string format_relative_time(long long ts) {
@@ -226,17 +226,17 @@ ftxui::Element build_session_popup(
             std::string count_str = e.message_count > 0 ? (std::to_string(e.message_count) + " msgs") : "new";
 
             auto row = hbox({
-                text(marker) | color(i == select_idx ? accent2(theme) : (active ? accent(theme) : Color::Default)),
-                text(e.title) | (i == select_idx ? bold : nothing) | color(i == select_idx ? Color::White : (active ? accent2(theme) : Color::GrayLight)),
+                text(marker) | color(i == select_idx ? accent2(theme) : (active ? accent(theme) : theme_fg(theme))),
+                text(e.title) | (i == select_idx ? bold : nothing) | color(i == select_idx ? theme_text(theme) : (active ? accent2(theme) : theme_subtle(theme))),
                 text(!e.model.empty() ? (" [" + e.model + "]") : "") | dim | color(Color::CyanLight),
-                text(!e.workspace.empty() ? (" " + e.workspace) : "") | dim | color(Color::GrayDark),
+                text(!e.workspace.empty() ? (" " + e.workspace) : "") | dim | color(dim_gray(theme)),
                 filler(),
-                text(" " + count_str + " ") | dim | color(Color::GrayLight),
+                text(" " + count_str + " ") | dim | color(theme_subtle(theme)),
                 text(!time_str.empty() ? ("· " + time_str + " ") : " ") | dim | color(accent2(theme)),
             });
 
             if (i == select_idx)
-                row = row | bgcolor(bg_popup()) | bold;
+                row = row | bgcolor(bg_popup(theme)) | bold;
             else if (active)
                 row = row | color(accent2(theme));
             lines.push_back(row);
@@ -250,7 +250,7 @@ ftxui::Element build_session_popup(
     lines.push_back(separatorLight());
     lines.push_back(text(" ↑↓ navigate  Enter select  Ctrl-D delete  Esc cancel") | dim);
 
-    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup()) | color(accent(theme)) |
+    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup(theme)) | color(accent(theme)) |
            size(WIDTH, EQUAL, 60) | hcenter;
 }
 
@@ -299,15 +299,15 @@ ftxui::Element build_variant_popup(
             const int room = kInnerWidth - 3 - ftxui::string_width(e.title) - 2;
             auto row = hbox({
                 text(marker) | color(i == select_idx ? accent2(theme)
-                                : (active ? accent(theme) : Color::Default)),
+                                : (active ? accent(theme) : theme_fg(theme))),
                 text(e.title) |
                     (i == select_idx ? bold : nothing) |
-                    color(i == select_idx ? Color::White
-                          : (active ? accent2(theme) : Color::GrayLight)),
+                    color(i == select_idx ? theme_text(theme)
+                          : (active ? accent2(theme) : theme_subtle(theme))),
                 text("  " + fit_cells(e.description, room)) | dim,
             });
             if (i == select_idx)
-                row = row | bgcolor(bg_popup()) | bold;
+                row = row | bgcolor(bg_popup(theme)) | bold;
             else if (active)
                 row = row | color(accent2(theme));
             lines.push_back(row);
@@ -316,7 +316,7 @@ ftxui::Element build_variant_popup(
 
     lines.push_back(separatorLight());
     lines.push_back(text(" ↑↓ navigate  Enter select  Esc cancel") | dim);
-    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup()) |
+    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup(theme)) |
            color(accent(theme)) | size(WIDTH, EQUAL, kVariantPopupWidth) | hcenter;
 }
 
@@ -356,7 +356,7 @@ ftxui::Element build_help_popup(const std::string& theme) {
     lines.push_back(key("click", "Tabs, files, tasks, ▸ tool blocks"));
     lines.push_back(separatorLight());
     lines.push_back(text(" enter close") | dim | color(theme_text_muted(theme)));
-    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup()) |
+    return vbox(std::move(lines)) | borderRounded | bgcolor(bg_popup(theme)) |
            color(theme_border(theme)) | size(WIDTH, EQUAL, 52) | hcenter;
 }
 
