@@ -342,6 +342,7 @@ function openSettingsModal() {
   if (!modal) return;
   updateSettingsModalModelInfo();
   syncThemeSelectLabel();
+  syncActivityViewButtons();
   modal.classList.remove('hidden');
   modal.classList.add('active');
   if (btn) btn.setAttribute('aria-expanded', 'true');
@@ -432,6 +433,7 @@ const state = {
   fsReady: false,
   fsCache: {},
   showThinking: true,
+  activityView: 'cloud',
   theme: 'qcode',
   sessionsFilterText: ''
 };
@@ -507,6 +509,24 @@ try { applyChatWidth(localStorage.getItem('qcode-chat-width') || CHAT_WIDTH_DEFA
 if (chatWidthRange) chatWidthRange.addEventListener('input', () => applyChatWidth(chatWidthRange.value));
 document.querySelectorAll('.settings-seg-btn[data-chat-width]').forEach((b) => {
   b.addEventListener('click', () => applyChatWidth(b.dataset.chatWidth));
+});
+
+// ── Agent activity view (Settings > Appearance): 'cloud' (default) | 'inline' ──
+function syncActivityViewButtons() {
+  const cur = state.activityView === 'inline' ? 'inline' : 'cloud';
+  document.querySelectorAll('.settings-seg-btn[data-activity-view]').forEach((b) => {
+    const on = b.dataset.activityView === cur;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+document.querySelectorAll('.settings-seg-btn[data-activity-view]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.activityView = b.dataset.activityView === 'inline' ? 'inline' : 'cloud';
+    persistPrefs();
+    syncActivityViewButtons();
+    renderMessages();
+  });
 });
 const modalOverlay = document.getElementById('modal-overlay');
 // One backdrop-click handler for every modal. Modals used to add their own
@@ -3164,6 +3184,7 @@ async function syncSessionMessages(session) {
   parseMessages(msgs, tmp);
   keepInterruptedPartials(session.messages, tmp.messages);
   keepFailedTurn(session.messages, tmp.messages);
+  carryCloudMeta(session.messages, tmp.messages);
   if (messageSignature(tmp.messages) === messageSignature(session.messages)) return false;
   const stickToBottom = nearBottom();
   session.messages = tmp.messages;
@@ -3754,6 +3775,7 @@ function detachStream(session) {
 
 function endStream(session, stream) {
   if (session.stream !== stream) return;
+  if (stream.msg && !stream.msg.finishedAt) stream.msg.finishedAt = Date.now();
   session.stream = null;
   session.generating = false;
   renderSessionTabs();
@@ -4420,6 +4442,15 @@ function scheduleStreamingRender(session, msg) {
 // Which blocks renderMessage() produces for `msg`; equal shapes mean the
 // streaming fast path can patch the last block in place.
 function messageShape(msg) {
+  if (cloudMode() && msg.role === 'assistant') {
+    // Cloud view: one cloud (state + step count) and the answer segments.
+    const sp = cloudSplit(msg);
+    let shape = 'K' + cloudState(msg, sp) + sp.steps.length + ':' + 'X'.repeat(sp.answer.length);
+    if (!sp.hasTextSegments && msg.content) shape += 'C';
+    if (msg.streamError) shape += 'E';
+    if (msg.stoppedEarly) shape += 'S';
+    return shape;
+  }
   const tl = Array.isArray(msg.timeline) ? msg.timeline : [];
   let shape = '';
   let segments = false;
@@ -4448,7 +4479,14 @@ function renderStreamingIncremental(msg) {
   const cacheEntry = renderCache.nodes[renderCache.nodes.length - 1];
   const tl = Array.isArray(msg.timeline) ? msg.timeline : [];
   const last = tl[tl.length - 1];
-  if (last && last.kind === 'thought' && state.showThinking) {
+  if (cloudMode() && msg.role === 'assistant') {
+    // Thought deltas change nothing visible (the cloud says "Thinking…").
+    if (last && last.kind === 'text' && last.text) {
+      const blocks = lastChild.querySelectorAll('.md-content');
+      const el = blocks[blocks.length - 1];
+      if (el) renderMarkdownStreaming(el, last.text);
+    }
+  } else if (last && last.kind === 'thought' && state.showThinking) {
     const blocks = lastChild.querySelectorAll('.reasoning-block .reasoning-text');
     const el = blocks[blocks.length - 1];
     if (el) renderMarkdownStreaming(el, last.text || '', { decorate: false });
@@ -4490,6 +4528,7 @@ function handleEvent(evt, msg, session) {
       if (evt.text) {
         appendTextChunk(msg, evt.text);
         msg.streamError = null;
+        msg.cloudAlert = null;
       }
       if (session.id === state.sessionId) {
         scheduleStreamingRender(session, msg);
@@ -4499,6 +4538,7 @@ function handleEvent(evt, msg, session) {
       if (evt.text) {
         appendThoughtChunk(msg, evt.text);
         msg.streamError = null;
+        msg.cloudAlert = null;
       }
       if (session.id === state.sessionId) {
         scheduleStreamingRender(session, msg);
@@ -4525,6 +4565,7 @@ function handleEvent(evt, msg, session) {
     }
     case 'backend.tool.call.started':
       if (!msg.toolEvents) msg.toolEvents = [];
+      msg.cloudAlert = null;
       closeOpenThought(msg);
       msg.toolEvents.push({ type: 'tool_call', tool_call_id: evt.tool_call_id, tool_name: evt.tool_name, arguments: evt.arguments, status: 'running' });
       if (!msg.timeline) msg.timeline = [];
@@ -4550,6 +4591,9 @@ function handleEvent(evt, msg, session) {
       if (evt.severity === 'warning' || evt.severity === 'warn') {
         // Warning diagnostic (e.g. slow request TTFT wait) — show transient toast, do not abort/flag stream as error
         showToast(evt.message);
+        // The cloud turns amber until the turn makes progress again.
+        msg.cloudAlert = evt.message || 'Retrying…';
+        if (session.id === state.sessionId) scheduleFullRender();
         break;
       }
       showToast(evt.message);
@@ -4557,6 +4601,8 @@ function handleEvent(evt, msg, session) {
       if (session.id === state.sessionId) renderMessages();
       break;
     case 'generation.complete':
+      msg.finishedAt = msg.finishedAt || Date.now();
+      msg.cloudAlert = null;
       if (evt.error) {
         // T1.2: surface backend error inline even when partial text exists.
         msg.streamError = evt.error;
@@ -5743,7 +5789,8 @@ function renderSignature(session, msg, index) {
   const thought = msg.reasoning || '';
   return [msg.role, messageShape(msg), text.length, text.slice(-24), thought.length, tools,
     msg.usage || '', msg.streamError || '', msg.stoppedEarly ? 1 : 0,
-    state.showThinking ? 1 : 0, live ? 1 : 0].join('|');
+    state.showThinking ? 1 : 0, live ? 1 : 0,
+    cloudMode() ? 'cloud' : 'inline', msg.cloudAlert || '', msg.finishedAt ? 1 : 0].join('|');
 }
 
 // Puts exactly `nodes` into `parent`, in order, moving only what changed.
@@ -6051,6 +6098,350 @@ function renderNoticeMessage(msg, kind) {
   return div;
 }
 
+// ═══════════════════ Activity cloud ═══════════════════
+// Default view ("cloud"): a turn's reasoning, tool calls and narration fold
+// into one cloud above the final answer. "inline" keeps the classic blocks.
+// Presentation only: msg data is the same in both views.
+// History reloads build new message objects without client-side timing; keep
+// the turn time and the open drawer/payload state of turns seen live. A turn is
+// matched by its first tool call id, else by its answer text.
+function carryCloudMeta(local, fresh) {
+  const key = (m) => {
+    if (m.role !== 'assistant') return '';
+    const t = (m.toolEvents || [])[0];
+    return t && t.tool_call_id ? 'tool:' + t.tool_call_id : (m.content ? 'text:' + m.content : '');
+  };
+  const meta = new Map();
+  for (const m of local) {
+    const k = key(m);
+    if (k && (m.createdAt || m._cloudOpen)) meta.set(k, m);
+  }
+  if (!meta.size) return;
+  for (const m of fresh) {
+    const src = meta.get(key(m));
+    if (!src || src === m) continue;
+    for (const f of ['createdAt', 'finishedAt', '_cloudOpen', '_cloudPayloads', '_cloudExpanded']) {
+      if (src[f] !== undefined && m[f] === undefined) m[f] = src[f];
+    }
+  }
+}
+
+function cloudMode() { return state.activityView !== 'inline'; }
+
+// Splits a turn into the answer shown in the chat (text after the last tool
+// call) and the steps that go into the cloud's timeline drawer.
+function cloudSplit(msg) {
+  const tl = Array.isArray(msg.timeline) ? msg.timeline : [];
+  let lastTool = -1;
+  for (let i = 0; i < tl.length; i++) if (tl[i].kind === 'tool') lastTool = i;
+  const hasTextSegments = tl.some(e => e.kind === 'text');
+  const answer = [];
+  const steps = [];
+  tl.forEach((e, i) => {
+    if (e.kind === 'text') { if (e.text) (i > lastTool ? answer : steps).push(e); }
+    else if (e.kind === 'thought') { if (e.text) steps.push(e); }
+    else if (e.kind === 'tool') steps.push(e);
+  });
+  if (tl.length === 0) {
+    if (msg.reasoning) steps.push({ kind: 'thought', text: msg.reasoning });
+    for (const t of (msg.toolEvents || [])) steps.push({ kind: 'tool', tool_call_id: t.tool_call_id });
+  }
+  const byId = {};
+  for (const t of (msg.toolEvents || [])) byId[t.tool_call_id] = t;
+  const tools = steps.filter(s => s.kind === 'tool').map(s => byId[s.tool_call_id]).filter(Boolean);
+  const answerText = hasTextSegments ? answer.map(e => e.text).join('\n\n') : (msg.content || '');
+  return { tl, steps, answer, tools, byId, hasTextSegments, answerText };
+}
+
+// reasoning (purple) · tool (cyan) · retry (amber) · answer (final text streaming)
+function cloudState(msg, split) {
+  if (msg.cloudAlert) return 'retry';
+  if (split.tools.some(t => t.status === 'running')) return 'tool';
+  const last = split.tl[split.tl.length - 1];
+  if (last && last.kind === 'text' && split.answer.length) return 'answer';
+  return 'reasoning';
+}
+
+const CLOUD_PATH = 'M16 38H48A10 10 0 0 0 49 18.05A15 15 0 0 0 20.5 14.5A11.5 11.5 0 0 0 16 38Z';
+function cloudSvg(cls, w) {
+  const h = Math.round(w * 44 / 64);
+  return '<svg class="' + cls + '" width="' + w + '" height="' + h + '" viewBox="0 0 64 44" aria-hidden="true"><path d="' + CLOUD_PATH + '"/></svg>';
+}
+
+function fmtCloudTime(ms) {
+  ms = Math.max(0, Number(ms) || 0);
+  if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+  return Math.floor(ms / 60000) + 'm ' + Math.floor((ms % 60000) / 1000) + 's';
+}
+function fmtToolMs(ms) {
+  if (ms == null || !Number.isFinite(Number(ms))) return '';
+  ms = Number(ms);
+  return ms < 1000 ? Math.round(ms) + ' ms' : formatMs(ms);
+}
+
+// One timer updates every live elapsed counter; it stops when none are left.
+let cloudTimer = null;
+function ensureCloudTimer() {
+  if (cloudTimer) return;
+  cloudTimer = setInterval(() => {
+    const els = document.querySelectorAll('[data-cloud-start]');
+    if (!els.length) { clearInterval(cloudTimer); cloudTimer = null; return; }
+    const now = Date.now();
+    els.forEach(el => { el.textContent = fmtCloudTime(now - Number(el.dataset.cloudStart)); });
+  }, 200);
+}
+
+function cloudToolArgs(tc) {
+  const a = tc && tc.arguments ? parseToolValue(tc.arguments) : {};
+  return a && typeof a === 'object' ? a : {};
+}
+// Short label for a pill / tooltip line: the command head for bash, else the tool name.
+function cloudToolHint(tc) {
+  const a = cloudToolArgs(tc);
+  const name = tc.tool_name || 'tool';
+  if (name === 'bash' || name === 'shell' || name === 'run_command') {
+    const cmd = String(a.command || a.cmd || a.raw || '').replace(/\s+/g, ' ').trim();
+    return cmd.length > 40 ? cmd.slice(0, 39) + '…' : cmd;
+  }
+  if (name === 'task' || name === 'dispatch_agent') return String(a.description || '').slice(0, 40);
+  if (name === 'image') return String(a.path || '').split('/').pop();
+  return '';
+}
+// Ticker sentence for a running tool ("Searching files…").
+function cloudToolPhrase(tc) {
+  const name = tc.tool_name || 'tool';
+  const a = cloudToolArgs(tc);
+  if (name === 'task' || name === 'dispatch_agent') return 'Delegating: ' + (a.description || 'subtask');
+  if (name === 'image') return 'Viewing ' + (String(a.path || 'image').split('/').pop());
+  if (name !== 'bash' && name !== 'shell' && name !== 'run_command') return 'Running ' + name + '…';
+  if (a.description) return String(a.description).replace(/\.$/, '') + '…';
+  const cmd = String(a.command || a.cmd || a.raw || '').trim();
+  const m = cmd.match(/^(?:cd\s+\S+\s*(?:&&|;)\s*)*(?:sudo\s+|timeout\s+\S+\s+)?([\w./+-]+)/);
+  const head = m ? m[1].split('/').pop() : '';
+  const verbs = [
+    [/^(rg|grep|egrep|ag|ack|fd|find|locate|fzf)$/, 'Searching files'],
+    [/^(cat|sed|head|tail|less|nl|awk|wc|bat|diff|jq)$/, 'Reading files'],
+    [/^(ls|tree|du|stat|file)$/, 'Listing files'],
+    [/^git$/, 'Running git'],
+    [/^(pytest|jest|vitest|ctest)$/, 'Running tests'],
+    [/^(make|cmake|ninja|cargo|go|tsc|gcc|g\+\+|clang|clang\+\+|zig)$/, 'Building'],
+    [/^(curl|wget)$/, 'Fetching'],
+    [/^(mkdir|cp|mv|rm|touch|chmod|ln|tee)$/, 'Editing files'],
+  ];
+  for (const [re, v] of verbs) if (re.test(head)) return v + '…';
+  if (!cmd) return 'Running command…';
+  return 'Running ' + (cmd.length > 48 ? cmd.slice(0, 47) + '…' : cmd);
+}
+function cloudTickerText(msg, split, st) {
+  if (st === 'retry') {
+    const t = String(msg.cloudAlert || 'Retrying');
+    return (t.length > 90 ? t.slice(0, 89) + '…' : t);
+  }
+  if (st === 'tool') {
+    const running = split.tools.filter(t => t.status === 'running');
+    const phrase = cloudToolPhrase(running[running.length - 1]);
+    return running.length > 1 ? phrase + ' (+' + (running.length - 1) + ' more)' : phrase;
+  }
+  return split.tools.length ? 'Thinking about the results…' : 'Thinking…';
+}
+
+function cloudPlain(text) {
+  return String(text || '').replace(/```[\s\S]*?```/g, ' [code] ').replace(/[#*_`>]+/g, '').replace(/\s+/g, ' ').trim();
+}
+function cloudPayloadText(v) {
+  if (v == null || v === '') return '';
+  let s;
+  if (typeof v === 'string') {
+    try { const o = JSON.parse(v); s = (o && typeof o === 'object') ? (typeof o.output === 'string' ? o.output : JSON.stringify(o, null, 2)) : v; }
+    catch (_) { s = v; }
+  } else s = JSON.stringify(v, null, 2);
+  const MAX = 20000;
+  return s.length > MAX ? s.slice(0, MAX) + '\n… (' + (s.length - MAX) + ' more characters)' : s;
+}
+
+function cloudToolSummary(tc) {
+  const st = tc.status === 'error' ? 'fail' : tc.status === 'running' ? 'run' : 'ok';
+  const mark = st === 'fail' ? '✕' : st === 'run' ? '…' : '✓';
+  return { st, mark, name: tc.tool_name || 'tool', hint: cloudToolHint(tc), ms: fmtToolMs(tc.duration_ms) };
+}
+
+function renderCloudPayload(tc) {
+  const box = document.createElement('div');
+  box.className = 'cloud-payload ' + cloudToolSummary(tc).st;
+  const a = cloudToolArgs(tc);
+  const isShell = ['bash', 'shell', 'run_command'].includes(tc.tool_name);
+  const input = isShell && (a.command || a.cmd)
+    ? (a.workdir ? '# in ' + a.workdir + '\n' : '') + (a.command || a.cmd)
+    : cloudPayloadText(tc.arguments);
+  const sec = (label, text, empty) => {
+    const s = document.createElement('div'); s.className = 'cloud-payload-sec';
+    const l = document.createElement('div'); l.className = 'cloud-payload-label'; l.textContent = label;
+    const pre = document.createElement('pre'); pre.className = 'cloud-payload-pre';
+    pre.textContent = text || empty;
+    if (!text) pre.classList.add('empty');
+    s.append(l, pre); return s;
+  };
+  box.appendChild(sec('Input', input, '(no arguments)'));
+  box.appendChild(sec('Output', cloudPayloadText(tc.result), tc.status === 'running' ? '(still running)' : '(no output)'));
+  const childSid = extractChildSessionId(tc);
+  if (childSid) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cloud-open-child';
+    b.innerHTML = icon('bot', 13) + '<span>Open child session</span>';
+    b.addEventListener('click', (e) => { e.stopPropagation(); openChildSession(childSid); });
+    box.appendChild(b);
+  }
+  return box;
+}
+
+function renderCloudDrawer(msg, split) {
+  const drawer = document.createElement('div');
+  drawer.className = 'cloud-drawer' + (msg._cloudOpen ? ' open' : '');
+  const inner = document.createElement('div'); inner.className = 'cloud-drawer-inner';
+  const list = document.createElement('ol'); list.className = 'cloud-steps';
+  if (!msg._cloudPayloads) msg._cloudPayloads = new Set();
+  if (!msg._cloudExpanded) msg._cloudExpanded = new Set();
+  const steps = split.steps;
+  let i = 0;
+  while (i < steps.length) {
+    const s = steps[i];
+    const key = i;
+    if (s.kind === 'tool') {
+      const group = [];
+      while (i < steps.length && steps[i].kind === 'tool') { const t = split.byId[steps[i].tool_call_id]; if (t) group.push(t); i++; }
+      if (!group.length) continue;
+      const li = document.createElement('li'); li.className = 'cloud-step tools';
+      li.innerHTML = '<span class="cloud-step-label">' + (group.length === 1 ? 'Tool' : group.length + ' tools') + '</span>';
+      const pills = document.createElement('div'); pills.className = 'cloud-pills';
+      const payloads = document.createElement('div'); payloads.className = 'cloud-payloads';
+      const paint = () => {
+        payloads.replaceChildren();
+        for (const t of group) if (msg._cloudPayloads.has(t.tool_call_id)) payloads.appendChild(renderCloudPayload(t));
+      };
+      for (const t of group) {
+        const sm = cloudToolSummary(t);
+        const p = document.createElement('button'); p.type = 'button';
+        p.className = 'cloud-tool-pill ' + sm.st;
+        const open = msg._cloudPayloads.has(t.tool_call_id);
+        p.setAttribute('aria-pressed', open ? 'true' : 'false');
+        p.title = (sm.hint ? sm.name + ': ' + sm.hint : sm.name) + ' — click to show input/output';
+        p.innerHTML = '<span class="cloud-tool-mark">' + sm.mark + '</span><span class="cloud-tool-name">' + esc(sm.name) + '</span>'
+          + (sm.hint ? '<span class="cloud-tool-hint">' + esc(sm.hint) + '</span>' : '')
+          + (sm.ms ? '<span class="cloud-tool-ms">' + esc(sm.ms) + '</span>' : '');
+        p.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const on = !msg._cloudPayloads.has(t.tool_call_id);
+          if (on) msg._cloudPayloads.add(t.tool_call_id); else msg._cloudPayloads.delete(t.tool_call_id);
+          p.setAttribute('aria-pressed', on ? 'true' : 'false');
+          paint();
+        });
+        pills.appendChild(p);
+      }
+      paint();
+      li.append(pills, payloads);
+      list.appendChild(li);
+      continue;
+    }
+    const li = document.createElement('li');
+    li.className = 'cloud-step ' + (s.kind === 'thought' ? 'reasoning' : 'note');
+    const expanded = msg._cloudExpanded.has(key);
+    if (expanded) li.classList.add('expanded');
+    const label = document.createElement('span'); label.className = 'cloud-step-label';
+    label.textContent = s.kind === 'thought' ? 'Reasoning' : 'Note';
+    const body = document.createElement('button'); body.type = 'button'; body.className = 'cloud-step-body';
+    body.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    const fill = (full) => { body.textContent = full ? String(s.text).trim() : cloudPlain(s.text); };
+    fill(expanded);
+    body.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const on = li.classList.toggle('expanded');
+      if (on) msg._cloudExpanded.add(key); else msg._cloudExpanded.delete(key);
+      body.setAttribute('aria-expanded', on ? 'true' : 'false');
+      fill(on);
+    });
+    li.append(label, body);
+    list.appendChild(li);
+    i++;
+  }
+  if (!list.children.length) {
+    const li = document.createElement('li'); li.className = 'cloud-step empty';
+    li.textContent = 'Nothing yet — steps appear here as the agent works.';
+    list.appendChild(li);
+  }
+  inner.appendChild(list);
+  drawer.appendChild(inner);
+  return drawer;
+}
+
+function renderActivityCloud(msg, split, isLive) {
+  const st = cloudState(msg, split);
+  const wrap = document.createElement('div');
+  wrap.className = 'activity-cloud state-' + st + (isLive ? ' live' : ' done');
+  const drawer = renderCloudDrawer(msg, split);
+  const toggle = (btn) => {
+    msg._cloudOpen = !msg._cloudOpen;
+    drawer.classList.toggle('open', msg._cloudOpen);
+    btn.setAttribute('aria-expanded', msg._cloudOpen ? 'true' : 'false');
+    wrap.classList.toggle('open', msg._cloudOpen);
+  };
+  if (msg._cloudOpen) wrap.classList.add('open');
+
+  if (isLive && st !== 'answer') {
+    // Living cloud + ticker.
+    const row = document.createElement('div'); row.className = 'cloud-live-row';
+    const orb = document.createElement('button'); orb.type = 'button'; orb.className = 'cloud-orb';
+    orb.setAttribute('aria-expanded', msg._cloudOpen ? 'true' : 'false');
+    orb.title = 'Show what the agent is doing';
+    orb.innerHTML = cloudSvg('cloud-svg', 46) + '<span class="cloud-dots"><i></i><i></i><i></i></span>';
+    orb.addEventListener('click', () => toggle(orb));
+    const ticker = document.createElement('div'); ticker.className = 'cloud-ticker';
+    ticker.setAttribute('role', 'status');
+    const txt = document.createElement('span'); txt.className = 'cloud-ticker-text';
+    txt.textContent = cloudTickerText(msg, split, st);
+    ticker.appendChild(txt);
+    if (msg.createdAt) {
+      const el = document.createElement('span'); el.className = 'cloud-elapsed';
+      el.dataset.cloudStart = String(msg.createdAt);
+      el.textContent = fmtCloudTime(Date.now() - msg.createdAt);
+      ticker.appendChild(el);
+      ensureCloudTimer();
+    }
+    row.append(orb, ticker);
+    wrap.appendChild(row);
+  } else {
+    // Compact badge: time · tools; tooltip lists the tools; click opens the drawer.
+    const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'cloud-pill';
+    pill.setAttribute('aria-expanded', msg._cloudOpen ? 'true' : 'false');
+    const n = split.tools.length;
+    const failed = split.tools.filter(t => t.status === 'error').length;
+    let time = '';
+    if (isLive && msg.createdAt) time = '<span class="cloud-pill-time" data-cloud-start="' + msg.createdAt + '">' + fmtCloudTime(Date.now() - msg.createdAt) + '</span>';
+    else if (msg.createdAt && msg.finishedAt) time = '<span class="cloud-pill-time">' + fmtCloudTime(msg.finishedAt - msg.createdAt) + '</span>';
+    const what = n ? n + ' tool' + (n === 1 ? '' : 's') : 'reasoning';
+    pill.innerHTML = cloudSvg('cloud-pill-icon', 18)
+      + (time ? time + '<span class="cloud-sep">·</span>' : '')
+      + '<span class="cloud-pill-count">' + what + '</span>'
+      + (failed ? '<span class="cloud-pill-fail">' + failed + ' failed</span>' : '')
+      + '<span class="cloud-pill-chev">' + icon('chevron', 11) + '</span>';
+    pill.setAttribute('aria-label', 'Agent activity: ' + (time ? pill.querySelector('.cloud-pill-time').textContent + ', ' : '') + what + (failed ? ', ' + failed + ' failed' : '') + '. Show timeline');
+    if (isLive) ensureCloudTimer();
+    pill.addEventListener('click', () => toggle(pill));
+    wrap.appendChild(pill);
+    if (n) {
+      const tip = document.createElement('div'); tip.className = 'cloud-tip'; tip.setAttribute('role', 'tooltip');
+      const shown = split.tools.slice(0, 12);
+      tip.innerHTML = '<div class="cloud-tip-title">Tool sequence</div><ol>' + shown.map(t => {
+        const sm = cloudToolSummary(t);
+        return '<li class="' + sm.st + '"><span class="cloud-tool-mark">' + sm.mark + '</span><span class="cloud-tip-name">' + esc(sm.name) + '</span>'
+          + (sm.hint ? '<span class="cloud-tip-hint">' + esc(sm.hint) + '</span>' : '')
+          + (sm.ms ? '<span class="cloud-tip-ms">' + esc(sm.ms) + '</span>' : '') + '</li>';
+      }).join('') + '</ol>' + (n > shown.length ? '<div class="cloud-tip-more">+' + (n - shown.length) + ' more</div>' : '');
+      wrap.appendChild(tip);
+    }
+  }
+  wrap.appendChild(drawer);
+  return wrap;
+}
+
 function renderMessage(msg) {
   const notice = noticeKindOf(msg);
   if (notice) return renderNoticeMessage(msg, notice);
@@ -6067,7 +6458,7 @@ function renderMessage(msg) {
       ? '<span class="role-avatar" aria-hidden="true">Q</span><span class="role-name">QCode</span>'
       : '<span class="role-avatar system" aria-hidden="true">' + icon('info', 12) + '</span><span class="role-name">System</span>';
     header.innerHTML = avatar;
-    if (isLive) {
+    if (isLive && !(cloudMode() && msg.role === 'assistant')) {
       const working = document.createElement('span'); working.className = 'msg-working';
       working.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
       header.appendChild(working);
@@ -6167,7 +6558,13 @@ function renderMessage(msg) {
     content.appendChild(toolGroup);
   };
 
-  if (timeline.length > 0) {
+  const cloud = cloudMode() && msg.role === 'assistant';
+  const split = cloud ? cloudSplit(msg) : null;
+  if (cloud) {
+    // Cloud view: activity folds into the cloud; only the final answer is shown.
+    if (isLive || split.steps.length) content.appendChild(renderActivityCloud(msg, split, isLive));
+    for (const seg of split.answer) appendText(seg.text, isLive && seg === lastEntry);
+  } else if (timeline.length > 0) {
     const byId = {};
     if (msg.toolEvents) for (const t of msg.toolEvents) byId[t.tool_call_id] = t;
     let pendingTools = [];
@@ -6205,7 +6602,7 @@ function renderMessage(msg) {
     content.appendChild(renderMessageAttachments(msg.attachments));
   }
   if (msg.content && !hasTextSegments) appendText(msg.content, isLive);
-  if (isLive && !msg.content && timeline.length === 0) {
+  if (isLive && !cloud && !msg.content && timeline.length === 0) {
     const pending = document.createElement('div'); pending.className = 'msg-pending';
     pending.innerHTML = '<span class="qcode-spinner"></span><span>Working…</span>';
     content.appendChild(pending);
@@ -6246,7 +6643,8 @@ function renderMessage(msg) {
       b.innerHTML = icon('check', 14); b.classList.add('done');
       setTimeout(() => { b.innerHTML = icon('copy', 14); b.classList.remove('done'); }, 1400);
     };
-    mkBtn('copy', 'Copy message', (b) => { copyText(msg.content || '', 'Message copied'); flashCopied(b); });
+    const shownText = split ? split.answerText : (msg.content || '');
+    mkBtn('copy', 'Copy message', (b) => { copyText(shownText, 'Message copied'); flashCopied(b); });
     if (msg.role === 'assistant' && msg.content && !isLive) {
       mkBtn('raw', 'Toggle raw markdown', (b) => {
         const showing = div.classList.toggle('show-raw');
@@ -6254,7 +6652,7 @@ function renderMessage(msg) {
         let raw = content.querySelector('.raw-content');
         if (showing && !raw) {
           raw = document.createElement('pre'); raw.className = 'raw-content';
-          raw.textContent = msg.content || '';
+          raw.textContent = shownText;
           content.insertBefore(raw, acts);
         }
       });
@@ -7155,7 +7553,7 @@ function showToast(msg, kind) {
 }
 
 // ── T2 Persistence (qcode.* localStorage) ──
-const PERSIST_KEYS = ['provider','model','reasoning','theme','activeTab','showThinking','filesSubtab','sessionId'];
+const PERSIST_KEYS = ['provider','model','reasoning','theme','activeTab','showThinking','activityView','filesSubtab','sessionId'];
 function persistPrefs() {
   try {
     const o = {};
@@ -7270,6 +7668,7 @@ function cancelSession(id) {
   session.stops = (session.stops || 0) + 1;
   if (stream) {
     stream.stopped = true;
+    if (stream.msg && !stream.msg.finishedAt) stream.msg.finishedAt = Date.now();
     if (stream.turn != null) session.stoppedTurn = stream.turn;
     if (stream.reader) stream.reader.cancel().catch(() => {});
   }

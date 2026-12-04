@@ -3108,3 +3108,340 @@ html[data-ui="pop"] #send-btn.queue-mode[data-queued]:not([data-queued="0"])::af
   background: var(--pop-bubble);
   color: var(--pop-ink);
 }
+
+/* ═══════════════════════ Activity cloud ═══════════════════════
+   Default "cloud" view of a turn's reasoning + tool calls (app.js
+   renderActivityCloud). Glow colour follows the state class. */
+.activity-cloud {
+  --cloud-glow: #a78bfa;                  /* reasoning: purple */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 2px 0 4px;
+  max-width: 100%;
+}
+.activity-cloud.state-tool { --cloud-glow: #22d3ee; }   /* tool execution: cyan */
+.activity-cloud.state-retry { --cloud-glow: #fbbf24; }  /* retry / warning: amber */
+.activity-cloud.state-answer,
+.activity-cloud.done { --cloud-glow: var(--accent); }
+
+/* Living cloud + ticker */
+.cloud-live-row { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
+.cloud-orb {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--cloud-glow);
+}
+.cloud-orb:focus-visible { outline: 2px solid var(--cloud-glow); outline-offset: 2px; }
+.cloud-svg {
+  overflow: visible;
+  animation: cloud-float 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cloud-glow) 70%, transparent));
+  transition: filter var(--med) var(--ease);
+}
+.cloud-svg path {
+  fill: color-mix(in srgb, var(--cloud-glow) 22%, var(--surface));
+  stroke: var(--cloud-glow);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  animation: cloud-breathe 2.4s ease-in-out infinite;
+  transition: fill var(--med), stroke var(--med);
+}
+.cloud-dots {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  gap: 4px;
+  animation: cloud-float 3.2s ease-in-out infinite;
+}
+.cloud-dots i {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--cloud-glow);
+  animation: qc-bounce 1.2s infinite;
+}
+.cloud-dots i:nth-child(2) { animation-delay: 0.15s; }
+.cloud-dots i:nth-child(3) { animation-delay: 0.3s; }
+.state-tool .cloud-dots i { animation-duration: 0.8s; }
+.state-retry .cloud-svg { animation: cloud-shake 0.9s ease-in-out infinite; }
+.cloud-ticker {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.cloud-ticker-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  animation: cloud-tick-in 0.45s var(--ease) both, cloud-tick-pulse 2.4s ease-in-out 0.45s infinite;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  padding-right: 18px;
+}
+.cloud-elapsed, .cloud-pill-time {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Compact glass pill */
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface-raised) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cloud-glow) 30%, var(--border-strong));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent), 0 2px 10px color-mix(in srgb, var(--cloud-glow) 12%, transparent);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  transition: border-color var(--fast), background var(--fast), box-shadow var(--fast);
+  animation: cloud-settle 0.4s var(--ease) both;
+}
+.cloud-pill:hover, .activity-cloud.open .cloud-pill {
+  border-color: color-mix(in srgb, var(--cloud-glow) 60%, transparent);
+  background: color-mix(in srgb, var(--cloud-glow) 10%, var(--surface-raised));
+}
+.cloud-pill:focus-visible { outline: 2px solid var(--cloud-glow); outline-offset: 2px; }
+.cloud-pill-icon { flex-shrink: 0; overflow: visible; }
+.cloud-pill-icon path { fill: color-mix(in srgb, var(--cloud-glow) 30%, transparent); stroke: var(--cloud-glow); stroke-width: 3.5; stroke-linejoin: round; }
+.activity-cloud.live .cloud-pill-icon { animation: cloud-breathe 2.4s ease-in-out infinite; }
+.cloud-pill .cloud-pill-time { color: var(--text); font-size: 12px; }
+.cloud-sep { color: var(--faint); }
+.cloud-pill-count { color: color-mix(in srgb, var(--muted) 60%, var(--text)); }  /* glass bg: plain muted dips below AA */
+.cloud-pill-fail {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.cloud-pill-chev { display: inline-flex; color: var(--muted); transition: transform var(--med) var(--ease); }
+.activity-cloud.open .cloud-pill-chev { transform: rotate(90deg); }
+
+/* Hover tooltip: tool sequence */
+.cloud-tip {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  z-index: 30;
+  min-width: 220px;
+  max-width: min(440px, 90vw);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 12px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity var(--fast), transform var(--fast), visibility 0s linear var(--fast);
+  pointer-events: none;
+}
+.cloud-pill:hover + .cloud-tip,
+.cloud-pill:focus-visible + .cloud-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0.25s, 0.25s, 0s;
+}
+.activity-cloud.open .cloud-tip { display: none; }
+.cloud-tip-title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.cloud-tip ol { list-style: none; display: flex; flex-direction: column; gap: 4px; counter-reset: tip; }
+.cloud-tip li { display: flex; align-items: baseline; gap: 7px; min-width: 0; counter-increment: tip; }
+.cloud-tip li::before { content: counter(tip); min-width: 14px; text-align: right; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+.cloud-tip-name { font-weight: 600; color: var(--text); }
+.cloud-tip-hint { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.cloud-tip-ms { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-left: auto; }
+.cloud-tip-more { margin-top: 6px; color: var(--muted); }
+
+/* Timeline drawer (grid-rows 0fr -> 1fr animates to content height) */
+.cloud-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  transition: grid-template-rows var(--med) var(--ease), opacity var(--med) var(--ease);
+}
+.cloud-drawer.open { grid-template-rows: 1fr; opacity: 1; }
+.cloud-drawer-inner { overflow: hidden; min-height: 0; }
+.cloud-drawer:not(.open) .cloud-drawer-inner { visibility: hidden; transition: visibility 0s linear var(--med); }
+.cloud-steps {
+  list-style: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 2px 0 6px;
+  padding: 12px 14px 12px 30px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 1px solid var(--border);
+}
+.cloud-steps::before {     /* timeline rail */
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--border-strong), var(--border));
+}
+.cloud-step { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cloud-step::before {      /* timeline node */
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--step-c, var(--muted));
+}
+.cloud-step.reasoning { --step-c: #a78bfa; }
+.cloud-step.tools { --step-c: #22d3ee; }
+.cloud-step.note { --step-c: var(--muted); }
+.cloud-step.empty { color: var(--muted); font-size: var(--text-sm); }
+.cloud-step-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--step-c, var(--muted)) 70%, var(--text));
+}
+.cloud-step-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  white-space: normal;
+}
+.cloud-step-body:hover { color: var(--text); }
+.cloud-step.expanded .cloud-step-body { display: block; white-space: pre-wrap; color: var(--text); overflow-wrap: anywhere; }
+
+.cloud-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.cloud-tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 9px 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  transition: border-color var(--fast), background var(--fast);
+}
+.cloud-tool-pill:hover { border-color: color-mix(in srgb, #22d3ee 55%, transparent); }
+.cloud-tool-pill[aria-pressed="true"] { border-color: #22d3ee; background: color-mix(in srgb, #22d3ee 10%, var(--bg)); }
+.cloud-tool-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--success);
+  background: var(--success-soft);
+}
+.fail > .cloud-tool-mark, .cloud-tool-pill.fail .cloud-tool-mark { color: var(--danger); background: var(--danger-soft); }
+.run > .cloud-tool-mark, .cloud-tool-pill.run .cloud-tool-mark { color: #22d3ee; background: color-mix(in srgb, #22d3ee 14%, transparent); animation: cloud-breathe 1.2s ease-in-out infinite; }
+.cloud-tool-name { font-weight: 600; }
+.cloud-tool-hint { min-width: 0; max-width: 26ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.cloud-tool-ms { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.cloud-payloads { display: flex; flex-direction: column; gap: 8px; }
+.cloud-payloads:empty { display: none; }
+.cloud-payload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  animation: qc-fade-up 0.15s ease-out;
+}
+.cloud-payload.fail { border-left-color: var(--danger); }
+.cloud-payload.run { border-left-color: #22d3ee; }
+.cloud-payload-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.cloud-payload-pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.cloud-payload-pre.empty { color: var(--faint); font-style: italic; }
+.cloud-open-child {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  color: var(--text);
+}
+.cloud-open-child:hover { border-color: var(--accent-line); color: var(--accent); }
+.settings-segmented-2 { grid-template-columns: repeat(2, 1fr); }
+
+@keyframes cloud-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes cloud-breathe {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cloud-glow, #22d3ee) 80%, transparent)); }
+}
+@keyframes cloud-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-2px); } 40% { transform: translateX(2px); } 60% { transform: translateX(-1px); } }
+@keyframes cloud-tick-in { from { opacity: 0; transform: translateY(5px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes cloud-tick-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+@keyframes cloud-settle { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+
+/* QCode Pop identity */
+html[data-ui="pop"] .cloud-pill { border: 2px solid var(--pop-line); box-shadow: var(--pop-shadow-sm); backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
+html[data-ui="pop"] .cloud-steps { border: 2px solid var(--pop-line); box-shadow: var(--pop-shadow-sm); background: var(--surface); }
+html[data-ui="pop"] .cloud-tool-pill { border-width: 2px; }
+html[data-ui="pop"] .cloud-svg path { stroke-width: 2.8; }
