@@ -324,6 +324,21 @@
             </div>
             <div class="settings-field-hint">Changes UI colors and syntax highlighting.</div>
           </div>
+
+          <div class="settings-field-group">
+            <div class="settings-field-header">
+              <label for="chat-width-range" class="settings-field-label">Chat width</label>
+              <span class="settings-value-badge" id="chat-width-value">800 px</span>
+            </div>
+            <input type="range" id="chat-width-range" class="settings-range" min="640" max="1840" step="40" value="800" aria-describedby="chat-width-hint">
+            <div class="settings-segmented" role="group" aria-label="Chat width presets">
+              <button type="button" class="settings-seg-btn" data-chat-width="720">Narrow</button>
+              <button type="button" class="settings-seg-btn" data-chat-width="800">Default</button>
+              <button type="button" class="settings-seg-btn" data-chat-width="1200">Wide</button>
+              <button type="button" class="settings-seg-btn" data-chat-width="full">Full</button>
+            </div>
+            <div class="settings-field-hint" id="chat-width-hint">Maximum width of the conversation and prompt bar. Drag to the far right for full width.</div>
+          </div>
         </section>
 
         <section class="settings-section settings-section-danger" aria-labelledby="settings-sec-session">

@@ -472,6 +472,42 @@ function syncThemeSelectLabel() {
   const t = THEMES[state.theme];
   themeSelectLabel.textContent = t ? t.title : (state.theme || 'qcode');
 }
+
+// ── Chat width (Settings > Appearance) ──
+// Drives --chat-max, which bounds both #messages and #input-area. The slider's
+// top value means "full width" (no cap). Stored per browser in qcode-chat-width.
+const CHAT_WIDTH_DEFAULT = 800;
+const CHAT_WIDTH_FULL = 'full';
+const chatWidthRange = document.getElementById('chat-width-range');
+const chatWidthValue = document.getElementById('chat-width-value');
+function normalizeChatWidth(v) {
+  if (v === CHAT_WIDTH_FULL) return CHAT_WIDTH_FULL;
+  const n = parseInt(v, 10);
+  if (!Number.isFinite(n)) return CHAT_WIDTH_DEFAULT;
+  const max = chatWidthRange ? Number(chatWidthRange.max) : 1840;
+  if (n >= max) return CHAT_WIDTH_FULL;
+  return Math.max(480, n);
+}
+function applyChatWidth(v, { persist = true } = {}) {
+  const w = normalizeChatWidth(v);
+  // 'full': a cap no screen reaches, so the column fills the main pane.
+  document.documentElement.style.setProperty('--chat-max', w === CHAT_WIDTH_FULL ? '100000px' : w + 'px');
+  if (chatWidthRange) chatWidthRange.value = w === CHAT_WIDTH_FULL ? chatWidthRange.max : String(w);
+  if (chatWidthValue) chatWidthValue.textContent = w === CHAT_WIDTH_FULL ? 'Full' : w + ' px';
+  document.querySelectorAll('.settings-seg-btn[data-chat-width]').forEach((b) => {
+    const on = String(w) === b.dataset.chatWidth;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (persist) {
+    try { localStorage.setItem('qcode-chat-width', String(w)); } catch (_) {}
+  }
+}
+try { applyChatWidth(localStorage.getItem('qcode-chat-width') || CHAT_WIDTH_DEFAULT, { persist: false }); } catch (_) {}
+if (chatWidthRange) chatWidthRange.addEventListener('input', () => applyChatWidth(chatWidthRange.value));
+document.querySelectorAll('.settings-seg-btn[data-chat-width]').forEach((b) => {
+  b.addEventListener('click', () => applyChatWidth(b.dataset.chatWidth));
+});
 const modalOverlay = document.getElementById('modal-overlay');
 // One backdrop-click handler for every modal. Modals used to add their own
 // listener on each open and only remove it on a backdrop click, so every
