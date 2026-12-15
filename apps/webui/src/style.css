@@ -2274,7 +2274,7 @@ pre code.hljs, .md-code code { display: block; padding: 0 !important; background
 }
 html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 
-.files-subtabs, .fs-mode-toggle {
+.files-subtabs {
   display: inline-flex;
   padding: 2px;
   gap: 2px;
@@ -2282,7 +2282,7 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
   background: var(--surface);
   border: 1px solid var(--border);
 }
-.files-subtab, .fs-tab-btn {
+.files-subtab {
   height: 26px;
   padding: 0 10px;
   border-radius: var(--radius-xs);
@@ -2291,8 +2291,8 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
   font-weight: 500;
   transition: background var(--fast), color var(--fast);
 }
-.files-subtab:hover, .fs-tab-btn:hover { color: var(--text); }
-.files-subtab.active, .fs-tab-btn.active { background: var(--active); color: var(--text); }
+.files-subtab:hover { color: var(--text); }
+.files-subtab.active { background: var(--active); color: var(--text); }
 
 /* Empty / loading / error states shared by panels */
 .empty-state, .stats-empty-container {
@@ -2552,7 +2552,6 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-back-btn { display: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-radius: var(--radius-sm); border: 1px solid var(--border); color: var(--muted); flex-shrink: 0; }
 .fs-back-btn:hover { background: var(--hover); color: var(--text); }
 .fs-file-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
-.fs-file-icon { flex-shrink: 0; font-size: 14px; color: var(--muted); }
 .fs-editor-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 12.5px; color: var(--text); }
 .fs-file-badge { flex-shrink: 0; padding: 1px 7px; border-radius: 999px; background: var(--surface-raised); color: var(--faint); font-size: 10.5px; white-space: nowrap; }
 .fs-file-badge:empty { display: none; }
@@ -2561,7 +2560,6 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-editor-actions .fs-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); border-color: transparent; }
 .fs-editor-actions .fs-btn.primary { background: var(--accent); color: var(--on-accent); }
 .fs-dirty-badge { padding: 1px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); font-size: 10.5px; font-weight: 600; }
-.fs-tab-btn { height: 24px; font-size: var(--text-xs); }
 
 /* Open editors: vertical stack at the top of the tree pane (VS Code style),
    capped so the file listing below keeps its space. */
@@ -2579,17 +2577,6 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 
 .fs-view-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--code-bg); }
 .fs-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100%; padding: 20px; color: var(--faint); text-align: center; }
-.fs-placeholder-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--faint);
-}
-.fs-placeholder-icon svg { width: 30px; height: 30px; }
 .fs-placeholder-text { font-size: 13px; color: var(--muted); }
 
 .fs-code-container { display: flex; flex: 1; min-height: 0; overflow: hidden; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
@@ -2597,8 +2584,6 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-code-wrapper { flex: 1; overflow: auto; padding: 14px 16px; }
 .fs-code-pre { margin: 0; font: inherit; white-space: pre; }
 .fs-code-pre code.hljs { display: inline !important; padding: 0 !important; background: transparent !important; overflow: visible !important; font: inherit !important; }
-.fs-code-wrapper.wrap-lines .fs-code-pre { white-space: pre-wrap; word-break: break-all; }
-.fs-code-container.wrap-lines .fs-line-numbers { display: none; }
 
 .fs-markdown-container { flex: 1; overflow-y: auto; padding: clamp(18px, 4vw, 40px); background: var(--bg); }
 .fs-markdown-container > * { max-width: 760px; margin-left: auto; margin-right: auto; }
@@ -2622,13 +2607,20 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 /* Dual-layer editor: the highlight <pre> and the transparent <textarea>
    must share every metric so the caret lines up with the colored text. */
 .fs-editor-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.fs-editor-lines {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 52px; z-index: 2;
+  padding: 16px 10px 16px 0; overflow: hidden; pointer-events: none;
+  background: var(--code-bg); border-right: 1px solid var(--border);
+  color: var(--faint); font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
+  text-align: right; white-space: pre; user-select: none; font-variant-numeric: tabular-nums;
+}
 .fs-highlight, .fs-editor {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: 16px;
+  padding: 16px 16px 16px 64px;
   border: 0;
   font-family: var(--font-mono);
   font-size: 13px;
@@ -2651,7 +2643,6 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-editor.fs-editor-highlighting { color: transparent; }
 .fs-editor::placeholder { color: var(--faint); opacity: 1; }
 .fs-editor.fs-editor-highlighting::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: transparent; }
-.fs-editor-wrap.wrap-lines .fs-highlight, .fs-editor-wrap.wrap-lines .fs-editor { white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; }
 .fs-editor-status { flex-shrink: 0; padding: 4px 12px; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
 .fs-editor-status:empty { display: none; }
 

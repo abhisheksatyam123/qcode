@@ -356,8 +356,6 @@ const state = {
   fsSavedContent: '',      // last loaded/saved content
   fsDirty: false,
   fsViewMode: 'placeholder', // 'placeholder' | 'code' | 'markdown' | 'image' | 'binary' | 'editor'
-  fsMdMode: 'preview',       // 'preview' | 'code'
-  fsLineWrap: false,
   fsFilterText: '',
   fsMobileView: 'browser',   // 'browser' | 'viewer'
   fsRawEntries: [],
@@ -511,18 +509,10 @@ const fsEditorPane = document.getElementById('fs-editor-pane');
 const fsBackBtn = document.getElementById('fs-back-btn');
 const fsCollapseBtn = document.getElementById('fs-collapse-btn');
 const fsEditorToolbar = document.getElementById('fs-editor-toolbar');
-const fsFileIcon = document.getElementById('fs-file-icon');
 const fsEditorPath = document.getElementById('fs-editor-path');
 const fsFileBadge = document.getElementById('fs-file-badge');
-const fsCopyPathBtn = document.getElementById('fs-copy-path-btn');
-const fsCopyContentBtn = document.getElementById('fs-copy-content-btn');
-const fsMdToggle = document.getElementById('fs-md-toggle');
 
-const fsMdPreviewBtn = document.getElementById('fs-md-preview-btn');
-const fsMdCodeBtn = document.getElementById('fs-md-code-btn');
-const fsWrapBtn = document.getElementById('fs-wrap-btn');
 const fsEditBtn = document.getElementById('fs-edit-btn');
-const fsRawBtn = document.getElementById('fs-raw-btn');
 const fsSaveBtn = document.getElementById('fs-save-btn');
 const fsCloseBtn = document.getElementById('fs-close-btn');
 const fsPlaceholderTreeBtn = document.getElementById('fs-placeholder-tree-btn');
@@ -541,6 +531,7 @@ const fsViewBinary = document.getElementById('fs-view-binary');
 const fsBinaryText = document.getElementById('fs-binary-text');
 const fsBinaryDownloadLink = document.getElementById('fs-binary-download-link');
 const fsViewEditor = document.getElementById('fs-view-editor');
+const fsEditorLines = document.getElementById('fs-editor-lines');
 const fsEditor = document.getElementById('fs-editor');
 const fsHighlight = document.getElementById('fs-highlight');
 const fsHighlightCode = document.getElementById('fs-highlight-code');
@@ -1204,53 +1195,6 @@ function setupEventListeners() {
       }
     });
   }
-  if (fsCopyPathBtn) {
-    fsCopyPathBtn.addEventListener('click', () => {
-      if (!state.fsOpenPath) return;
-      navigator.clipboard.writeText(state.fsOpenPath);
-      showToast('Copied path: ' + state.fsOpenPath);
-    });
-  }
-  if (fsCopyContentBtn) {
-    fsCopyContentBtn.addEventListener('click', () => {
-      const text = (fsEditor && (state.fsViewMode === 'editor' || state.fsDirty)) ? fsEditor.value : state.fsSavedContent;
-      if (!text) return;
-      navigator.clipboard.writeText(text);
-      showToast('Copied file content');
-    });
-  }
-  if (fsMdPreviewBtn) {
-    fsMdPreviewBtn.addEventListener('click', () => {
-      state.fsMdMode = 'preview';
-      if (fsMdPreviewBtn) fsMdPreviewBtn.classList.add('active');
-      if (fsMdCodeBtn) fsMdCodeBtn.classList.remove('active');
-      if (state.fsOpenPath) {
-        const content = (fsEditor && state.fsViewMode === 'editor') ? fsEditor.value : state.fsSavedContent;
-        updateMarkdownViewer(content);
-      }
-    });
-  }
-  if (fsMdCodeBtn) {
-    fsMdCodeBtn.addEventListener('click', () => {
-      state.fsMdMode = 'code';
-      if (fsMdCodeBtn) fsMdCodeBtn.classList.add('active');
-      if (fsMdPreviewBtn) fsMdPreviewBtn.classList.remove('active');
-      if (state.fsOpenPath) {
-        const content = (fsEditor && state.fsViewMode === 'editor') ? fsEditor.value : state.fsSavedContent;
-        updateMarkdownViewer(content);
-      }
-    });
-  }
-  if (fsWrapBtn) {
-    fsWrapBtn.addEventListener('click', () => {
-      state.fsLineWrap = !state.fsLineWrap;
-      fsWrapBtn.classList.toggle('active', state.fsLineWrap);
-      if (fsViewCode) fsViewCode.classList.toggle('wrap-lines', state.fsLineWrap);
-      if (fsCodeWrapper) fsCodeWrapper.classList.toggle('wrap-lines', state.fsLineWrap);
-      if (fsViewEditor) fsViewEditor.classList.toggle('wrap-lines', state.fsLineWrap);
-      if (fsEditor) fsEditor.wrap = state.fsLineWrap ? 'on' : 'off';
-    });
-  }
   if (fsEditBtn) {
     fsEditBtn.addEventListener('click', () => toggleFsEditMode());
   }
@@ -1269,27 +1213,37 @@ function setupEventListeners() {
       if (fsEditorStatus) {
         const lineCount = (fsEditor.value.split('\n')).length;
         const szStr = formatBytes(fsEditor.value.length);
-        fsEditorStatus.textContent = (dirty ? 'Editing • ' : '') + szStr + ' · ' + lineCount + ' lines · ' + (fsLang || 'text');
+        fsEditorStatus.textContent = (dirty ? 'Unsaved changes · ' : '')
+          + szStr + ' · ' + lineCount + ' lines · ' + (fsLang || 'text');
       }
     });
     fsEditor.addEventListener('scroll', syncFsHighlightScroll);
     fsEditor.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveOpenFile();
         return;
       }
-      // Insert tab as spaces (keeps caret/highlight in sync).
-      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && state.fsOpenPath) {
+      // Let Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y use the textarea's
+      // native undo stack, including edits made by the Tab/Enter helpers.
+      if (e.key === 'Tab' && !mod && !e.altKey && state.fsOpenPath) {
         e.preventDefault();
-        const start = fsEditor.selectionStart;
-        const end = fsEditor.selectionEnd;
-        const val = fsEditor.value;
-        const insert = '  ';
-        fsEditor.value = val.slice(0, start) + insert + val.slice(end);
-        fsEditor.selectionStart = fsEditor.selectionEnd = start + insert.length;
-        fsEditor.dispatchEvent(new Event('input'));
+        if (e.shiftKey) fsUnindentSelection();
+        else fsInsertText('  ');
+        return;
       }
+      if (e.key === 'Enter' && !mod && !e.altKey && state.fsOpenPath) {
+        // Keep the current line's indentation on the new line.
+        e.preventDefault();
+        fsInsertNewlineWithIndent();
+      }
+    });
+    // Warn before leaving the page with unsaved file edits.
+    window.addEventListener('beforeunload', (e) => {
+      if (!state.fsDirty) return;
+      e.preventDefault();
+      e.returnValue = '';
     });
   }
   if (statsRefreshBtn) {
@@ -1355,6 +1309,14 @@ function setupEventListeners() {
   document.addEventListener('keydown', (e) => {
     const key = e.key;
     const mod = e.ctrlKey || e.metaKey;
+    // Save the open file from anywhere while the Files view is active.
+    if (mod && key.toLowerCase() === 's') {
+      if (state.activeTab === 'files' && state.fsOpenPath) {
+        e.preventDefault();
+        if (state.fsDirty) saveOpenFile();
+      }
+      return;
+    }
     // "?" opens the shortcut help, but only when the user is not typing into a field.
     if (key === '?' && !mod && !e.altKey && !isTypingTarget(e.target) && !isModalOpen()) {
       e.preventDefault();
@@ -5056,11 +5018,20 @@ function setFsViewMode(mode) {
   if (fsViewEditor) fsViewEditor.classList.toggle('hidden', mode !== 'editor');
   // No file open → no editor toolbar: the placeholder alone explains the state.
   if (fsEditorToolbar) fsEditorToolbar.classList.toggle('hidden', !state.fsOpenPath);
+  // Only markdown has a preview to switch back to; code/text files open
+  // directly in the editor.
   if (fsEditBtn) {
-    fsEditBtn.textContent = mode === 'editor' ? 'Read' : 'Edit';
+    const canToggle = !!state.fsOpenPath && isMarkdownFile(state.fsOpenPath);
+    fsEditBtn.classList.toggle('hidden', !canToggle);
+    fsEditBtn.disabled = !canToggle;
+    fsEditBtn.textContent = mode === 'editor' ? 'Preview' : 'Edit';
+    fsEditBtn.title = mode === 'editor' ? 'Preview rendered markdown' : 'Edit markdown source';
   }
   if (fsSaveBtn) {
-    fsSaveBtn.classList.toggle('hidden', mode !== 'editor');
+    // Save only appears once there is something to save.
+    const showSave = mode === 'editor' && state.fsDirty;
+    fsSaveBtn.classList.toggle('hidden', !showSave);
+    fsSaveBtn.disabled = !showSave;
   }
 }
 
@@ -5068,8 +5039,9 @@ function setFsDirty(dirty) {
   state.fsDirty = !!dirty;
   if (fsDirtyBadge) fsDirtyBadge.classList.toggle('hidden', !state.fsDirty);
   if (fsSaveBtn) {
-    fsSaveBtn.disabled = !state.fsOpenPath || !state.fsDirty;
-    fsSaveBtn.classList.toggle('hidden', state.fsViewMode !== 'editor');
+    const showSave = !!state.fsOpenPath && state.fsDirty && state.fsViewMode === 'editor';
+    fsSaveBtn.disabled = !showSave;
+    fsSaveBtn.classList.toggle('hidden', !showSave);
   }
   if (fsEditorPath && state.fsOpenPath) {
     fsEditorPath.textContent = state.fsOpenPath + (state.fsDirty ? ' •' : '');
@@ -5278,19 +5250,9 @@ function updateCodeViewer(content, lang) {
     }
   }
 
-  if (fsViewCode) {
-    fsViewCode.classList.toggle('wrap-lines', !!state.fsLineWrap);
-  }
-  if (fsCodeWrapper) {
-    fsCodeWrapper.classList.toggle('wrap-lines', !!state.fsLineWrap);
-  }
 }
 
 function updateMarkdownViewer(content) {
-  if (state.fsMdMode !== 'preview') {
-    updateCodeViewer(content, 'markdown');
-    return;
-  }
   setFsViewMode('markdown');
   if (!fsViewMarkdown) return;
   try {
@@ -5330,20 +5292,15 @@ function updateBinaryViewer(relPath, size) {
 function toggleFsEditMode() {
   if (!state.fsOpenPath) return;
   if (state.fsViewMode === 'editor') {
-    const isMd = isMarkdownFile(state.fsOpenPath);
     const content = (fsEditor && fsEditor.value != null) ? fsEditor.value : state.fsSavedContent;
-    if (isMd) {
-      state.fsMdMode = 'preview';
-      if (fsMdPreviewBtn) fsMdPreviewBtn.classList.add('active');
-      if (fsMdCodeBtn) fsMdCodeBtn.classList.remove('active');
-      updateMarkdownViewer(content);
-    } else {
-      updateCodeViewer(content, fsLang);
-    }
+    if (isMarkdownFile(state.fsOpenPath)) updateMarkdownViewer(content);
+    else updateCodeViewer(content, fsLang);
   } else {
+    if (!isMarkdownFile(state.fsOpenPath)) return;
     const content = (fsEditor && state.fsDirty) ? fsEditor.value : state.fsSavedContent;
     setFsViewMode('editor');
     setFsEditorContent(content, state.fsOpenPath);
+    if (!isMobileLayout()) fsEditor?.focus({ preventScroll: true });
   }
   setFsDirty(state.fsDirty);
 }
@@ -5360,6 +5317,15 @@ function syncFsHighlightScroll() {
   if (!fsEditor || !fsHighlight) return;
   fsHighlight.scrollTop = fsEditor.scrollTop;
   fsHighlight.scrollLeft = fsEditor.scrollLeft;
+  if (fsEditorLines) fsEditorLines.scrollTop = fsEditor.scrollTop;
+}
+
+function updateFsEditorLines(text) {
+  if (!fsEditorLines) return;
+  const count = (text || '').split('\n').length || 1;
+  let nums = '';
+  for (let i = 1; i <= count; i++) nums += i + '\n';
+  fsEditorLines.textContent = nums;
 }
 
 function applyFsPlainOverlay(source) {
@@ -5374,6 +5340,7 @@ function applyFsPlainOverlay(source) {
 function updateFsHighlight() {
   if (!fsEditor || !fsHighlightCode) return;
   const text = fsEditor.value;
+  updateFsEditorLines(text);
   const plainMode = !state.fsOpenPath || fsEditor.disabled;
   const engine = getHljs();
 
@@ -5419,6 +5386,45 @@ function getHljs() {
   return null;
 }
 
+// Insert text through the browser's edit pipeline so native undo/redo keeps
+// working; fall back to a manual edit where execCommand is unavailable.
+function fsInsertText(text) {
+  if (!fsEditor) return;
+  fsEditor.focus({ preventScroll: true });
+  let inserted = false;
+  try {
+    inserted = document.execCommand('insertText', false, text);
+  } catch (_) {}
+  if (inserted) return;
+  const start = fsEditor.selectionStart;
+  const end = fsEditor.selectionEnd;
+  const value = fsEditor.value;
+  fsEditor.value = value.slice(0, start) + text + value.slice(end);
+  fsEditor.selectionStart = fsEditor.selectionEnd = start + text.length;
+  fsEditor.dispatchEvent(new Event('input'));
+}
+
+function fsInsertNewlineWithIndent() {
+  if (!fsEditor) return;
+  const start = fsEditor.selectionStart;
+  const value = fsEditor.value;
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  const indent = (value.slice(lineStart, start).match(/^[ \t]*/) || [''])[0];
+  fsInsertText('\n' + indent);
+}
+
+function fsUnindentSelection() {
+  if (!fsEditor) return;
+  const start = fsEditor.selectionStart;
+  const value = fsEditor.value;
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  const beforeCaret = value.slice(lineStart, start);
+  const remove = beforeCaret.endsWith('  ') ? 2 : (beforeCaret.endsWith(' ') || beforeCaret.endsWith('\t') ? 1 : 0);
+  if (!remove) return;
+  fsEditor.setSelectionRange(start - remove, start);
+  fsInsertText('');
+}
+
 function setFsEditorContent(content, path) {
   fsLang = detectFsLanguage(path);
   if (fsEditor) {
@@ -5436,15 +5442,14 @@ function clearFsEditor() {
   }
   state.fsOpenPath = null;
   state.fsSavedContent = '';
+  state.fsDirty = false;
   setFsViewMode('placeholder');
-  if (fsFileIcon) fsFileIcon.textContent = '📄';
   if (fsFileBadge) fsFileBadge.textContent = '';
-  if (fsCopyPathBtn) fsCopyPathBtn.disabled = true;
-  if (fsCopyContentBtn) fsCopyContentBtn.disabled = true;
-  if (fsWrapBtn) fsWrapBtn.disabled = true;
-  if (fsEditBtn) fsEditBtn.disabled = true;
-  if (fsRawBtn) fsRawBtn.classList.add('hidden');
-  if (fsMdToggle) fsMdToggle.classList.add('hidden');
+  if (fsEditBtn) fsEditBtn.classList.add('hidden');
+  if (fsSaveBtn) {
+    fsSaveBtn.disabled = true;
+    fsSaveBtn.classList.add('hidden');
+  }
   updateFsHighlight();
   renderFsTabs();
 }
@@ -5490,8 +5495,12 @@ function renderFsTabs() {
 }
 async function openFsFile(relPath, fragment = null) {
   if (!relPath || !state.sessionId) return;
-  if (state.fsOpenPath === relPath && !state.fsDirty) {
+  if (state.fsOpenPath === relPath) {
     setFsMobileView('viewer');
+    if (state.fsDirty && state.fsViewMode !== 'editor' && isMarkdownFile(relPath)) {
+      setFsViewMode('editor');
+      setFsEditorContent(fsEditor?.value ?? state.fsSavedContent, relPath);
+    }
     if (fragment) scrollToMarkdownHeading(fragment);
     return;
   }
@@ -5507,31 +5516,8 @@ async function openFsFile(relPath, fragment = null) {
   fsTrackTab(relPath);
   fsLang = detectFsLanguage(relPath);
 
-  if (fsFileIcon) fsFileIcon.textContent = getFsFileIcon(relPath, false);
   if (fsEditorPath) fsEditorPath.textContent = relPath;
-  if (fsCopyPathBtn) fsCopyPathBtn.disabled = false;
-  if (fsCopyContentBtn) fsCopyContentBtn.disabled = isImage;
-  if (fsWrapBtn) fsWrapBtn.disabled = false;
-  if (fsEditBtn) {
-    fsEditBtn.disabled = isImage;
-    fsEditBtn.textContent = 'Edit';
-  }
   if (fsCloseBtn) fsCloseBtn.disabled = false;
-
-  const rawUrl = '/session/' + state.sessionId + '/fs/raw?path=' + encodeURIComponent(relPath);
-  if (fsRawBtn) {
-    fsRawBtn.href = rawUrl;
-    fsRawBtn.classList.remove('hidden');
-  }
-
-  if (fsMdToggle) {
-    fsMdToggle.classList.toggle('hidden', !isMd);
-    if (isMd) {
-      state.fsMdMode = 'preview';
-      if (fsMdPreviewBtn) fsMdPreviewBtn.classList.add('active');
-      if (fsMdCodeBtn) fsMdCodeBtn.classList.remove('active');
-    }
-  }
 
   if (fsListing) {
     fsListing.querySelectorAll('.fs-entry').forEach((el) => {
@@ -5580,10 +5566,12 @@ async function openFsFile(relPath, fragment = null) {
     if (fsFileBadge) fsFileBadge.textContent = szStr + ' · ' + lineCount + ' lines · ' + (fsLang || 'text');
 
     if (isMd) {
+      // Docs read best rendered; "Edit" switches to the source editor.
       updateMarkdownViewer(state.fsSavedContent);
       if (fragment) setTimeout(() => scrollToMarkdownHeading(fragment), 60);
     } else {
-      updateCodeViewer(state.fsSavedContent, fsLang);
+      setFsViewMode('editor');
+      if (!isMobileLayout()) fsEditor?.focus({ preventScroll: true });
     }
 
     if (fsEditorStatus) fsEditorStatus.textContent = szStr + ' · ' + lineCount + ' lines · ' + (fsLang || 'text');
@@ -5614,11 +5602,9 @@ async function saveOpenFile() {
     if (fsFileBadge) fsFileBadge.textContent = szStr + ' · ' + lineCount + ' lines · ' + (fsLang || 'text');
     if (fsEditorStatus) fsEditorStatus.textContent = 'Saved · ' + szStr + ' · ' + (fsLang || 'text');
 
-    const isMd = isMarkdownFile(state.fsOpenPath);
-    if (isMd && state.fsViewMode !== 'editor') {
+    // Markdown can be saved from preview; refresh the rendered view.
+    if (state.fsViewMode === 'markdown' && isMarkdownFile(state.fsOpenPath)) {
       updateMarkdownViewer(state.fsSavedContent);
-    } else if (!isMd && state.fsViewMode !== 'editor') {
-      updateCodeViewer(state.fsSavedContent, fsLang);
     }
 
     showToast('Saved ' + state.fsOpenPath);
