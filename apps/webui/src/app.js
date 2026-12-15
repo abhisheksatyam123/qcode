@@ -149,69 +149,47 @@ function isMobileLayout() {
 }
 
 function syncSidebarToggleState(collapsed) {
-  const menuToggleBtn = document.getElementById('menu-toggle-btn');
   const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
-  const mainArea = document.getElementById('main-area');
-  const label = collapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)';
-  if (menuToggleBtn) {
-    menuToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    menuToggleBtn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
-    menuToggleBtn.setAttribute('title', label);
-  }
+  const cardBtn = document.getElementById('card-sessions-btn');
+  const label = collapsed ? 'Open sessions (Ctrl+B)' : 'Close sessions (Ctrl+B)';
   if (sidebarCloseBtn) {
     sidebarCloseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   }
-  if (mainArea) {
-    mainArea.classList.toggle('sidebar-collapsed', collapsed);
-  } else {
-    document.body.classList.toggle('sidebar-collapsed', collapsed);
+  if (cardBtn) {
+    cardBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    cardBtn.setAttribute('title', label);
+    cardBtn.classList.toggle('open', !collapsed);
   }
 }
 
+// The level-0 card is the sidebar drawer at every width: .active slides
+// it in from the left. The scrim only exists on narrow layouts.
 function openSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
-  if (isMobileLayout()) {
-    if (sidebar) sidebar.classList.add('active');
-    if (overlay) overlay.classList.add('active');
-    syncSidebarToggleState(false);
-  } else {
-    if (sidebar) sidebar.classList.remove('collapsed');
-    try { localStorage.setItem('qcode-sidebar-collapsed', 'false'); } catch (_) {}
-    syncSidebarToggleState(false);
-  }
+  if (sidebar) sidebar.classList.add('active');
+  if (overlay && isMobileLayout()) overlay.classList.add('active');
+  try { localStorage.setItem('qcode-sidebar-collapsed', 'false'); } catch (_) {}
+  syncSidebarToggleState(false);
   handleSidebarResize();
 }
 
 function closeSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
-  if (isMobileLayout()) {
-    if (sidebar) sidebar.classList.remove('active');
-    if (overlay) overlay.classList.remove('active');
-    syncSidebarToggleState(true);
-  } else {
-    if (sidebar) sidebar.classList.add('collapsed');
-    try { localStorage.setItem('qcode-sidebar-collapsed', 'true'); } catch (_) {}
-    syncSidebarToggleState(true);
-  }
+  if (sidebar) sidebar.classList.remove('active');
+  if (overlay) overlay.classList.remove('active');
+  try { localStorage.setItem('qcode-sidebar-collapsed', 'true'); } catch (_) {}
+  syncSidebarToggleState(true);
   handleSidebarResize();
 }
 
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
-  if (isMobileLayout()) {
-    if (sidebar && sidebar.classList.contains('active')) {
-      closeSidebar();
-    } else {
-      openSidebar();
-    }
+  if (sidebar && sidebar.classList.contains('active')) {
+    closeSidebar();
   } else {
-    if (sidebar && sidebar.classList.contains('collapsed')) {
-      openSidebar();
-    } else {
-      closeSidebar();
-    }
+    openSidebar();
   }
 }
 
@@ -224,71 +202,21 @@ function closeMobileSidebar() {
 function handleSidebarResize() {}
 
 function restoreSidebarState() {
-  if (isMobileLayout()) return;
   try {
     const saved = localStorage.getItem('qcode-sidebar-collapsed');
     const sidebar = document.getElementById('sidebar');
-    const collapsed = saved === 'true';
-    if (sidebar && collapsed) {
-      sidebar.classList.add('collapsed');
-    }
-    syncSidebarToggleState(collapsed);
+    // Cards start collapsed; only an explicit earlier open ('false') reopens,
+    // and never on a narrow layout (there the drawer always starts closed).
+    const open = !isMobileLayout() && saved === 'false';
+    if (sidebar) sidebar.classList.toggle('active', open);
+    syncSidebarToggleState(!open);
   } catch (_) {}
-}
-
-function updateActiveViewBadge() {
-  const badge = document.getElementById('active-view-badge');
-  if (!badge) return;
-  const map = { chat: 'Chat', files: 'Files', terminal: 'Terminal', stats: 'Stats', sessions: 'Subagents' };
-  badge.textContent = map[state.activeTab] || 'Chat';
-}
-
-function restoreViewsCollapseState() {
-  const section = document.getElementById('sidebar-views-section');
-  const toggleBtn = document.getElementById('views-toggle-btn');
-  if (!section) return;
-  let collapsed = false;
-  try {
-    const saved = localStorage.getItem('qcode-views-collapsed');
-    if (saved !== null) {
-      collapsed = saved === 'true';
-    } else if (isMobileLayout()) {
-      collapsed = true;
-    }
-  } catch (_) {}
-  if (collapsed) {
-    section.classList.add('collapsed');
-  } else {
-    section.classList.remove('collapsed');
-  }
-  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!collapsed));
-  updateActiveViewBadge();
 }
 
 function updateActiveSessionCountBadge() {
-  const badge = document.getElementById('active-session-count-badge');
-  if (!badge) return;
-  badge.textContent = String(state.openSessions.length || 0);
-}
-
-function restoreSessionsCollapseState() {
-  const section = document.getElementById('sidebar-sessions-section');
-  const toggleBtn = document.getElementById('sessions-toggle-btn');
-  if (!section) return;
-  let collapsed = false;
-  try {
-    const saved = localStorage.getItem('qcode-sessions-collapsed');
-    if (saved !== null) {
-      collapsed = saved === 'true';
-    }
-  } catch (_) {}
-  if (collapsed) {
-    section.classList.add('collapsed');
-  } else {
-    section.classList.remove('collapsed');
-  }
-  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!collapsed));
-  updateActiveSessionCountBadge();
+  const cardCount = document.getElementById('card-sessions-count');
+  const n = state.openSessions.length || 0;
+  if (cardCount) cardCount.textContent = n ? String(n) : '';
 }
 
 function updateSettingsModalModelInfo() {
@@ -462,10 +390,7 @@ const settingsModalClose = document.getElementById('settings-modal-close');
 const settingsSwitchModelBtn = document.getElementById('settings-switch-model-btn');
 const settingsViewPromptBtn = document.getElementById('settings-view-prompt-btn');
 const settingsActiveModelDisplay = document.getElementById('settings-active-model-display');
-const viewsToggleBtn = document.getElementById('views-toggle-btn');
-const activeViewBadge = document.getElementById('active-view-badge');
-const sessionsToggleBtn = document.getElementById('sessions-toggle-btn');
-const activeSessionCountBadge = document.getElementById('active-session-count-badge');
+
 const headerStatsBtn = document.getElementById('header-stats-btn');
 const themeSelect = document.getElementById('theme-select');
 const themeSelectLabel = document.getElementById('theme-select-label');
@@ -582,6 +507,7 @@ const fsFilterInput = document.getElementById('fs-filter-input');
 const fsEditorPane = document.getElementById('fs-editor-pane');
 const fsBackBtn = document.getElementById('fs-back-btn');
 const fsCollapseBtn = document.getElementById('fs-collapse-btn');
+const fsEditorToolbar = document.getElementById('fs-editor-toolbar');
 const fsFileIcon = document.getElementById('fs-file-icon');
 const fsEditorPath = document.getElementById('fs-editor-path');
 const fsFileBadge = document.getElementById('fs-file-badge');
@@ -624,6 +550,13 @@ const statsRefreshBtn = document.getElementById('stats-refresh-btn');
 const statsCopyBtn = document.getElementById('stats-copy-btn');
 const tabFilesBtn = document.getElementById('tab-files-btn');
 const tabTerminalBtn = document.getElementById('tab-terminal-btn');
+const railBrandBtn = document.getElementById('rail-brand-btn');
+const cardSessionsBtn = document.getElementById('card-sessions-btn');
+const cardFilesBtn = document.getElementById('card-files-btn');
+const railChatBtn = document.getElementById('rail-chat-btn');
+const railTerminalBtn = document.getElementById('rail-terminal-btn');
+const railSubagentsBtn = document.getElementById('rail-subagents-btn');
+const railSettingsBtn = document.getElementById('rail-settings-btn');
 const terminalPanel = document.getElementById('terminal-panel');
 const terminalMount = document.getElementById('terminal-mount');
 const terminalEmpty = document.getElementById('terminal-empty');
@@ -788,21 +721,12 @@ async function init() {
   await providersReady;
   setupEventListeners();
   restoreSidebarState();
-  restoreViewsCollapseState();
-  restoreSessionsCollapseState();
   restoreFsTreeState();
   updateSettingsModalModelInfo();
   updateComposerModelLabel();
   window.addEventListener('resize', () => {
-    const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebar-overlay');
-    if (!isMobileLayout()) {
-      if (sidebar) sidebar.classList.remove('active');
-      if (overlay) overlay.classList.remove('active');
-      restoreSidebarState();
-    } else {
-      if (sidebar) sidebar.classList.remove('collapsed');
-    }
+    if (!isMobileLayout() && overlay) overlay.classList.remove('active');
   });
   updateStatusBar();
   
@@ -1185,28 +1109,34 @@ function setupEventListeners() {
   if (tabTerminalBtn) {
     tabTerminalBtn.addEventListener('click', () => switchTab('terminal'));
   }
+  // Card rail: level-0 card toggles the sessions drawer, level-1 card
+  // toggles the file manager view (back to chat when already there).
+  if (cardSessionsBtn) {
+    cardSessionsBtn.addEventListener('click', () => toggleSidebar());
+  }
+  if (railBrandBtn) {
+    railBrandBtn.addEventListener('click', () => switchTab('chat'));
+  }
+  if (cardFilesBtn) {
+    cardFilesBtn.addEventListener('click', () => switchTab(state.activeTab === 'files' ? 'chat' : 'files'));
+  }
+  if (railChatBtn) {
+    railChatBtn.addEventListener('click', () => switchTab('chat'));
+  }
+  if (railTerminalBtn) {
+    railTerminalBtn.addEventListener('click', () => switchTab('terminal'));
+  }
+  if (railSubagentsBtn) {
+    railSubagentsBtn.addEventListener('click', () => switchTab('sessions'));
+  }
+  if (railSettingsBtn) {
+    railSettingsBtn.addEventListener('click', () => openSettingsModal());
+  }
   if (terminalRestartBtn) {
     terminalRestartBtn.addEventListener('click', () => restartTerminal());
   }
   if (terminalClearBtn) {
     terminalClearBtn.addEventListener('click', () => { if (termInstance) termInstance.clear(); });
-  }
-  if (sessionsToggleBtn) {
-    sessionsToggleBtn.addEventListener('click', (e) => {
-      if (e.target.closest('#new-session-btn')) return;
-      const section = document.getElementById('sidebar-sessions-section');
-      if (!section) return;
-      const isCollapsed = section.classList.toggle('collapsed');
-      sessionsToggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
-      try { localStorage.setItem('qcode-sessions-collapsed', String(isCollapsed)); } catch (_) {}
-    });
-    sessionsToggleBtn.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (e.target.closest('#new-session-btn')) return;
-        e.preventDefault();
-        sessionsToggleBtn.click();
-      }
-    });
   }
   if (sessionsRefreshBtn) {
     sessionsRefreshBtn.addEventListener('click', () => loadDelegatedSessionsTab());
@@ -1367,10 +1297,6 @@ function setupEventListeners() {
   }
 
   // Sidebar event listeners
-  const menuToggleBtn = document.getElementById('menu-toggle-btn');
-  if (menuToggleBtn) {
-    menuToggleBtn.addEventListener('click', toggleSidebar);
-  }
   const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
   if (sidebarCloseBtn) {
     sidebarCloseBtn.addEventListener('click', closeSidebar);
@@ -1378,21 +1304,6 @@ function setupEventListeners() {
   const sidebarOverlay = document.getElementById('sidebar-overlay');
   if (sidebarOverlay) {
     sidebarOverlay.addEventListener('click', closeMobileSidebar);
-  }
-  if (viewsToggleBtn) {
-    viewsToggleBtn.addEventListener('click', () => {
-      const section = document.getElementById('sidebar-views-section');
-      if (!section) return;
-      const isCollapsed = section.classList.toggle('collapsed');
-      viewsToggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
-      try { localStorage.setItem('qcode-views-collapsed', String(isCollapsed)); } catch (_) {}
-    });
-    viewsToggleBtn.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        viewsToggleBtn.click();
-      }
-    });
   }
   if (settingsBtn) {
     settingsBtn.addEventListener('click', openSettingsModal);
@@ -1783,9 +1694,14 @@ function switchTab(tab) {
   if (tab === 'stats') loadStatsTab();
   if (tab === 'sessions') loadDelegatedSessionsTab();
   updateLayoutUI();
-  updateActiveViewBadge();
   // Terminal fits/connects only once its panel is actually laid out.
   if (tab === 'terminal') openTerminal();
+  // Level-1 card: the file manager slides in from the left.
+  if (tab === 'files' && filesPanel) {
+    filesPanel.classList.remove('panel-enter');
+    void filesPanel.offsetWidth;
+    filesPanel.classList.add('panel-enter');
+  }
   closeMobileSidebar();
 }
 
@@ -1833,6 +1749,14 @@ function updateLayoutUI() {
     if (b.classList.contains('active')) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  if (cardFilesBtn) {
+    const on = state.activeTab === 'files';
+    cardFilesBtn.classList.toggle('active', on);
+    cardFilesBtn.setAttribute('aria-expanded', String(on));
+  }
+  if (railChatBtn) railChatBtn.classList.toggle('active', state.activeTab === 'chat');
+  if (railTerminalBtn) railTerminalBtn.classList.toggle('active', state.activeTab === 'terminal');
+  if (railSubagentsBtn) railSubagentsBtn.classList.toggle('active', state.activeTab === 'sessions');
 
   renderSessionTabs();
 }
@@ -5115,6 +5039,8 @@ function setFsViewMode(mode) {
   if (fsViewImage) fsViewImage.classList.toggle('hidden', mode !== 'image');
   if (fsViewBinary) fsViewBinary.classList.toggle('hidden', mode !== 'binary');
   if (fsViewEditor) fsViewEditor.classList.toggle('hidden', mode !== 'editor');
+  // No file open → no editor toolbar: the placeholder alone explains the state.
+  if (fsEditorToolbar) fsEditorToolbar.classList.toggle('hidden', !state.fsOpenPath);
   if (fsEditBtn) {
     fsEditBtn.textContent = mode === 'editor' ? 'Read' : 'Edit';
   }
@@ -5463,6 +5389,7 @@ function clearFsEditor() {
   if (fsRawBtn) fsRawBtn.classList.add('hidden');
   if (fsMdToggle) fsMdToggle.classList.add('hidden');
   updateFsHighlight();
+  renderFsTabs();
 }
 
 function fsTrackTab(path) {
@@ -8339,6 +8266,7 @@ function renderSessionTabs() {
   const q = (state.sessionsFilterText || '').toLowerCase().trim();
   if (q) list = list.filter(x => ((x.title||'') + ' ' + (x.workspace||'') + ' ' + x.id).toLowerCase().includes(q));
   list.sort((a, b) => ((state.pinned.includes(b.id)?1:0) - (state.pinned.includes(a.id)?1:0)));
+  updateActiveSessionCountBadge();
   if (list.length === 0) {
     sessionTabsContainer.innerHTML = q
       ? '<div class="session-list-empty">No sessions match “' + esc(q) + '”.</div>'
@@ -8346,7 +8274,6 @@ function renderSessionTabs() {
     return;
   }
   const pinIcon = (on) => `<svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-  updateActiveSessionCountBadge();
   sessionTabsContainer.innerHTML = list.map(session => {
     const isActive = session.id === state.sessionId;
     const isPinned = state.pinned.includes(session.id);
