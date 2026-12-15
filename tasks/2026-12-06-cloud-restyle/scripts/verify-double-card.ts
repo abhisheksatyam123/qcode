@@ -146,22 +146,35 @@ check.backToChat = await page.evaluate(() => ({
   filesCardInactive: !document.getElementById('card-files-btn')!.classList.contains('active'),
 }));
 
-// Files card is idempotent: clicking it while already in Files (with a file
-// open) must keep Files showing and keep that file open — never toggle away.
+// Files card: first click opens Files; clicking again while in Files
+// minimizes (collapses) the explorer tree but keeps the open file/editor;
+// a third click expands the tree again.
 await page.click('#card-files-btn');
 await page.waitForTimeout(700);
-await page.click('#card-files-btn');
-await page.waitForTimeout(700);
-check.filesCardKeepsFile = await page.evaluate(() => {
+const treeState = () => page.evaluate(() => {
   const q = (window as any).__qc;
+  const explorer = document.getElementById('files-explorer')!;
+  const browserPane = document.getElementById('fs-browser-pane')!.getBoundingClientRect();
+  const editorPane = document.getElementById('fs-editor-pane')!.getBoundingClientRect();
   return {
     panelVisible: !document.getElementById('files-panel')!.classList.contains('hidden'),
     cardActive: document.getElementById('card-files-btn')!.classList.contains('active'),
     openPath: q.state.fsOpenPath,
     mode: q.state.fsViewMode,
     editorHidden: document.getElementById('fs-view-editor')!.classList.contains('hidden'),
+    treeCollapsed: explorer.classList.contains('tree-collapsed'),
+    browserW: Math.round(browserPane.width),
+    editorW: Math.round(editorPane.width),
   };
 });
+check.filesOpened = await treeState();
+await page.click('#card-files-btn');
+await page.waitForTimeout(700);
+check.filesCardMinimized = await treeState();
+await page.screenshot({ path: OUT + '/' + THEME + '-cards-level1-minimized.png' });
+await page.click('#card-files-btn');
+await page.waitForTimeout(700);
+check.filesCardKeepsFile = await treeState();
 
 const assert = (name: string, ok: boolean) => { check['assert_' + name] = ok ? 'PASS' : 'FAIL'; };
 assert('initial_cards_closed', check.initial.railW === 60 && check.initial.cardsStacked && !check.initial.drawerActive && check.initial.drawerHidden && check.initial.mainX === 60);
@@ -173,7 +186,13 @@ assert('no_duplicates', check.clean.viewsGone && check.clean.brandGone && check.
 assert('file_open_toolbar', check.fileOpen.path === 'index.html' && check.fileOpen.toolbarVisible === true);
 assert('rail_terminal_chat', check.terminalViaRail.xterm && check.backToChat.mainVisible && check.backToChat.filesCardInactive);
 assert('files_card_keeps_open_file', check.filesCardKeepsFile.panelVisible && check.filesCardKeepsFile.cardActive
-  && check.filesCardKeepsFile.openPath === 'index.html' && check.filesCardKeepsFile.editorHidden === false);
+  && check.filesCardKeepsFile.openPath === 'index.html' && check.filesCardKeepsFile.editorHidden === false
+  && check.filesCardKeepsFile.treeCollapsed === false);
+assert('files_card_minimizes_explorer', check.filesOpened.treeCollapsed === false && check.filesOpened.browserW > 0
+  && check.filesCardMinimized.panelVisible && check.filesCardMinimized.treeCollapsed === true
+  && check.filesCardMinimized.browserW === 0 && check.filesCardMinimized.editorW > check.filesOpened.editorW + 100
+  && check.filesCardMinimized.openPath === 'index.html' && check.filesCardMinimized.mode === 'editor'
+  && check.filesCardMinimized.editorHidden === false);
 
 // Mobile viewport: drawer overlays with scrim; rail stays.
 await page.setViewportSize({ width: 390, height: 844 });

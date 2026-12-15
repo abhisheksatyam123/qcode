@@ -1164,9 +1164,9 @@ function setupEventListeners() {
   if (tabTerminalBtn) {
     tabTerminalBtn.addEventListener('click', () => switchTab('terminal'));
   }
-  // Card rail: level-0 card toggles the sessions drawer; level-1 card is an
-  // idempotent "open Files" (like Chat/Terminal) — clicking it while Files
-  // is already showing must never bounce away or close the open file.
+  // Card rail: level-0 card toggles the sessions drawer; level-1 card opens
+  // Files, and clicking it again while Files is showing minimizes (collapses)
+  // the file explorer tree — the open file/editor always stays put.
   if (cardSessionsBtn) {
     cardSessionsBtn.addEventListener('click', () => toggleSidebar());
   }
@@ -1174,7 +1174,10 @@ function setupEventListeners() {
     railBrandBtn.addEventListener('click', () => switchTab('chat'));
   }
   if (cardFilesBtn) {
-    cardFilesBtn.addEventListener('click', () => switchTab('files'));
+    cardFilesBtn.addEventListener('click', () => {
+      if (state.activeTab === 'files') toggleFsTree();
+      else switchTab('files');
+    });
   }
   if (railChatBtn) {
     railChatBtn.addEventListener('click', () => switchTab('chat'));
