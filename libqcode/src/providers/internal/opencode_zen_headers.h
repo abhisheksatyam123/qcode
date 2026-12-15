@@ -27,10 +27,10 @@ namespace providers {
 // (packages/core/src/app.ts). qcode mirrors the current stable release so the
 // free pool sees the same identity as the shipped client.
 inline constexpr const char* kOpenCodeZenChannel = "latest";
-inline constexpr const char* kOpenCodeZenVersion = "2.0.29";
+inline constexpr const char* kOpenCodeZenVersion = "2.4.4";
 inline constexpr const char* kOpenCodeZenClient = "cli";
 inline constexpr const char* kOpenCodeZenUserAgent =
-    "opencode/latest/2.0.29/cli";
+    "opencode/latest/2.4.4/cli";
 
 inline bool is_opencode_zen_url(const std::string& url_or_host) {
   return url_or_host.find("opencode.ai") != std::string::npos;

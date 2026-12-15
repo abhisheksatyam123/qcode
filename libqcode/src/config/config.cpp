@@ -114,10 +114,10 @@ static constexpr const char* kOpenRouterReferer = "https://opencode.ai/";
 // 400 ModelError or 410 ModelDeprecated. Live ids on a non-chat API (Jev /
 // SystemOne) are excluded too. Drop from the picker even if an old
 // opencode.json lists them. Keep this in sync with the live chat free pool
-// (verified 2026-11-03): big-pickle, beam-free, flint-40b-free,
-// mimo-v2.6-flash-free, nemotron-3.5-super-vl-free,
-// nemotron-3.5-lightning-free, deepseek-v4.1-flash-free,
-// glm-5.3-flash-free, pulse-alpha-free.
+// (verified 2026-12-15): big-pickle, mimo-v2.6-flash-free,
+// deepseek-v4.1-flash-free, iceman-free, nemotron-3.5-super-vl-free,
+// nemotron-3.5-lightning-free, hy4-flash-free, flint-v1.1-free,
+// subq-savant-1.4-free (responses), muse-ember-1.1-free (responses).
 // (jev-1.13-free is live but speaks the separate SystemOne API, not chat.)
 static bool zen_id_is_retired(const std::string& id) {
     static const std::unordered_set<std::string> kRetired{
@@ -137,6 +137,10 @@ static bool zen_id_is_retired(const std::string& id) {
         "ling-2.6-flash-free", "ling-3.0-flash-free",
         "ling-3.0-flash-fin-free", "ling-3.0-tiny-free",
         "ling-3.1-flash-free", "trinity-large-preview-free",
+        // Retired 2026-12-15: flint-40b-free answers 400 "Model is
+        // unavailable" (successor flint-v1.1-free); seaglass-alpha-free
+        // answers 410 ModelDeprecated.
+        "flint-40b-free", "seaglass-alpha-free",
         "muse-spark-1.2-contributor-free",
         "muse-spark-1.3-contributor-free",
         // Live, but SystemOne structured-decision models rather than chat.

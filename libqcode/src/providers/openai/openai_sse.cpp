@@ -265,7 +265,7 @@ void OpenAIStreamImpl::parse_sse_line(const std::string& line) {
               msg.find("RESOURCE_EXHAUSTED") != std::string::npos) {
             msg +=
                 "\n\n💡 Tip: Rate limit hit. Switch model via "
-                "`/model big-pickle`, `/model flint-40b-free`, or "
+                "`/model big-pickle`, `/model flint-v1.1-free`, or "
                 "`/model nemotron-3.5-lightning-free`.";
           }
           push_event(create_error_event(msg));

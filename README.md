@@ -93,6 +93,28 @@ pool: `/zen/v1` is the pay-as-you-go pool and answers a Go key with
 the free models return 429 `FreeUsageLimitError` and triggers a needless
 failover.
 
+OpenCode free models are the keyless `opencode` provider (Zen): qcode fills
+in `https://opencode.ai/zen/v1` when `baseURL` is omitted and sends
+`Bearer public` plus the OpenCode client headers, so no API key is needed.
+List them with explicit `cost` 0 and `tool_call: true` (limits/efforts from
+`GET https://opencode.ai/zen/v1/models`); the free pool verified 2026-12-15
+is `big-pickle`, `mimo-v2.6-flash-free`, `deepseek-v4.1-flash-free`,
+`iceman-free`, `nemotron-3.5-super-vl-free`, `nemotron-3.5-lightning-free`,
+`hy4-flash-free`, `flint-v1.1-free`, `subq-savant-1.4-free` and
+`muse-ember-1.1-free` (the last two are `responses` models; set
+`"protocol": "responses"` or qcode routes them automatically). Retired ids
+(`flint-40b-free`, `seaglass-alpha-free`, …) are dropped from the picker and
+old sessions are remapped onto live free ids.
+
+Direct use caveat (verified 2026-12-15 with mitmproxy captures of the real
+`opencode` CLI): the Zen gateway now answers 429 `FreeUsageLimitError`
+("Free models work in OpenCode") to every non-CLI client — including qcode's
+own OpenSSL transport, and exact header/body replays from Python, curl and
+Bun fetch — while the genuine `opencode` binary succeeds. Adding the models
+above makes them selectable, but turns will fail over until qcode's
+transport matches the CLI's connection fingerprint or a local `opencode`
+sidecar is used; use the free models in `opencode` itself meanwhile.
+
 ```jsonc
 {
   "provider": {

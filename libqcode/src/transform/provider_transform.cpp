@@ -41,13 +41,14 @@ static bool contains(std::string_view s, std::string_view sub) {
 
 bool is_reasoning_model_id(std::string_view model_id) {
   const auto id = to_lower(model_id);
-  static constexpr std::array<std::string_view, 21> kNeedles{
+  static constexpr std::array<std::string_view, 26> kNeedles{
       "muse-spark", "ox-alpha", "x-preview-f-free", "deepseek-v4",
       "gpt-5",      "grok",     "gemini-3",         "gemini-2.5",
       "thinking",   "kimi-k",   "claude",           "composer",
       "nemotron",   "fable",    "minimax",          "glm-5",
       "mimo",       "longcat",  "beam",             "exo",
-      "big-pickle",
+      "big-pickle", "muse-ember", "subq-savant",    "iceman",
+      "flint",      "hy4-flash",
   };
   return std::ranges::any_of(
       kNeedles, [&](std::string_view needle) { return id.find(needle) != std::string::npos; });
@@ -222,10 +223,11 @@ std::string zen_wire_model_id(std::string model_id) {
   const std::string id = to_lower(model_id);
   // Retired Zen ids answer 400 ModelError / 410 ModelDeprecated. Snap them
   // onto ids the current free pool accepts so old sessions and configs keep
-  // working. Live chat free pool (GET /zen/v1/models, 2026-11-03):
-  //   big-pickle, beam-free, flint-40b-free, mimo-v2.6-flash-free,
-  //   nemotron-3.5-super-vl-free, nemotron-3.5-lightning-free,
-  //   deepseek-v4.1-flash-free, glm-5.3-flash-free, pulse-alpha-free.
+  // working. Live chat free pool (GET /zen/v1/models, 2026-12-15):
+  //   big-pickle, mimo-v2.6-flash-free, deepseek-v4.1-flash-free,
+  //   iceman-free, nemotron-3.5-super-vl-free, nemotron-3.5-lightning-free,
+  //   hy4-flash-free, flint-v1.1-free, subq-savant-1.4-free (responses),
+  //   muse-ember-1.1-free (responses).
   // (jev-1.13-free uses the separate SystemOne API and is not chat.)
   if (contains(id, "ox-alpha") || contains(id, "ox alpha") ||
       contains(id, "x-preview-f-free") || contains(id, "x-preview-f")) {
@@ -254,8 +256,13 @@ std::string zen_wire_model_id(std::string model_id) {
     return "deepseek-v4.1-flash-free";
   }
   if (contains(id, "longcat-2.0") || contains(id, "longcat-2.5")) {
-    return "flint-40b-free";
+    return "flint-v1.1-free";
   }
+  // flint-40b-free retired 2026-12-15 (400 unavailable); its successor is
+  // flint-v1.1-free. seaglass-alpha-free retired the same day (410) with no
+  // named successor, so old sessions land on the generic free model.
+  if (contains(id, "flint-40b")) return "flint-v1.1-free";
+  if (contains(id, "seaglass")) return "big-pickle";
   if (contains(id, "nemotron-3-super")) {
     return "nemotron-3.5-lightning-free";
   }

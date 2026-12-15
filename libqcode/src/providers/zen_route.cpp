@@ -53,7 +53,10 @@ ModelRoute zen_model_route(const std::string& model_id) {
 
   // crouton-alpha is Responses-only upstream: on /chat/completions the
   // gateway drops the reasoning summary, so the TUI shows no thinking.
-  if (contains(id, "muse-spark") || contains(id, "grok") ||
+  // muse-ember-1.1-free and subq-savant-1.4-free (free pool, 2026-12-15)
+  // likewise declare recommended_api=responses in /zen/v1/models.
+  if (contains(id, "muse-spark") || contains(id, "muse-ember") ||
+      contains(id, "subq-savant") || contains(id, "grok") ||
       contains(id, "crouton") || bare.rfind("gpt-", 0) == 0) {
     route.protocol = WireProtocol::kResponses;
     route.path = "/responses";
