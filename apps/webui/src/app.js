@@ -2330,8 +2330,12 @@ function applySessionEdit(sid, { title, workspace }) {
       renderFsBreadcrumb('');
       if (state.activeTab === 'files') loadFilesTab({ force: true });
       if (termSessionId === sid) {
-        if (state.activeTab === 'terminal') connectTerminal(sid);
-        else {
+        if (state.activeTab === 'terminal') {
+          // Kill the old shell so the replacement starts at the new root,
+          // then reconnect the view to it.
+          restartTerminal();
+        } else {
+          fetch('/session/' + encodeURIComponent(sid) + '/terminal/kill', { method: 'POST' }).catch(() => {});
           termSessionId = null;
           if (terminalCwd) terminalCwd.textContent = state.sessionWorkspace || '';
         }
