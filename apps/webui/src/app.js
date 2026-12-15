@@ -279,7 +279,7 @@ function openSettingsModal() {
   modal.classList.remove('hidden');
   modal.classList.add('active');
   const btn = settingsOpenerBtn();
-  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.classList.add('active'); }
   const closeBtn = document.getElementById('settings-modal-close');
   if (closeBtn) closeBtn.focus();
 }
@@ -292,6 +292,7 @@ function closeSettingsModal() {
   const btn = settingsOpenerBtn();
   if (btn) {
     btn.setAttribute('aria-expanded', 'false');
+    btn.classList.remove('active');
     if (typeof btn.focus === 'function') btn.focus({ preventScroll: true });
   }
 }

@@ -66,6 +66,14 @@ const settingsState = () => page.evaluate(() => {
     widthSegActive: document.querySelector('.settings-seg-btn[data-chat-width].active')?.getAttribute('data-chat-width'),
     activitySegActive: document.querySelector('.settings-seg-btn[data-activity-view].active')?.getAttribute('data-activity-view'),
     insideModal: document.getElementById('settings-modal')!.contains(document.activeElement),
+    railBtn: (() => {
+      const r = rail.getBoundingClientRect();
+      const cs = getComputedStyle(rail);
+      return { w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, borderW: parseInt(cs.borderTopWidth, 10), active: rail.classList.contains('active') };
+    })(),
+    titleIconBg: getComputedStyle(document.querySelector('.settings-title-icon')!).backgroundColor,
+    navFoot: !!document.querySelector('.settings-nav-foot') && (document.querySelector('.settings-nav-foot') as HTMLElement).offsetParent !== null,
+    modelIcon: !!document.querySelector('.settings-model-icon'),
   };
 });
 const openSettings = async () => {
@@ -150,7 +158,7 @@ check.clear = { dialogs, stillOpen: clearDismissed.open };
 await page.keyboard.press('Escape');
 await page.waitForTimeout(350);
 const closed = await settingsState();
-check.closed = { open: closed.open, focusedId: closed.focusedId, railExpanded: closed.railExpanded };
+check.closed = { open: closed.open, focusedId: closed.focusedId, railExpanded: closed.railExpanded, railBtnActive: closed.railBtn.active };
 
 // Switch button: closes settings, opens the model picker.
 await openSettings();
@@ -222,7 +230,10 @@ assert('chat_width_applies', widthAfter.chatMax === '1200px' && widthAfter.width
 assert('activity_applies', activityAfter.activityView === 'inline' && activityAfter.activitySegActive === 'inline');
 assert('provider_switches', provAfter.provider && provAfter.provider !== '' && check.provider.modelText!.length > 3);
 assert('clear_asks_first', dialogs >= 1 && clearDismissed.open === true);
-assert('escape_closes_restores_focus', closed.open === false && closed.focusedId === 'rail-settings-btn' && closed.railExpanded === 'false');
+assert('escape_closes_restores_focus', closed.open === false && closed.focusedId === 'rail-settings-btn' && closed.railExpanded === 'false' && closed.railBtn.active === false);
+assert('settings_button_tile', opened.railBtn.w >= 44 && opened.railBtn.h >= 40 && opened.railBtn.borderW >= 1
+  && opened.railBtn.bg !== 'rgba(0, 0, 0, 0)' && opened.railBtn.active === true);
+assert('card_polish_present', opened.titleIconBg !== 'rgba(0, 0, 0, 0)' && opened.navFoot === true && opened.modelIcon === true);
 assert('switch_opens_picker', check.switchPicker.settingsOpen === false && check.switchPicker.pickerActive === true);
 assert('theme_opens_picker', check.themePicker.settingsOpen === false && check.themePicker.pickerActive === true);
 assert('prompt_opens_viewer', check.promptViewer.settingsOpen === false && check.promptViewer.pickerActive === true);
