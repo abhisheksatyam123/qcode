@@ -260,11 +260,32 @@
   <div id="settings-modal" class="settings-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="settings-modal-card">
       <div class="settings-modal-header">
-        <span id="settings-modal-title" class="settings-modal-title">Settings</span>
+        <div class="settings-modal-heading">
+          <span id="settings-modal-title" class="settings-modal-title">
+            <span class="settings-title-icon" aria-hidden="true"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2 2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2 2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0 .33 1.82H17a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            Settings
+          </span>
+          <span class="settings-modal-subtitle">Preferences for this session and browser</span>
+        </div>
         <button type="button" class="modal-close-btn" id="settings-modal-close" aria-label="Close settings">&times;</button>
       </div>
       <div class="settings-modal-body">
-        <section class="settings-section" aria-labelledby="settings-sec-model">
+        <nav class="settings-nav" aria-label="Settings sections">
+          <button type="button" class="settings-nav-btn active" data-settings-target="settings-section-model" aria-current="true">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+            Model
+          </button>
+          <button type="button" class="settings-nav-btn" data-settings-target="settings-section-appearance">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
+            Appearance
+          </button>
+          <button type="button" class="settings-nav-btn" data-settings-target="settings-section-session">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Session
+          </button>
+        </nav>
+        <div class="settings-content" id="settings-content">
+        <section class="settings-section" id="settings-section-model" aria-labelledby="settings-sec-model">
           <h3 class="settings-section-title" id="settings-sec-model">Model</h3>
           <div class="settings-model-card">
             <div class="settings-model-text" id="settings-active-model-display">No model selected</div>
@@ -272,37 +293,45 @@
           </div>
           <div class="settings-field-hint">Type <code>/model &lt;name&gt;</code> in the prompt bar to switch at any time.</div>
 
-          <div class="settings-field-group">
-            <label for="provider-select" class="settings-field-label">Provider</label>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <label for="provider-select" class="settings-field-label">Provider</label>
+            </div>
             <div class="control-group"><select id="provider-select"></select></div>
           </div>
 
-          <div class="settings-field-group">
-            <label for="reasoning-select" class="settings-field-label">Reasoning effort</label>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <label for="reasoning-select" class="settings-field-label">Reasoning effort</label>
+              <span class="settings-field-hint">Options follow the active model's thinking support.</span>
+            </div>
             <div class="control-group">
               <select id="reasoning-select" title="Reasoning effort. Off hides the thinking trace."></select>
             </div>
-            <div class="settings-field-hint">Options follow the active model's thinking support.</div>
           </div>
 
-          <div class="settings-field-group">
-            <span class="settings-field-label">System prompt</span>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-field-label">System prompt</span>
+              <span class="settings-field-hint">See the exact prompt this session sends, including loaded instructions.</span>
+            </div>
             <button type="button" class="settings-action-link" id="settings-view-prompt-btn">View system prompt</button>
-            <div class="settings-field-hint">See the exact prompt this session sends, including loaded instructions.</div>
           </div>
         </section>
 
-        <section class="settings-section" aria-labelledby="settings-sec-appearance">
+        <section class="settings-section" id="settings-section-appearance" aria-labelledby="settings-sec-appearance">
           <h3 class="settings-section-title" id="settings-sec-appearance">Appearance</h3>
-          <div class="settings-field-group">
-            <label for="theme-select" class="settings-field-label">Theme</label>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <label for="theme-select" class="settings-field-label">Theme</label>
+              <span class="settings-field-hint">Changes UI colors and syntax highlighting.</span>
+            </div>
             <div class="control-group">
               <button type="button" id="theme-select" class="theme-select-btn" title="Choose color theme" aria-haspopup="listbox">
                 <span id="theme-select-label">QCode Pop</span>
                 <svg class="theme-select-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
               </button>
             </div>
-            <div class="settings-field-hint">Changes UI colors and syntax highlighting.</div>
           </div>
 
           <div class="settings-field-group">
@@ -320,17 +349,19 @@
             <div class="settings-field-hint" id="chat-width-hint">Maximum width of the conversation and prompt bar. Drag to the far right for full width.</div>
           </div>
 
-          <div class="settings-field-group">
-            <span class="settings-field-label" id="activity-view-label">Agent activity</span>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-field-label" id="activity-view-label">Agent activity</span>
+              <span class="settings-field-hint">Cloud folds reasoning and tool calls into one badge above each answer. Inline shows them in the chat.</span>
+            </div>
             <div class="settings-segmented settings-segmented-2" role="group" aria-labelledby="activity-view-label">
               <button type="button" class="settings-seg-btn" data-activity-view="cloud">Cloud</button>
               <button type="button" class="settings-seg-btn" data-activity-view="inline">Inline</button>
             </div>
-            <div class="settings-field-hint">Cloud folds reasoning and tool calls into one badge above each answer. Inline shows them in the chat.</div>
           </div>
         </section>
 
-        <section class="settings-section settings-section-danger" aria-labelledby="settings-sec-session">
+        <section class="settings-section settings-section-danger" id="settings-section-session" aria-labelledby="settings-sec-session">
           <h3 class="settings-section-title" id="settings-sec-session">Session</h3>
           <div class="settings-danger-row">
             <div class="settings-danger-text">
@@ -340,6 +371,7 @@
             <button type="button" id="settings-clear-chat-btn" class="settings-danger-btn">Clear</button>
           </div>
         </section>
+        </div>
       </div>
     </div>
   </div>

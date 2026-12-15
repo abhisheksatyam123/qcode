@@ -264,15 +264,21 @@ function updateComposerModelLabel() {
   composerModelBtn.classList.remove('hidden');
 }
 
+// The rail gear button is the opener (there is no #settings-btn anymore).
+function settingsOpenerBtn() {
+  return document.getElementById('rail-settings-btn') || document.getElementById('settings-btn');
+}
+
 function openSettingsModal() {
   const modal = document.getElementById('settings-modal');
-  const btn = document.getElementById('settings-btn');
   if (!modal) return;
   updateSettingsModalModelInfo();
   syncThemeSelectLabel();
   syncActivityViewButtons();
+  resetSettingsNav();
   modal.classList.remove('hidden');
   modal.classList.add('active');
+  const btn = settingsOpenerBtn();
   if (btn) btn.setAttribute('aria-expanded', 'true');
   const closeBtn = document.getElementById('settings-modal-close');
   if (closeBtn) closeBtn.focus();
@@ -280,12 +286,14 @@ function openSettingsModal() {
 
 function closeSettingsModal() {
   const modal = document.getElementById('settings-modal');
-  const btn = document.getElementById('settings-btn');
   if (!modal) return;
   modal.classList.remove('active');
   modal.classList.add('hidden');
-  if (btn) btn.setAttribute('aria-expanded', 'false');
-  if (btn && typeof btn.focus === 'function') btn.focus();
+  const btn = settingsOpenerBtn();
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    if (typeof btn.focus === 'function') btn.focus({ preventScroll: true });
+  }
 }
 
 function toggleFsTree() {
@@ -454,6 +462,53 @@ document.querySelectorAll('.settings-seg-btn[data-activity-view]').forEach((b) =
     renderMessages();
   });
 });
+
+// Settings section nav: click scrolls the pane; scrolling spies the section.
+function setActiveSettingsNav(targetId) {
+  document.querySelectorAll('.settings-nav-btn').forEach((b) => {
+    const on = b.dataset.settingsTarget === targetId;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
+}
+function resetSettingsNav() {
+  const content = document.getElementById('settings-content');
+  if (content) content.scrollTop = 0;
+  setActiveSettingsNav('settings-section-model');
+}
+let settingsNavSuppressUntil = 0;
+document.querySelectorAll('.settings-nav-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const content = document.getElementById('settings-content');
+    const sec = document.getElementById(btn.dataset.settingsTarget || '');
+    if (!content || !sec) return;
+    setActiveSettingsNav(btn.dataset.settingsTarget);
+    // Spy updates during the smooth scroll would flip the active item back
+    // to whichever section the pane passes through (or clamp short of).
+    settingsNavSuppressUntil = Date.now() + 900;
+    content.scrollTo({ top: Math.max(0, sec.offsetTop - 8), behavior: 'smooth' });
+  });
+});
+{
+  const content = document.getElementById('settings-content');
+  let spyTicking = false;
+  if (content) content.addEventListener('scroll', () => {
+    if (Date.now() < settingsNavSuppressUntil) return;
+    if (spyTicking) return;
+    spyTicking = true;
+    requestAnimationFrame(() => {
+      spyTicking = false;
+      const secs = ['settings-section-model', 'settings-section-appearance', 'settings-section-session']
+        .map((id) => document.getElementById(id)).filter(Boolean);
+      let current = secs[0];
+      for (const sec of secs) {
+        if (sec.offsetTop - 60 <= content.scrollTop) current = sec;
+      }
+      if (current) setActiveSettingsNav(current.id);
+    });
+  }, { passive: true });
+}
 const modalOverlay = document.getElementById('modal-overlay');
 // One backdrop-click handler for every modal. Modals used to add their own
 // listener on each open and only remove it on a backdrop click, so every
@@ -463,7 +518,8 @@ const streamStatusEl = document.getElementById('stream-status');
 // Last element focused outside the modal, restored when the modal closes.
 let modalReturnFocus = null;
 document.addEventListener('focusin', (e) => {
-  if (!modalOverlay.contains(e.target)) modalReturnFocus = e.target;
+  const inSettings = settingsModal && settingsModal.contains(e.target);
+  if (!modalOverlay.contains(e.target) && !inSettings) modalReturnFocus = e.target;
 }, true);
 // Keep Tab / Shift+Tab cycling inside an open modal (focus trap), and let Esc
 // close the modal from any control inside it, not only from its text input.
@@ -484,11 +540,16 @@ document.addEventListener('keydown', (e) => {
     }
   }
   if (e.key !== 'Tab' || !isModalOpen()) return;
-  const focusables = [...modalOverlay.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')];
+  // Trap inside whichever modal is actually open (Settings has its own
+  // overlay; the shared #modal-overlay is empty while Settings is up).
+  const trapContainers = [];
+  if (settingsModal && !settingsModal.classList.contains('hidden')) trapContainers.push(settingsModal);
+  if (modalOverlay.classList.contains('active')) trapContainers.push(modalOverlay);
+  const focusables = trapContainers.flatMap((c) => [...c.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]);
   if (!focusables.length) { e.preventDefault(); return; }
   const first = focusables[0];
   const last = focusables[focusables.length - 1];
-  const inside = modalOverlay.contains(document.activeElement);
+  const inside = trapContainers.some((c) => c.contains(document.activeElement));
   if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
 }, true);
