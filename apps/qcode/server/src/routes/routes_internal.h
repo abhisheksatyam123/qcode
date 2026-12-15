@@ -114,5 +114,9 @@ void register_session_ops_routes(
 void register_fs_routes(
     httplib::Server& svr);
 
+void register_terminal_routes(
+    httplib::Server& svr,
+    const std::string& default_workspace);
+
 }  // namespace server
 }  // namespace qcode

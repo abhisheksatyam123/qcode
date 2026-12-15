@@ -261,6 +261,7 @@ int qcode::app::run_server(int argc, char* argv[]) {
 
     LOG_INFO("Server stopping, signalling active sessions...");
     qcode::server::shutdown_active_sessions();
+    qcode::server::shutdown_terminals();
     qcode::TaskTool::shutdown_background(std::chrono::seconds(3));
     qcode::session_title::shutdown(std::chrono::seconds(2));
     std::this_thread::sleep_for(std::chrono::milliseconds(200));

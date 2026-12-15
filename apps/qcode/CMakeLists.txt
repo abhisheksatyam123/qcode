@@ -49,6 +49,7 @@ add_library(qcode-frontend-server STATIC
     server/src/routes/route_session_ops.cpp
     server/src/routes/session_runtime.cpp
     server/src/routes/route_fs.cpp
+    server/src/routes/route_terminal.cpp
     server/src/bus_json_codec.cpp
     server/src/http_utils.cpp
     server/src/workspace_fs.cpp

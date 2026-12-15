@@ -653,6 +653,7 @@ export const PALETTE_COMMANDS = [
   { id: 'stats_open',          label: 'Session Stats',            sublabel: 'Alt+3',         category: 'View' },
   { id: 'prompt_view',         label: 'View system prompt',       sublabel: '/prompt',       category: 'View' },
   { id: 'sessions_open',       label: 'Sessions & Subagents',     sublabel: 'Alt+4',         category: 'View' },
+  { id: 'terminal_open',       label: 'Terminal',                 sublabel: 'Alt+5',         category: 'View' },
   { id: 'theme_select',        label: 'Switch Theme',             sublabel: '/theme',        category: 'Appearance' },
   { id: 'help',                label: 'Help & Shortcuts',         sublabel: '/help',         category: 'General' },
 ];

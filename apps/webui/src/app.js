@@ -239,7 +239,7 @@ function restoreSidebarState() {
 function updateActiveViewBadge() {
   const badge = document.getElementById('active-view-badge');
   if (!badge) return;
-  const map = { chat: 'Chat', files: 'Files', stats: 'Stats', sessions: 'Subagents' };
+  const map = { chat: 'Chat', files: 'Files', terminal: 'Terminal', stats: 'Stats', sessions: 'Subagents' };
   badge.textContent = map[state.activeTab] || 'Chat';
 }
 
@@ -414,7 +414,7 @@ const state = {
   sessionTitle: '',
   sessionWorkspace: '',
   // UI Tabs & layout state
-  activeTab: 'chat', // 'chat' | 'files' | 'stats' | 'sessions'
+  activeTab: 'chat', // 'chat' | 'files' | 'terminal' | 'stats' | 'sessions'
   parentSessionId: null,
   agentMode: 'normal',
   layoutMode: 'tab', // 'tab' or 'split'
@@ -623,6 +623,13 @@ const statsContent = document.getElementById('stats-content');
 const statsRefreshBtn = document.getElementById('stats-refresh-btn');
 const statsCopyBtn = document.getElementById('stats-copy-btn');
 const tabFilesBtn = document.getElementById('tab-files-btn');
+const tabTerminalBtn = document.getElementById('tab-terminal-btn');
+const terminalPanel = document.getElementById('terminal-panel');
+const terminalMount = document.getElementById('terminal-mount');
+const terminalEmpty = document.getElementById('terminal-empty');
+const terminalCwd = document.getElementById('terminal-cwd');
+const terminalRestartBtn = document.getElementById('terminal-restart-btn');
+const terminalClearBtn = document.getElementById('terminal-clear-btn');
 const tabSessionsBtn = document.getElementById('tab-sessions-btn');
 const sessionsPanel = document.getElementById('sessions-panel');
 const sessionsContent = document.getElementById('sessions-content');
@@ -1175,6 +1182,15 @@ function setupEventListeners() {
   if (tabSessionsBtn) {
     tabSessionsBtn.addEventListener('click', () => switchTab('sessions'));
   }
+  if (tabTerminalBtn) {
+    tabTerminalBtn.addEventListener('click', () => switchTab('terminal'));
+  }
+  if (terminalRestartBtn) {
+    terminalRestartBtn.addEventListener('click', () => restartTerminal());
+  }
+  if (terminalClearBtn) {
+    terminalClearBtn.addEventListener('click', () => { if (termInstance) termInstance.clear(); });
+  }
   if (sessionsToggleBtn) {
     sessionsToggleBtn.addEventListener('click', (e) => {
       if (e.target.closest('#new-session-btn')) return;
@@ -1456,12 +1472,13 @@ function setupEventListeners() {
       toggleThinking();
       return;
     }
-    if (e.altKey && !mod && (key === '1' || key === '2' || key === '3' || key === '4')) {
+    if (e.altKey && !mod && (key === '1' || key === '2' || key === '3' || key === '4' || key === '5')) {
       e.preventDefault();
       if (key === '1') switchTab('chat');
       else if (key === '2') { switchTab('files'); switchFilesSubtab('git'); }
       else if (key === '3') switchTab('stats');
-      else switchTab('sessions');
+      else if (key === '4') switchTab('sessions');
+      else switchTab('terminal');
       return;
     }
     if ((key === 'b' || key === 'B') && !mod && !e.altKey) {
@@ -1767,6 +1784,8 @@ function switchTab(tab) {
   if (tab === 'sessions') loadDelegatedSessionsTab();
   updateLayoutUI();
   updateActiveViewBadge();
+  // Terminal fits/connects only once its panel is actually laid out.
+  if (tab === 'terminal') openTerminal();
   closeMobileSidebar();
 }
 
@@ -1779,7 +1798,8 @@ function updateLayoutUI() {
   if (filesPanel) filesPanel.classList.add('hidden');
   if (statsPanel) statsPanel.classList.add('hidden');
   if (sessionsPanel) sessionsPanel.classList.add('hidden');
-  [tabChatBtn, tabFilesBtn, tabSessionsBtn].forEach(b => {
+  if (terminalPanel) terminalPanel.classList.add('hidden');
+  [tabChatBtn, tabFilesBtn, tabTerminalBtn, tabSessionsBtn].forEach(b => {
     if (b) b.classList.remove('active');
   });
 
@@ -1799,19 +1819,296 @@ function updateLayoutUI() {
   } else if (state.activeTab === 'files') {
     if (filesPanel) filesPanel.classList.remove('hidden');
     if (tabFilesBtn) tabFilesBtn.classList.add('active');
+  } else if (state.activeTab === 'terminal') {
+    if (terminalPanel) terminalPanel.classList.remove('hidden');
+    if (tabTerminalBtn) tabTerminalBtn.classList.add('active');
   } else if (state.activeTab === 'stats') {
     if (statsPanel) statsPanel.classList.remove('hidden');
   } else if (state.activeTab === 'sessions') {
     if (sessionsPanel) sessionsPanel.classList.remove('hidden');
     if (tabSessionsBtn) tabSessionsBtn.classList.add('active');
   }
-  [tabChatBtn, tabFilesBtn, tabSessionsBtn].forEach(b => {
+  [tabChatBtn, tabFilesBtn, tabTerminalBtn, tabSessionsBtn].forEach(b => {
     if (!b) return;
     if (b.classList.contains('active')) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
 
   renderSessionTabs();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TERMINAL VIEW
+//  One interactive PTY shell per chat session (server route_terminal.cpp):
+//  output streams down as NDJSON over fetch, keystrokes/resize go up as
+//  POSTs. The shell lives server-side, so switching views or sessions
+//  never loses it; the server replays its recent output on reconnect.
+// ═══════════════════════════════════════════════════════════════════
+let termInstance = null;
+let termFit = null;
+let termSessionId = null;
+let termAbort = null;
+let termGen = 0;
+let termDead = false;
+let termConnecting = false;
+let termStreamReady = false;
+let termGotOutput = false;
+let termFirstInputWaited = false;
+let termLastSize = { cols: 0, rows: 0 };
+
+function termCssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function xtermTheme() {
+  const v = (n, fb) => termCssVar(n) || fb;
+  const accent = v('--accent', '#8ea2ff');
+  return {
+    background: v('--bg', '#0b0d12'),
+    foreground: v('--text', '#e6e9f0'),
+    cursor: accent,
+    cursorAccent: v('--bg', '#0b0d12'),
+    // Translucent accent when the token is a plain hex colour.
+    selectionBackground: /^#[0-9a-f]{6}$/i.test(accent) ? accent + '55' : accent,
+    black: v('--bg', '#0b0d12'),
+    red: v('--danger', '#f87171'),
+    green: v('--success', '#4ade80'),
+    yellow: v('--warning', '#fbbf24'),
+    blue: v('--blue', '#7cc4ff'),
+    magenta: accent,
+    cyan: v('--blue', '#7cc4ff'),
+    white: v('--text', '#e6e9f0'),
+    brightBlack: v('--muted', '#9aa2b2'),
+    brightRed: v('--danger', '#f87171'),
+    brightGreen: v('--success', '#4ade80'),
+    brightYellow: v('--warning', '#fbbf24'),
+    brightBlue: v('--blue', '#7cc4ff'),
+    brightMagenta: accent,
+    brightCyan: v('--blue', '#7cc4ff'),
+    brightWhite: v('--text', '#ffffff'),
+  };
+}
+
+function refreshTerminalTheme() {
+  if (termInstance) termInstance.options.theme = xtermTheme();
+}
+
+function fitTerminal(notify) {
+  if (!termInstance || !terminalMount || terminalMount.offsetWidth < 10 || terminalMount.offsetHeight < 10) return null;
+  try { if (termFit) termFit.fit(); } catch (_) {}
+  const size = { cols: termInstance.cols, rows: termInstance.rows };
+  if (notify && termSessionId && (size.cols !== termLastSize.cols || size.rows !== termLastSize.rows)) {
+    termLastSize = size;
+    fetch(`/session/${encodeURIComponent(termSessionId)}/terminal/resize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(size),
+    }).catch(() => {});
+  }
+  return size;
+}
+
+function ensureTerminal() {
+  if (termInstance) return true;
+  if (!window.Terminal) return false;
+  termInstance = new Terminal({
+    theme: xtermTheme(),
+    fontFamily: termCssVar('--font-mono') || 'monospace',
+    fontSize: 13,
+    cursorBlink: true,
+    scrollback: 5000,
+  });
+  if (window.FitAddon) {
+    termFit = new FitAddon.FitAddon();
+    termInstance.loadAddon(termFit);
+  }
+  termInstance.open(terminalMount);
+  termInstance.onData((data) => sendTerminalInput(data));
+  new ResizeObserver(() => fitTerminal(true)).observe(terminalMount);
+  terminalMount.addEventListener('click', () => termInstance.focus());
+  return true;
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  const CHUNK = 8192;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(bin);
+}
+
+let termInputChain = Promise.resolve();
+
+function sendTerminalInput(data) {
+  const sid = termSessionId;
+  if (!sid || !data) return;
+  const body = JSON.stringify({ data: bytesToBase64(new TextEncoder().encode(data)) });
+  // Serialize keystrokes: concurrent POSTs could land out of order.
+  termInputChain = termInputChain.then(() => postTerminalInput(sid, body)).catch(() => {});
+}
+
+async function postTerminalInput(sid, body) {
+  const post = () => fetch(`/session/${encodeURIComponent(sid)}/terminal/input`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+  });
+  {
+    for (let n = 0; n < 3; n++) {
+      if (!termStreamReady) {
+        if (termConnecting) {
+          // A connect is in flight (initial open, restart, respawn): wait
+          // for its stream instead of writing into the dying shell.
+          for (let i = 0; i < 40 && termConnecting && termSessionId === sid; i++) {
+            await new Promise(r => setTimeout(r, 50));
+          }
+        } else if (termSessionId === sid) {
+          if (!(await connectTerminal(sid))) return;  // server has no terminal
+        }
+      }
+      if (!termGotOutput && !termFirstInputWaited && termSessionId === sid) {
+        // Just spawned: hold the first keystrokes until the shell's first
+        // output (its prompt) lands, so the tty echo cannot ghost ahead
+        // of the prompt. Bounded: a silent prompt must not stall typing.
+        termFirstInputWaited = true;
+        for (let i = 0; i < 80 && !termGotOutput && termSessionId === sid; i++) {
+          await new Promise(r => setTimeout(r, 25));
+        }
+      }
+      if (termSessionId !== sid) return;
+      let r;
+      try { r = await post(); } catch (_) { return; }
+      if (r.status === 409) { termDead = true; termStreamReady = false; continue; }
+      return;
+    }
+  }
+}
+
+function scheduleTermReconnect(sid, gen) {
+  setTimeout(() => {
+    if (gen === termGen && termSessionId === sid && state.activeTab === 'terminal') connectTerminal(sid);
+  }, 1000);
+}
+
+function handleTermLine(line, sid, gen) {
+  if (!line.trim()) return;
+  let msg;
+  try { msg = JSON.parse(line); } catch (_) { return; }
+  if (msg.type === 'output' && msg.data) {
+    termGotOutput = true;
+    termInstance.write(base64ToBytes(msg.data));
+  } else if (msg.type === 'exit') {
+    termDead = true;
+    termStreamReady = false;
+    const code = (typeof msg.code === 'number' && msg.code >= 0) ? ` (code ${msg.code})` : '';
+    termInstance.writeln(`\r\n[process exited${code}; type or press Restart for a new shell]`);
+  }
+}
+
+// Connects the stream for `sid`; resolves true once it is open (the
+// reader loop then continues in the background), false when unavailable.
+function connectTerminal(sid) {
+  const gen = ++termGen;
+  if (termAbort) termAbort.abort();
+  const ctrl = new AbortController();
+  termAbort = ctrl;
+  termSessionId = sid;
+  termDead = false;
+  termConnecting = true;
+  termStreamReady = false;
+  termGotOutput = false;
+  termFirstInputWaited = false;
+  const sess = state.openSessions.find(s => s.id === sid);
+  if (terminalCwd) terminalCwd.textContent = (sess && sess.workspace) || '';
+  termInstance.reset();
+  const size = fitTerminal(false) || { cols: 80, rows: 24 };
+  termLastSize = size;
+  return (async () => {
+    let res;
+    try {
+      res = await fetch(`/session/${encodeURIComponent(sid)}/terminal/stream?cols=${size.cols}&rows=${size.rows}`, { signal: ctrl.signal });
+    } catch (_) {
+      if (gen === termGen) {
+        termConnecting = false;
+        if (!ctrl.signal.aborted) scheduleTermReconnect(sid, gen);
+      }
+      return false;
+    }
+    if (gen !== termGen) return false;
+    if (!res.ok || !res.body) {
+      termConnecting = false;
+      termDead = true;
+      termInstance.writeln(`\r\n[terminal unavailable (server ${res.status}); restart qcode serve with a current build]`);
+      return false;
+    }
+    termConnecting = false;
+    termStreamReady = true;
+    (async () => {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (gen !== termGen) return;
+            handleTermLine(line, sid, gen);
+          }
+        }
+      } catch (_) {}
+      if (gen === termGen) {
+        termStreamReady = false;
+        if (!termDead && !ctrl.signal.aborted) scheduleTermReconnect(sid, gen);
+      }
+    })();
+    return true;
+  })();
+}
+
+async function openTerminal() {
+  const sid = state.sessionId;
+  const session = sid ? state.openSessions.find(s => s.id === sid) : null;
+  if (terminalEmpty) terminalEmpty.classList.toggle('hidden', !!session);
+  if (terminalMount) terminalMount.classList.toggle('hidden', !session);
+  if (!session) {
+    termGen++;
+    if (termAbort) termAbort.abort();
+    termSessionId = null;
+    if (terminalCwd) terminalCwd.textContent = '';
+    return;
+  }
+  if (!ensureTerminal()) {
+    showToast('Terminal library failed to load', 'error');
+    return;
+  }
+  if (termSessionId !== sid) await connectTerminal(sid);
+  else fitTerminal(true);
+  refreshTerminalTheme();
+  requestAnimationFrame(() => { fitTerminal(true); if (termInstance) termInstance.focus(); });
+}
+
+async function restartTerminal() {
+  const sid = termSessionId || state.sessionId;
+  if (!sid) return;
+  try {
+    await fetch(`/session/${encodeURIComponent(sid)}/terminal/kill`, { method: 'POST' });
+  } catch (_) {}
+  if (!ensureTerminal()) return;
+  termDead = false;
+  await connectTerminal(sid);
+  requestAnimationFrame(() => { if (termInstance) termInstance.focus(); });
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -2333,7 +2630,7 @@ function handleHelpCommand() {
         <div class="help-row"><kbd>Ctrl</kbd>+<kbd>N</kbd><span>New session</span></div>
         <div class="help-row"><kbd>Ctrl</kbd>+<kbd>B</kbd><span>Toggle sidebar</span></div>
         <div class="help-row"><kbd>Alt</kbd>+<kbd>F</kbd><span>Toggle file tree</span></div>
-        <div class="help-row"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>4</kbd><span>Chat / Files / Stats / Subagents</span></div>
+        <div class="help-row"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd><span>Chat / Files / Stats / Subagents / Terminal</span></div>
         <div class="help-row"><kbd>?</kbd><span>Show this help (when not typing)</span></div>
         <div class="help-row"><kbd>/agent</kbd><span>Normal / Orchestrator</span></div>
         <div class="help-row"><kbd>/rename</kbd><span>Edit session name and workspace</span></div>
@@ -2607,6 +2904,7 @@ function applyTheme(name, { persist = true } = {}) {
   persistPrefs();
   syncThemeToggle();
   syncThemeSelectLabel();
+  try { refreshTerminalTheme(); } catch (_) {}
   return true;
 }
 
@@ -2770,6 +3068,7 @@ function executePaletteCommand(id) {
     case 'stats_open': switchTab('stats'); break;
     case 'prompt_view': showSystemPromptModal(); break;
     case 'sessions_open': switchTab('sessions'); break;
+    case 'terminal_open': switchTab('terminal'); break;
     case 'theme_select': handleThemeCommand(''); break;
     case 'help': handleHelpCommand(); break;
     default: break;
@@ -5180,14 +5479,30 @@ function renderFsTabs() {
     pane.prepend(bar);
   }
   bar.innerHTML = '';
-  for (const t of (state.fsTabs || [])) {
+  const tabs = state.fsTabs || [];
+  if (tabs.length) {
+    const head = document.createElement('div'); head.className = 'open-tabs-head'; head.textContent = 'Open editors';
+    bar.appendChild(head);
+  }
+  for (const t of tabs) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'open-tab' + (t === state.fsOpenPath ? ' active' : '');
-    b.textContent = t.split('/').pop(); b.title = t;
+    b.title = t;
     b.addEventListener('click', () => openFsFile(t));
-    const x = document.createElement('span'); x.className = 'open-tab-x'; x.textContent = ' ×';
+    const name = t.split('/').pop() || t;
+    const dir = t.slice(0, t.length - name.length);
+    const icon = document.createElement('span'); icon.className = 'open-tab-icon nf'; icon.textContent = getFsFileIcon(t, false);
+    const nm = document.createElement('span'); nm.className = 'open-tab-name'; nm.textContent = name;
+    b.append(icon, nm);
+    if (dir) {
+      const d = document.createElement('span'); d.className = 'open-tab-dir'; d.textContent = dir;
+      b.appendChild(d);
+    }
+    const x = document.createElement('span'); x.className = 'open-tab-x'; x.textContent = '×';
     x.addEventListener('click', (e) => { e.stopPropagation(); state.fsTabs = (state.fsTabs||[]).filter(z => z !== t); renderFsTabs(); });
     b.appendChild(x); bar.appendChild(b);
   }
+  const active = bar.querySelector('.open-tab.active');
+  if (active) active.scrollIntoView({ block: 'nearest' });
 }
 async function openFsFile(relPath, fragment = null) {
   if (!relPath || !state.sessionId) return;
@@ -6100,9 +6415,9 @@ function renderNoticeMessage(msg, kind) {
   return div;
 }
 
-// ═══════════════════ Activity cloud ═══════════════════
+// ═══════════════════ Activity (cloud view) ═══════════════════
 // Default view ("cloud"): a turn's reasoning, tool calls and narration fold
-// into one cloud above the final answer. "inline" keeps the classic blocks.
+// behind a +/− toggle above the final answer. "inline" shows the classic blocks.
 // Presentation only: msg data is the same in both views.
 // History reloads build new message objects without client-side timing; keep
 // the turn time and the open drawer/payload state of turns seen live. A turn is
@@ -6155,7 +6470,7 @@ function cloudSplit(msg) {
   return { tl, steps, answer, tools, byId, hasTextSegments, answerText };
 }
 
-// reasoning (purple) · tool (cyan) · retry (amber) · answer (final text streaming)
+// thinking/reasoning/tool/answer are neutral; only retry (amber) is tinted
 function cloudState(msg, split) {
   if (msg.cloudAlert) return 'retry';
   if (split.tools.some(t => t.status === 'running')) return 'tool';
@@ -6164,11 +6479,8 @@ function cloudState(msg, split) {
   return 'reasoning';
 }
 
-const CLOUD_PATH = 'M16 38H48A10 10 0 0 0 49 18.05A15 15 0 0 0 20.5 14.5A11.5 11.5 0 0 0 16 38Z';
-function cloudSvg(cls, w) {
-  const h = Math.round(w * 44 / 64);
-  return '<svg class="' + cls + '" width="' + w + '" height="' + h + '" viewBox="0 0 64 44" aria-hidden="true"><path d="' + CLOUD_PATH + '"/></svg>';
-}
+// No cloud art: the drawer toggle is a plain +/− button (+ collapsed, − expanded).
+function cloudToggleGlyph(open) { return open ? '−' : '+'; }
 
 function fmtCloudTime(ms) {
   ms = Math.max(0, Number(ms) || 0);
@@ -6379,22 +6691,36 @@ function renderActivityCloud(msg, split, isLive) {
   const wrap = document.createElement('div');
   wrap.className = 'activity-cloud state-' + st + (isLive ? ' live' : ' done');
   const drawer = renderCloudDrawer(msg, split);
-  const toggle = (btn) => {
+  // Exactly one toggle per turn (live +/− button or the done pill); syncToggle
+  // keeps its glyph, aria-expanded and label in step with the drawer.
+  let toggleBtn = null;
+  const syncToggle = () => {
+    if (!toggleBtn) return;
+    const open = !!msg._cloudOpen;
+    const glyph = toggleBtn.querySelector('.cloud-toggle-glyph');
+    if (glyph) glyph.textContent = cloudToggleGlyph(open);
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (toggleBtn._cloudLabels) toggleBtn.setAttribute('aria-label', open ? toggleBtn._cloudLabels.open : toggleBtn._cloudLabels.closed);
+    if (toggleBtn._cloudTitle) toggleBtn.title = open ? toggleBtn._cloudTitle.open : toggleBtn._cloudTitle.closed;
+  };
+  const toggle = () => {
     msg._cloudOpen = !msg._cloudOpen;
     drawer.classList.toggle('open', msg._cloudOpen);
-    btn.setAttribute('aria-expanded', msg._cloudOpen ? 'true' : 'false');
     wrap.classList.toggle('open', msg._cloudOpen);
+    syncToggle();
   };
   if (msg._cloudOpen) wrap.classList.add('open');
 
   if (isLive && st !== 'answer') {
-    // Living cloud + ticker.
+    // Live row: +/− toggle button + ticker.
     const row = document.createElement('div'); row.className = 'cloud-live-row';
-    const orb = document.createElement('button'); orb.type = 'button'; orb.className = 'cloud-orb';
-    orb.setAttribute('aria-expanded', msg._cloudOpen ? 'true' : 'false');
-    orb.title = 'Show what the agent is doing';
-    orb.innerHTML = cloudSvg('cloud-svg', 46) + '<span class="cloud-dots"><i></i><i></i><i></i></span>';
-    orb.addEventListener('click', () => toggle(orb));
+    const orb = document.createElement('button'); orb.type = 'button'; orb.className = 'cloud-toggle';
+    toggleBtn = orb;
+    orb._cloudLabels = { closed: 'Show agent activity', open: 'Hide agent activity' };
+    orb._cloudTitle = { closed: 'Show what the agent is doing', open: 'Hide what the agent is doing' };
+    orb.innerHTML = '<span class="cloud-toggle-glyph" aria-hidden="true">' + cloudToggleGlyph(msg._cloudOpen) + '</span>';
+    orb.addEventListener('click', () => toggle());
+    syncToggle();
     const ticker = document.createElement('div'); ticker.className = 'cloud-ticker';
     ticker.setAttribute('role', 'status');
     const txt = document.createElement('span'); txt.className = 'cloud-ticker-text';
@@ -6412,21 +6738,22 @@ function renderActivityCloud(msg, split, isLive) {
   } else {
     // Compact badge: time · tools; tooltip lists the tools; click opens the drawer.
     const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'cloud-pill';
-    pill.setAttribute('aria-expanded', msg._cloudOpen ? 'true' : 'false');
+    toggleBtn = pill;
     const n = split.tools.length;
     const failed = split.tools.filter(t => t.status === 'error').length;
     let time = '';
     if (isLive && msg.createdAt) time = '<span class="cloud-pill-time" data-cloud-start="' + msg.createdAt + '">' + fmtCloudTime(Date.now() - msg.createdAt) + '</span>';
     else if (msg.createdAt && msg.finishedAt) time = '<span class="cloud-pill-time">' + fmtCloudTime(msg.finishedAt - msg.createdAt) + '</span>';
     const what = n ? n + ' tool' + (n === 1 ? '' : 's') : 'reasoning';
-    pill.innerHTML = cloudSvg('cloud-pill-icon', 18)
+    pill.innerHTML = '<span class="cloud-toggle-glyph" aria-hidden="true">' + cloudToggleGlyph(msg._cloudOpen) + '</span>'
       + (time ? time + '<span class="cloud-sep">·</span>' : '')
       + '<span class="cloud-pill-count">' + what + '</span>'
-      + (failed ? '<span class="cloud-pill-fail">' + failed + ' failed</span>' : '')
-      + '<span class="cloud-pill-chev">' + icon('chevron', 11) + '</span>';
-    pill.setAttribute('aria-label', 'Agent activity: ' + (time ? pill.querySelector('.cloud-pill-time').textContent + ', ' : '') + what + (failed ? ', ' + failed + ' failed' : '') + '. Show timeline');
+      + (failed ? '<span class="cloud-pill-fail">' + failed + ' failed</span>' : '');
+    const baseLabel = 'Agent activity: ' + (time ? pill.querySelector('.cloud-pill-time').textContent + ', ' : '') + what + (failed ? ', ' + failed + ' failed' : '');
+    pill._cloudLabels = { closed: baseLabel + '. Show timeline', open: baseLabel + '. Hide timeline' };
     if (isLive) ensureCloudTimer();
-    pill.addEventListener('click', () => toggle(pill));
+    pill.addEventListener('click', () => toggle());
+    syncToggle();
     wrap.appendChild(pill);
     if (n) {
       const tip = document.createElement('div'); tip.className = 'cloud-tip'; tip.setAttribute('role', 'tooltip');
@@ -7805,6 +8132,7 @@ async function switchSession(id) {
     if (state.activeTab === 'files') loadFilesTab();
     else if (state.activeTab === 'stats') loadStatsTab();
     else if (state.activeTab === 'sessions') loadDelegatedSessionsTab();
+    else if (state.activeTab === 'terminal') openTerminal();
 
     // Async background refresh: check for updates/tail and vendor jobs
     const richJobs = richVendorJobsForMessages(session.messages);
@@ -7915,6 +8243,7 @@ async function switchSession(id) {
   if (state.activeTab === 'files') loadFilesTab();
   else if (state.activeTab === 'stats') loadStatsTab();
   else if (state.activeTab === 'sessions') loadDelegatedSessionsTab();
+  else if (state.activeTab === 'terminal') openTerminal();
   // Reattaches to a running turn (e.g. after a reload) or picks up history
   // written while this session was in the background.
   refreshSession(session);

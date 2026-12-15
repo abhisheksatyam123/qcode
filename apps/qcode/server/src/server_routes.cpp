@@ -279,6 +279,7 @@ void setup_server_routes(
   register_system_routes(server, providers, options);
   register_session_routes(server, bus, providers, options);
   register_fs_routes(server);
+  register_terminal_routes(server, options.default_workspace);
 }
 
 }  // namespace server

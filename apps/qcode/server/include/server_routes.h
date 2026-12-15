@@ -43,5 +43,8 @@ void setup_server_routes(
 
 void shutdown_active_sessions();
 
+// Kills every PTY shell spawned by the terminal routes.
+void shutdown_terminals();
+
 }  // namespace server
 }  // namespace qcode
