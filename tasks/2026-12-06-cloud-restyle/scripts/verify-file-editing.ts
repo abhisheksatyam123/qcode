@@ -2,7 +2,7 @@
 // (typing, Tab/Shift+Tab, indent-preserving Enter, Ctrl+Z/Y undo/redo,
 // Ctrl+S save, dirty state), and the toolbar stays decluttered.
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const WS = '/tmp/opencode/edittest';
 mkdirSync(WS, { recursive: true });
@@ -156,6 +156,52 @@ const mdAfterSave = await ed();
 check.markdown = { editedDirty: mdEdited.dirty, previewHasText: mdPreview.html.includes('edited line'), previewDirty: mdPreview.dirty, disk: readFileSync(WS + '/doc.md', 'utf8'), afterSaveDirty: mdAfterSave.dirty };
 await page.screenshot({ path: OUT + '/' + THEME + '-file-editing-markdown.png' });
 
+// Absolute paths (chat/markdown links) normalize into the workspace.
+await page.evaluate(async () => { await (window as any).__qc.openFsFile('/tmp/opencode/edittest/notes.txt'); });
+await page.waitForTimeout(700);
+const openedAbs = await ed();
+await setCaret(openedAbs.value.length);
+await page.keyboard.type('abs\n', { delay: 15 });
+await page.waitForTimeout(250);
+await page.keyboard.press('Control+s');
+await page.waitForTimeout(900);
+const absSaved = await ed();
+check.absPath = { openPath: openedAbs.openPath, mode: openedAbs.mode, disk: readFileSync(WS + '/notes.txt', 'utf8'), dirty: absSaved.dirty };
+
+// A failed open must not leave a phantom file editable/savable.
+writeFileSync(WS + '/notes.txt', 'one\ntwo\nthree\nabs\n'); // restore baseline for clarity
+await page.evaluate(async () => { await (window as any).__qc.openFsFile('/definitely/not/here.txt'); });
+await page.waitForTimeout(700);
+const failedOpen = await ed();
+check.failedOpen = { openPath: failedOpen.openPath, mode: failedOpen.mode };
+
+// Server-side: absolute-inside accepted, absolute-outside and escapes rejected.
+const serverAbs = await page.evaluate(async (id) => {
+  const put = async (path: string) => {
+    const res = await fetch(`/session/${id}/fs/write`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, content: 'server-abs\n' }),
+    });
+    return { status: res.status, body: await res.json().catch(() => ({})) };
+  };
+  return {
+    inside: await put('/tmp/opencode/edittest/notes.txt'),
+    outside: await put('/etc/passwd'),
+    escape: await put('../escape.txt'),
+  };
+}, created.id);
+check.serverAbs = {
+  insideStatus: serverAbs.inside.status,
+  insidePath: serverAbs.inside.body.path,
+  outsideStatus: serverAbs.outside.status,
+  outsideError: serverAbs.outside.body.error,
+  escapeStatus: serverAbs.escape.status,
+  escapeError: serverAbs.escape.body.error,
+  escapedFileCreated: existsSync('/tmp/opencode/escape.txt'),
+  disk: readFileSync(WS + '/notes.txt', 'utf8'),
+};
+
 const assert = (name: string, ok: boolean) => { check['assert_' + name] = ok ? 'PASS' : 'FAIL'; };
 assert('session_created', created.status === 200 && !!created.id);
 assert('opens_in_editor', openedTxt.mode === 'editor' && openedTxt.value === 'one\ntwo\n' && openedTxt.disabled === false && openedTxt.focused === true);
@@ -169,6 +215,14 @@ assert('enter_keeps_indent', openedJs.mode === 'editor' && afterEnter.value === 
 assert('markdown_flow', openedMd.mode === 'markdown' && openedMd.editBtnHidden === false && openedMd.editBtnText === 'Edit'
   && mdEdited.dirty === true && mdPreview.html.includes('edited line') && mdPreview.dirty === true
   && check.markdown.disk === '# Title\n\nbody\nedited line\n' && mdAfterSave.dirty === false);
+assert('absolute_path_opens_and_saves', check.absPath.openPath === 'notes.txt' && check.absPath.mode === 'editor'
+  && check.absPath.disk === 'one\ntwo\nthree\nabs\n' && check.absPath.dirty === false);
+assert('failed_open_clears_editor', failedOpen.openPath === null && failedOpen.mode === 'placeholder');
+assert('server_absolute_policy', check.serverAbs.insideStatus === 200 && check.serverAbs.insidePath === 'notes.txt'
+  && check.serverAbs.disk === 'server-abs\n'
+  && check.serverAbs.outsideStatus === 400 && check.serverAbs.outsideError === 'absolute paths not allowed'
+  && check.serverAbs.escapeStatus === 400 && check.serverAbs.escapeError === 'path escapes workspace'
+  && check.serverAbs.escapedFileCreated === false);
 
 check.deleted = await page.evaluate(async (id) => (await fetch(`/session/${id}`, { method: 'DELETE' })).status, created.id);
 

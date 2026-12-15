@@ -5493,7 +5493,37 @@ function renderFsTabs() {
   const active = bar.querySelector('.open-tab.active');
   if (active) active.scrollIntoView({ block: 'nearest' });
 }
+
+// The fs API is workspace-relative. Chat/markdown links often carry absolute
+// paths (e.g. /home/me/project/src/app.js); fold those back to a path
+// relative to the active session's workspace before they reach the API.
+function normalizeFsPath(p) {
+  if (!p) return p;
+  let s = String(p).trim();
+  try { s = decodeURIComponent(s); } catch (_) {}
+  while (s.startsWith('./')) s = s.slice(2);
+  if (s.startsWith('/')) {
+    const roots = [state.fsWorkspace, state.sessionWorkspace].filter(Boolean);
+    for (const wsRaw of roots) {
+      const ws = String(wsRaw).replace(/[\\/]+$/, '');
+      if (s === ws) return '';
+      if (s.startsWith(ws + '/')) return s.slice(ws.length + 1);
+      // Workspace stored as ~/projects/x: match the tail of an absolute path.
+      if (ws.startsWith('~/')) {
+        const suffix = ws.slice(1);
+        const i = s.indexOf(suffix + '/');
+        if (i >= 0) return s.slice(i + suffix.length + 1);
+      }
+    }
+    // Root-relative or unknown absolute path: drop leading slashes so the
+    // workspace-confined API resolves it (or safely reports not-found).
+    s = s.replace(/^\/+/, '');
+  }
+  return s;
+}
+
 async function openFsFile(relPath, fragment = null) {
+  relPath = normalizeFsPath(relPath);
   if (!relPath || !state.sessionId) return;
   if (state.fsOpenPath === relPath) {
     setFsMobileView('viewer');
@@ -5578,6 +5608,15 @@ async function openFsFile(relPath, fragment = null) {
   } catch (e) {
     if (fsEditorStatus) fsEditorStatus.textContent = 'Error: ' + e.message;
     showToast('Open failed: ' + e.message);
+    // Don't leave a phantom file open: the previous editor content would
+    // otherwise be editable/savable under a path that failed to load.
+    if (state.fsOpenPath === relPath) {
+      state.fsTabs = (state.fsTabs || []).filter(z => z !== relPath);
+      clearFsEditor();
+      if (fsEditorPath) fsEditorPath.textContent = 'No file open';
+      if (fsCloseBtn) fsCloseBtn.disabled = true;
+      if (fsListing) fsListing.querySelectorAll('.fs-entry.active').forEach((el) => el.classList.remove('active'));
+    }
   }
 }
 
@@ -5590,7 +5629,7 @@ async function saveOpenFile() {
     const res = await fetch('/session/' + state.sessionId + '/fs/write', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: state.fsOpenPath, content: fsEditor.value })
+      body: JSON.stringify({ path: normalizeFsPath(state.fsOpenPath), content: fsEditor.value })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || res.statusText || 'save failed');
@@ -7372,9 +7411,11 @@ function scrollToMarkdownHeading(fragment) {
 async function navigateMarkdownLink(href) {
   if (!href) return false;
   if (href.startsWith('/')) {
-    const absPath = decodeURIComponent(href.split('?')[0]);
+    const hashIdx = href.indexOf('#');
+    const absPath = decodeURIComponent((hashIdx >= 0 ? href.slice(0, hashIdx) : href).split('?')[0]);
+    const fragment = hashIdx >= 0 ? href.slice(hashIdx + 1) : null;
     await switchFilesSubtab('explorer');
-    await openFsFile(absPath);
+    await openFsFile(absPath, fragment);
     return true;
   }
   const hashIdx = href.indexOf('#');

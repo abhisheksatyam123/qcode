@@ -82,8 +82,9 @@ std::string resolve_session_workspace(const std::string& sid) {
     return ws;
 }
 
-// Resolve a client-relative path against the session workspace. Rejects
-// absolute paths and any path that escapes the workspace root.
+// Resolve a client-relative path against the session workspace. Absolute
+// paths are accepted only inside the workspace; anything that escapes the
+// workspace root is rejected.
 // On success: sets abs_out to the absolute path and rel_out to the
 // normalized relative path ("" for workspace root). Returns error message or "".
 std::string resolve_workspace_path(const std::string& workspace,
@@ -94,7 +95,6 @@ std::string resolve_workspace_path(const std::string& workspace,
     std::error_code ec;
 
     if (workspace.empty()) return "no workspace";
-    if (!rel_in.empty() && rel_in[0] == '/') return "absolute paths not allowed";
     if (rel_in.find('\0') != std::string::npos) return "invalid path";
 
     fs::path root = fs::weakly_canonical(fs::path(workspace), ec);
@@ -102,6 +102,31 @@ std::string resolve_workspace_path(const std::string& workspace,
         // Workspace may not exist yet — fall back to absolute() if present.
         root = fs::absolute(fs::path(workspace), ec);
         if (ec) return "invalid workspace";
+    }
+    const std::string root_s_early = root.string();
+    auto within_root = [&root_s_early](const std::string& cand_s) {
+        if (cand_s == root_s_early) return true;
+        std::string prefix = root_s_early;
+        if (!prefix.empty() && prefix.back() != '/') prefix += '/';
+        return cand_s.rfind(prefix, 0) == 0;
+    };
+
+    // Absolute paths are accepted only when they land inside the workspace
+    // (chat/markdown links frequently carry full paths); anything outside
+    // the workspace root stays rejected.
+    const bool absolute_in = !rel_in.empty() &&
+        (rel_in[0] == '/' || rel_in.rfind("~/", 0) == 0 || rel_in == "~");
+    if (absolute_in) {
+        std::error_code ec2;
+        fs::path cand = fs::weakly_canonical(fs::path(expand_tilde(rel_in)), ec2);
+        if (ec2) return "invalid path";
+        std::string cand_s = cand.string();
+        if (!within_root(cand_s)) return "absolute paths not allowed";
+        abs_out = cand_s;
+        rel_out = (cand_s == root_s_early)
+            ? std::string()
+            : cand_s.substr(root_s_early.size() + 1);
+        return "";
     }
 
     fs::path candidate = root;
