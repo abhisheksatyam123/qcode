@@ -1164,8 +1164,9 @@ function setupEventListeners() {
   if (tabTerminalBtn) {
     tabTerminalBtn.addEventListener('click', () => switchTab('terminal'));
   }
-  // Card rail: level-0 card toggles the sessions drawer, level-1 card
-  // toggles the file manager view (back to chat when already there).
+  // Card rail: level-0 card toggles the sessions drawer; level-1 card is an
+  // idempotent "open Files" (like Chat/Terminal) — clicking it while Files
+  // is already showing must never bounce away or close the open file.
   if (cardSessionsBtn) {
     cardSessionsBtn.addEventListener('click', () => toggleSidebar());
   }
@@ -1173,7 +1174,7 @@ function setupEventListeners() {
     railBrandBtn.addEventListener('click', () => switchTab('chat'));
   }
   if (cardFilesBtn) {
-    cardFilesBtn.addEventListener('click', () => switchTab(state.activeTab === 'files' ? 'chat' : 'files'));
+    cardFilesBtn.addEventListener('click', () => switchTab('files'));
   }
   if (railChatBtn) {
     railChatBtn.addEventListener('click', () => switchTab('chat'));

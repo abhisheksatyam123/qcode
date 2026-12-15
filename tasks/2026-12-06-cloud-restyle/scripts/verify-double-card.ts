@@ -146,23 +146,34 @@ check.backToChat = await page.evaluate(() => ({
   filesCardInactive: !document.getElementById('card-files-btn')!.classList.contains('active'),
 }));
 
-// Clicking the files card again while in Files returns to chat.
+// Files card is idempotent: clicking it while already in Files (with a file
+// open) must keep Files showing and keep that file open — never toggle away.
 await page.click('#card-files-btn');
-await page.waitForTimeout(500);
+await page.waitForTimeout(700);
 await page.click('#card-files-btn');
-await page.waitForTimeout(500);
-check.filesCardTogglesBack = await page.evaluate(() => !document.getElementById('files-panel')!.classList.contains('hidden') === false);
+await page.waitForTimeout(700);
+check.filesCardKeepsFile = await page.evaluate(() => {
+  const q = (window as any).__qc;
+  return {
+    panelVisible: !document.getElementById('files-panel')!.classList.contains('hidden'),
+    cardActive: document.getElementById('card-files-btn')!.classList.contains('active'),
+    openPath: q.state.fsOpenPath,
+    mode: q.state.fsViewMode,
+    editorHidden: document.getElementById('fs-view-editor')!.classList.contains('hidden'),
+  };
+});
 
 const assert = (name: string, ok: boolean) => { check['assert_' + name] = ok ? 'PASS' : 'FAIL'; };
-assert('initial_cards_closed', check.initial.railW === 72 && check.initial.cardsStacked && !check.initial.drawerActive && check.initial.drawerHidden && check.initial.mainX === 72);
+assert('initial_cards_closed', check.initial.railW === 60 && check.initial.cardsStacked && !check.initial.drawerActive && check.initial.drawerHidden && check.initial.mainX === 60);
 assert('labels_fit', check.initial.labels.every((l: any) => l.labelFits));
-assert('drawer_slides_open', check.drawerOpen.active && check.drawerOpen.x === check.drawerOpen.railW && check.drawerOpen.w === 276 && check.drawerOpen.mainX === 72 + 276 && check.drawerOpen.expanded === 'true' && check.drawerOpen.cardOpenClass);
+assert('drawer_slides_open', check.drawerOpen.active && check.drawerOpen.x === check.drawerOpen.railW && check.drawerOpen.w === 276 && check.drawerOpen.mainX === 60 + 276 && check.drawerOpen.expanded === 'true' && check.drawerOpen.cardOpenClass);
 assert('close_and_toggle', check.drawerClosed === false && check.cardToggles === true);
 assert('files_card_opens_manager', check.filesOpen.panelVisible && check.filesOpen.cardActive && check.filesEntering === true);
 assert('no_duplicates', check.clean.viewsGone && check.clean.brandGone && check.clean.menuToggleGone && check.clean.filesTitleGone && check.clean.toolbarHiddenEmpty);
 assert('file_open_toolbar', check.fileOpen.path === 'index.html' && check.fileOpen.toolbarVisible === true);
 assert('rail_terminal_chat', check.terminalViaRail.xterm && check.backToChat.mainVisible && check.backToChat.filesCardInactive);
-assert('files_card_toggles_back', check.filesCardTogglesBack === true);
+assert('files_card_keeps_open_file', check.filesCardKeepsFile.panelVisible && check.filesCardKeepsFile.cardActive
+  && check.filesCardKeepsFile.openPath === 'index.html' && check.filesCardKeepsFile.editorHidden === false);
 
 // Mobile viewport: drawer overlays with scrim; rail stays.
 await page.setViewportSize({ width: 390, height: 844 });
