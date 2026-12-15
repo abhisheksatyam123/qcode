@@ -237,11 +237,21 @@ std::shared_ptr<Terminal> find_terminal(const std::string& sid) {
 
 std::shared_ptr<Terminal> get_or_spawn_terminal(const std::string& sid, const std::string& cwd,
                                                  int cols, int rows) {
+    std::shared_ptr<Terminal> stale;
     {
         std::lock_guard<std::mutex> lock(g_terminals_mutex);
         auto it = g_terminals.find(sid);
-        if (it != g_terminals.end() && !it->second->replaceable()) return it->second;
-        if (it != g_terminals.end()) g_terminals.erase(it);
+        if (it != g_terminals.end()) {
+            if (!it->second->replaceable() && it->second->cwd == cwd) return it->second;
+            stale = it->second;
+            g_terminals.erase(it);
+        }
+    }
+    if (stale) {
+        // Session workspace changed (or the shell died): kill and reap the old
+        // shell before spawning one in the new root.
+        stale->terminate(true);
+        stale.reset();
     }
 
     auto term = std::make_shared<Terminal>();

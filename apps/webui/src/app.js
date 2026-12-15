@@ -349,6 +349,9 @@ const state = {
   // Files tab: explorer + editor
   filesSubtab: 'explorer', // 'explorer' | 'git'
   fsDir: '',               // relative path of current directory
+  fsWorkspace: '',         // resolved workspace root for the active session
+  fsListingKey: '',        // session+dir of the current/loaded tree listing
+  fsListingLoading: false,
   fsOpenPath: null,        // relative path of open file
   fsSavedContent: '',      // last loaded/saved content
   fsDirty: false,
@@ -1169,7 +1172,7 @@ function setupEventListeners() {
     retryBtn.addEventListener('click', () => handleRetryCommand());
   }
   if (filesRefreshBtn) {
-    filesRefreshBtn.addEventListener('click', () => loadFilesTab());
+    filesRefreshBtn.addEventListener('click', () => loadFilesTab({ force: true }));
   }
   if (filesSubtabExplorer) {
     filesSubtabExplorer.addEventListener('click', () => switchFilesSubtab('explorer'));
@@ -2322,9 +2325,17 @@ function applySessionEdit(sid, { title, workspace }) {
   if (wsChanged) {
     if (state.fsCache && state.fsCache[sid]) delete state.fsCache[sid];
     if (state.sessionId === sid) {
-      state.fsDir = '';
-      state.fsReady = false;
-      if (state.activeTab === 'files') loadFilesTab();
+      resetFsSessionState();
+      clearFsEditor();
+      renderFsBreadcrumb('');
+      if (state.activeTab === 'files') loadFilesTab({ force: true });
+      if (termSessionId === sid) {
+        if (state.activeTab === 'terminal') connectTerminal(sid);
+        else {
+          termSessionId = null;
+          if (terminalCwd) terminalCwd.textContent = state.sessionWorkspace || '';
+        }
+      }
     }
   }
 }
@@ -4855,11 +4866,11 @@ function switchFilesSubtab(sub) {
   loadFilesTab();
 }
 
-async function loadFilesTab() {
+async function loadFilesTab(opts = {}) {
   if (state.filesSubtab === 'git') {
     await loadGitChanges();
   } else {
-    await loadFsListing(state.fsDir || '');
+    await loadFsListing(state.fsDir || '', opts);
   }
 }
 
@@ -5063,10 +5074,36 @@ function setFsDirty(dirty) {
 
 
 
+function resetFsSessionState() {
+  state.fsDir = '';
+  state.fsWorkspace = '';
+  state.fsOpenPath = null;
+  state.fsSavedContent = '';
+  state.fsDirty = false;
+  state.fsReady = false;
+  state.fsRawEntries = [];
+  state.fsListingKey = '';
+  state.fsListingLoading = false;
+  // Monotonic: a listing response started for the previous session/root must
+  // never match a new run index.
+  state.fsListingRunIndex = (state.fsListingRunIndex || 0) + 1;
+  state.fsTabs = [];
+  state.fsFilterText = '';
+  if (fsFilterInput) fsFilterInput.value = '';
+}
+
+function fsWorkspaceRootLabel() {
+  const ws = String(state.fsWorkspace || state.sessionWorkspace || '').replace(/[\\/]+$/, '');
+  if (!ws) return 'root';
+  const parts = ws.split(/[\\/]/);
+  return parts[parts.length - 1] || ws;
+}
+
 function renderFsBreadcrumb(relPath) {
   if (!fsBreadcrumb) return;
   const parts = relPath ? relPath.split('/').filter(Boolean) : [];
-  let html = '<button type="button" class="fs-crumb" data-path="">root</button>';
+  const ws = state.fsWorkspace || state.sessionWorkspace || '';
+  let html = '<button type="button" class="fs-crumb" data-path="" title="' + esc(ws || 'Workspace root') + '">' + esc(fsWorkspaceRootLabel()) + '</button>';
   let acc = '';
   for (const part of parts) {
     acc = acc ? acc + '/' + part : part;
@@ -5082,36 +5119,48 @@ function renderFsBreadcrumb(relPath) {
   });
 }
 
-async function loadFsListing(relPath) {
+async function loadFsListing(relPath, opts = {}) {
   if (!fsListing) return;
   if (!state.sessionId) {
     fsListing.innerHTML = '<div class="files-empty">No active session. Select or create one to browse its files.</div>';
     if (fsBreadcrumb) fsBreadcrumb.innerHTML = '';
+    state.fsRawEntries = [];
+    state.fsListingKey = '';
+    state.fsListingLoading = false;
     return;
   }
 
-  if (relPath === state.fsDir && state.fsListingRunIndex === (state.fsListingRunIndex || 0)) {
-    // no-op dedupe: path already loaded
-    const dedupePath = state.fsDir;
-    if (dedupePath === relPath && state.fsRawEntries.length > 0) {
+  const sid = state.sessionId;
+  const target = relPath || '';
+  const key = sid + '\n' + target;
+  if (!opts.force && key === state.fsListingKey) {
+    if (state.fsListingLoading) return;
+    if (state.fsReady && state.fsRawEntries.length > 0) {
       renderFsListingEntries();
       return;
     }
   }
 
-  state.fsDir = relPath || '';
+  state.fsListingKey = key;
+  state.fsListingLoading = true;
+  state.fsDir = target;
   renderFsBreadcrumb(state.fsDir);
   fsListing.innerHTML = '<div class="files-empty loading-spinner"><span>Loading…</span></div>';
   const runIndex = (state.fsListingRunIndex || 0) + 1;
   state.fsListingRunIndex = runIndex;
   try {
     const q = state.fsDir ? ('?path=' + encodeURIComponent(state.fsDir)) : '';
-    const res = await fetch('/session/' + state.sessionId + '/fs/list' + q);
+    const res = await fetch('/session/' + encodeURIComponent(sid) + '/fs/list' + q);
     const data = await res.json().catch(() => ({}));
+    if (runIndex !== state.fsListingRunIndex || sid !== state.sessionId) return; // stale response
+    if (data.workspace) {
+      state.fsWorkspace = data.workspace;
+      state.sessionWorkspace = stripTags(data.workspace) || state.sessionWorkspace;
+      renderFsBreadcrumb(state.fsDir);
+    }
     if (!res.ok) {
       if (res.status === 404 && (data.error === 'directory not found' || data.error === 'not a directory')) {
-        if (runIndex !== state.fsListingRunIndex) return;
-        state.fsReady = true;
+        state.fsReady = false;
         state.fsRawEntries = [];
         const wsDisplay = data.workspace || state.sessionWorkspace || 'workspace';
         fsListing.innerHTML = folderMissingHtml(wsDisplay);
@@ -5119,13 +5168,17 @@ async function loadFsListing(relPath) {
       }
       throw new Error(data.error || res.statusText || 'list failed');
     }
-    if (runIndex !== state.fsListingRunIndex) return; // stale response
     state.fsReady = true;
     state.fsRawEntries = Array.isArray(data.entries) ? data.entries : [];
     renderFsListingEntries();
   } catch (e) {
-    if (runIndex === state.fsListingRunIndex) {
+    if (runIndex === state.fsListingRunIndex && sid === state.sessionId) {
+      state.fsReady = false;
       fsListing.innerHTML = '<div class="files-empty">Failed to list directory: ' + esc(e.message) + '</div>';
+    }
+  } finally {
+    if (runIndex === state.fsListingRunIndex && sid === state.sessionId) {
+      state.fsListingLoading = false;
     }
   }
 }
@@ -7994,15 +8047,12 @@ async function switchSession(id) {
     if (reasoningSelect) reasoningSelect.value = state.reasoning;
   }
 
-  // Reset file browser/editor when switching sessions (discard unsaved).
-  state.fsDir = '';
-  state.fsOpenPath = null;
-  state.fsSavedContent = '';
-  state.fsDirty = false;
-  state.fsReady = false;
-  state.fsListingRunIndex = 0;
+  // Reset session-scoped file browser/editor state (discard unsaved edits,
+  // open editors and the previous session's workspace listing).
+  resetFsSessionState();
   if (state.fsCache && state.fsCache[id]) delete state.fsCache[id];
   clearFsEditor();
+  renderFsBreadcrumb('');
   if (fsEditorPath) fsEditorPath.textContent = 'No file open';
   if (fsCloseBtn) fsCloseBtn.disabled = true;
   if (fsSaveBtn) fsSaveBtn.disabled = true;
@@ -8056,8 +8106,7 @@ async function switchSession(id) {
     updateQueueIndicator();
     restoreDraft();
 
-    if (state.activeTab === 'files') loadFilesTab();
-    else if (state.activeTab === 'stats') loadStatsTab();
+    if (state.activeTab === 'stats') loadStatsTab();
     else if (state.activeTab === 'sessions') loadDelegatedSessionsTab();
     else if (state.activeTab === 'terminal') openTerminal();
 
@@ -8167,8 +8216,7 @@ async function switchSession(id) {
   restoreDraft();
 
   // Refresh the auxiliary tabs for the newly active session.
-  if (state.activeTab === 'files') loadFilesTab();
-  else if (state.activeTab === 'stats') loadStatsTab();
+  if (state.activeTab === 'stats') loadStatsTab();
   else if (state.activeTab === 'sessions') loadDelegatedSessionsTab();
   else if (state.activeTab === 'terminal') openTerminal();
   // Reattaches to a running turn (e.g. after a reload) or picks up history
