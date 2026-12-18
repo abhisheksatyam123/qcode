@@ -89,7 +89,7 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, renderProviderLimitsSection, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
 // ── SVG Icons ──
 const SVG_ICONS = {
   chat: `<svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
@@ -122,6 +122,8 @@ const ICON_PATHS = {
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
   chevron: '<polyline points="9 6 15 12 9 18"/>',
   sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5 13.9 12.4 12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  gift: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
   brain: '<path d="M9.5 2A2.5 2.5 0 0 0 7 4.5v.1A3 3 0 0 0 4.6 9 3 3 0 0 0 5 14.8 3 3 0 0 0 9.5 19.5V22"/><path d="M14.5 2A2.5 2.5 0 0 1 17 4.5v.1A3 3 0 0 1 19.4 9a3 3 0 0 1-.4 5.8 3 3 0 0 1-4.5 4.7V22"/><path d="M12 4v16"/>',
   alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
@@ -671,18 +673,34 @@ const THEMES = {
   "qcode-light": {
     "title": "QCode Paper",
     "scheme": "light",
-    "ui": "pop",
-    "bg": "#FFF6E0",
-    "surface": "#FFFFFF",
-    "raised": "#FBEBC4",
-    "text": "#1B1530",
-    "muted": "#5B5275",
-    "accent": "#E63946",
-    "accent2": "#1D5FD1",
-    "danger": "#C1121F",
-    "warning": "#B07A00",
-    "bubble": "#FFD23F",
-    "success": "#1B8A5A"
+    "ui": "paper",
+    "bg": "#F4F1EB",
+    "surface": "#F8F6F1",
+    "raised": "#EADFCA",
+    "text": "#1E1A15",
+    "muted": "#57524A",
+    "accent": "#A93B28",
+    "accent2": "#2B5C94",
+    "danger": "#B23A2A",
+    "warning": "#8A6100",
+    "bubble": "#E3D1AE",
+    "success": "#4A7A44"
+  },
+  "ink-paper": {
+    "title": "Ink & Paper",
+    "scheme": "light",
+    "ui": "paper",
+    "bg": "#F4ECD8",
+    "surface": "#FAF5E8",
+    "raised": "#EBE1C8",
+    "text": "#1F2537",
+    "muted": "#5C5546",
+    "accent": "#A8231C",
+    "accent2": "#1F4E9C",
+    "danger": "#A8231C",
+    "warning": "#8A5A00",
+    "bubble": "#FAF5E8",
+    "success": "#2B6A3E"
   },
   "opencode": {
     "title": "OpenCode",
@@ -979,7 +997,17 @@ function syncActiveSessionModel() {
     session.provider = state.provider;
     session.model = state.model;
     session.reasoning = state.reasoning;
-    if (!restoringSessionModel) rememberSessionModel(sessionModelStorage(), session.id, state.provider, state.model);
+    if (!restoringSessionModel) {
+      session.modelSeq = (session.modelSeq || 0) + 1;
+      rememberSessionModel(sessionModelStorage(), session.id, state.provider, state.model);
+      if (session.id && state.provider && state.model) {
+        fetch('/session/' + encodeURIComponent(session.id) + '/model', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: state.provider, model: state.model })
+        }).catch(() => {});
+      }
+    }
   }
   if (state.activeTab === 'stats' && session && lastStatsData
       && lastStatsData.id === session.id) {
@@ -1313,7 +1341,7 @@ function setupEventListeners() {
     });
   }
   if (statsRefreshBtn) {
-    statsRefreshBtn.addEventListener('click', () => loadStatsTab());
+    statsRefreshBtn.addEventListener('click', () => loadStatsTab({ refreshLimits: true }));
   }
   if (statsCopyBtn) {
     statsCopyBtn.addEventListener('click', copyStatsSummary);
@@ -1848,6 +1876,14 @@ function refreshTerminalTheme() {
   if (termInstance) termInstance.options.theme = xtermTheme();
 }
 
+// The PTY is shared by every client of the session, so whichever device
+// resized last wins. Force-send our size (bypassing the dedupe) whenever
+// this device becomes the active one.
+function claimTerminalSize() {
+  termLastSize = { cols: 0, rows: 0 };
+  fitTerminal(true);
+}
+
 function fitTerminal(notify) {
   if (!termInstance || !terminalMount || terminalMount.offsetWidth < 10 || terminalMount.offsetHeight < 10) return null;
   try { if (termFit) termFit.fit(); } catch (_) {}
@@ -1863,24 +1899,119 @@ function fitTerminal(notify) {
   return size;
 }
 
+function defaultTermFont() { return window.matchMedia('(max-width: 768px)').matches ? 11 : 13; }
+function savedTermFont() {
+  const n = parseInt(localStorage.getItem('qcode.termFont') || '', 10);
+  return n >= 7 && n <= 28 ? n : 0;
+}
+
+// Two-finger pinch on the terminal changes the font size (persisted).
+function setupTerminalPinch(el) {
+  let startDist = 0, startSize = 0;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) { startDist = dist(e.touches); startSize = termInstance.options.fontSize; }
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 2 || !startDist) return;
+    e.preventDefault();
+    const size = Math.max(7, Math.min(28, Math.round(startSize * dist(e.touches) / startDist)));
+    if (size !== termInstance.options.fontSize) {
+      termInstance.options.fontSize = size;
+      localStorage.setItem('qcode.termFont', String(size));
+      fitTerminal(true);
+    }
+  }, { passive: false });
+  el.addEventListener('touchend', (e) => { if (e.touches.length < 2) startDist = 0; }, { passive: true });
+}
+
+// One-finger vertical drag scrolls the terminal. xterm.js 5.x has no touch
+// scrolling of its own, so feed it synthetic wheel events: it then does the
+// right thing in every mode (scrollback, TUI mouse reports, alt-screen arrows).
+function setupTerminalTouchScroll(el) {
+  let lastY = 0, lastT = 0, vel = 0, active = false, moved = false, raf = 0;
+  const wheel = (dy) => {
+    const screen = termInstance.element && termInstance.element.querySelector('.xterm-screen');
+    if (!screen) return;
+    const r = screen.getBoundingClientRect();
+    screen.dispatchEvent(new WheelEvent('wheel', {
+      deltaY: dy, deltaMode: 0, bubbles: true, cancelable: true,
+      clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+    }));
+  };
+  el.addEventListener('touchstart', (e) => {
+    cancelAnimationFrame(raf);
+    if (e.touches.length !== 1) { active = false; return; }
+    active = true; moved = false; vel = 0;
+    lastY = e.touches[0].clientY; lastT = performance.now();
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (!active || e.touches.length !== 1) { active = false; return; }
+    const y = e.touches[0].clientY, now = performance.now();
+    const dy = lastY - y;               // finger up => scroll down
+    if (!moved && Math.abs(dy) < 4) return;
+    moved = true;
+    e.preventDefault();
+    wheel(dy);
+    vel = dy / Math.max(1, now - lastT);
+    lastY = y; lastT = now;
+  }, { passive: false });
+  const end = () => {
+    if (!active || !moved) { active = false; return; }
+    active = false;
+    let v = vel * 16;                    // px per frame, decays: momentum
+    const step = () => {
+      if (Math.abs(v) < 0.5) return;
+      wheel(v); v *= 0.94;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  el.addEventListener('touchend', end, { passive: true });
+  el.addEventListener('touchcancel', () => { active = false; }, { passive: true });
+  // A drag must not also count as a tap (which would pop the keyboard).
+  el.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); moved = false; } }, true);
+}
+
 function ensureTerminal() {
   if (termInstance) return true;
   if (!window.Terminal) return false;
   termInstance = new Terminal({
     theme: xtermTheme(),
     fontFamily: termCssVar('--font-mono') || 'monospace',
-    fontSize: 13,
+    fontSize: savedTermFont() || defaultTermFont(),
+    lineHeight: 1.1,
     cursorBlink: true,
     scrollback: 5000,
+    smoothScrollDuration: 0,
   });
   if (window.FitAddon) {
     termFit = new FitAddon.FitAddon();
     termInstance.loadAddon(termFit);
   }
   termInstance.open(terminalMount);
-  termInstance.onData((data) => sendTerminalInput(data));
-  new ResizeObserver(() => fitTerminal(true)).observe(terminalMount);
+  let termLastClaim = 0;
+  termInstance.onData((data) => {
+    // Typing on this device makes it the one the shared shell sizes for.
+    const now = Date.now();
+    if (now - termLastClaim > 3000) { termLastClaim = now; claimTerminalSize(); }
+    sendTerminalInput(data);
+  });
+  let termFitTimer = null;
+  new ResizeObserver(() => { clearTimeout(termFitTimer); termFitTimer = setTimeout(() => fitTerminal(true), 80); }).observe(terminalMount);
+  window.matchMedia('(max-width: 768px)').addEventListener('change', (e) => {
+    if (!savedTermFont()) termInstance.options.fontSize = defaultTermFont();
+    fitTerminal(true);
+  });
   terminalMount.addEventListener('click', () => termInstance.focus());
+  setupTerminalPinch(terminalMount);
+  setupTerminalTouchScroll(terminalMount);
+  termInstance.textarea && termInstance.textarea.addEventListener('focus', claimTerminalSize);
+  window.addEventListener('resize', () => { clearTimeout(termFitTimer); termFitTimer = setTimeout(claimTerminalSize, 120); });
+  window.addEventListener('orientationchange', () => setTimeout(claimTerminalSize, 300));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state.activeTab === 'terminal') claimTerminalSize();
+  });
   return true;
 }
 
@@ -2049,9 +2180,9 @@ async function openTerminal() {
     return;
   }
   if (termSessionId !== sid) await connectTerminal(sid);
-  else fitTerminal(true);
+  else claimTerminalSize();
   refreshTerminalTheme();
-  requestAnimationFrame(() => { fitTerminal(true); if (termInstance) termInstance.focus(); });
+  requestAnimationFrame(() => { claimTerminalSize(); if (termInstance) termInstance.focus(); });
 }
 
 async function restartTerminal() {
@@ -2101,6 +2232,15 @@ function closeModal() {
 //   onPreview(item): runs when the highlighted item changes (arrows, filtering, hover).
 //   onCancel():      runs if the picker closes without a choice (Escape, backdrop),
 //                    so a previewed state can be undone.
+// Icon / compact badges (model capabilities) stay small so the name gets the row;
+// plain badges (e.g. agent modes) keep the text pill.
+function pickerBadgeHtml(b) {
+  const tip = esc(b.label || b.text);
+  if (b.icon) return `<span class="item-cap cap-${esc(b.type)}" role="img" title="${tip}" aria-label="${tip}">${icon(b.icon, 13)}</span>`;
+  if (b.compact) return `<span class="item-cap item-cap-text cap-${esc(b.type)}" title="${tip}" aria-label="${tip}">${esc(b.compact)}</span>`;
+  return `<span class="item-badge badge-${esc(b.type)}">${esc(b.text)}</span>`;
+}
+
 function showFuzzyPicker(title, items, activeId, onSelect, placeholder, initialQuery, opts = {}) {
   let query = initialQuery || '';
   let filtered = fuzzyFilter(query, items);
@@ -2162,16 +2302,20 @@ function showFuzzyPicker(title, items, activeId, onSelect, placeholder, initialQ
         lastCat = it.category;
         html += `<div class="picker-category" role="presentation">${esc(lastCat)}</div>`;
       }
-      const cls = i === cursorIdx ? 'picker-item selected' : 'picker-item';
+      const cls = 'picker-item' + (i === cursorIdx ? ' selected' : '') + (it.sublabel || it.workspace ? ' has-sub' : '');
       const marker = it.isActive ? '<span class="active-dot" title="Current"></span>' : '';
       html += `<div class="${cls}" id="fuzzy-opt-${i}" role="option" aria-selected="${i === cursorIdx}" data-idx="${i}">`;
       html += `<span class="marker">${marker}</span>`;
-      html += `<span class="item-label">${esc(it.label)}</span>`;
-      if (it.sublabel) html += `<span class="item-id">${esc(it.sublabel)}</span>`;
-      if (it.workspace) html += `<span class="item-id" title="${esc(it.workspace)}">${esc(shortPath(it.workspace))}</span>`;
+      html += `<span class="item-label" title="${esc(it.hint ? it.label + ' · ' + it.hint : it.label)}">${esc(it.label)}</span>`;
+      // Secondary info (id, workspace, badges). Flattened into the row on wide
+      // pickers; moved under the name on narrow ones so the name stays readable.
+      let meta = '';
+      if (it.sublabel) meta += `<span class="item-id" title="${esc(it.sublabel)}">${esc(it.sublabel)}</span>`;
+      if (it.workspace) meta += `<span class="item-id" title="${esc(it.workspace)}">${esc(shortPath(it.workspace))}</span>`;
       if (it.badges && it.badges.length) {
-        html += `<span class="item-badges">` + it.badges.map(b => `<span class="item-badge badge-${esc(b.type)}">${esc(b.text)}</span>`).join('') + `</span>`;
+        meta += `<span class="item-badges">` + it.badges.map(pickerBadgeHtml).join('') + `</span>`;
       }
+      if (meta) html += `<span class="item-meta">${meta}</span>`;
       html += `</div>`;
     }
     body.innerHTML = html;
@@ -2887,7 +3031,7 @@ function handleThemeCommand(args) {
     id,
     label: THEMES[id].title,
     sublabel: id,
-    category: (id === 'qcode' || id === 'qcode-light') ? 'Web' : 'Classic',
+    category: THEMES[id].ui ? 'Web' : 'Classic',
     isActive: id === state.theme
   }));
   showFuzzyPicker('Select Theme', items, state.theme, (chosen) => {
@@ -3071,7 +3215,8 @@ function handleModelCommand(args) {
       items.push({
         id: p.id + '||' + m.id,
         label: m.name,
-        sublabel: m.id !== m.name ? m.id : '',
+        // The id is searchable and in the tooltip, but not drawn: it repeats the name.
+        hint: m.id !== m.name ? m.id : '',
         category: p.name,
         isActive: p.id === state.provider && m.id === state.model,
         badges: modelTypeBadges(m),
@@ -3388,12 +3533,20 @@ function ensureSessionLoaded(session) {
   if (!session.stub) return Promise.resolve();
   if (!session.loadPromise) {
     const modeSeqAtStart = session.modeSeq || 0;
+    const modelSeqAtStart = session.modelSeq || 0;
     session.loadPromise = loadSessionWithRetry(session.id).then(full => {
-      // A mode picked while the load was in flight is newer than the snapshot
-      // (a GET sent before the POST can still report the old mode).
+      // A mode or model picked while the load was in flight is newer than the
+      // snapshot (a GET sent before the POST can still report the old values).
       const pickedMode = (session.modeSeq || 0) !== modeSeqAtStart ? session.agentMode : null;
+      const modelPicked = (session.modelSeq || 0) !== modelSeqAtStart;
+      const pickedProvider = modelPicked ? session.provider : null;
+      const pickedModel = modelPicked ? session.model : null;
       Object.assign(session, full, { stub: false });
       if (pickedMode) session.agentMode = pickedMode;
+      if (modelPicked) {
+        session.provider = pickedProvider;
+        session.model = pickedModel;
+      }
     }).finally(() => {
       delete session.loadPromise;
     });
@@ -3479,6 +3632,7 @@ async function refreshSession(session, opts) {
   }
   if (session.stream) return;  // the live stream is authoritative while it runs
   let idle = false;  // T34.1: set once the server reports the session is not generating
+  const modelSeqAtStart = session.modelSeq || 0;
   session.refreshing = true;
   try {
     const res = await fetch('/session/' + session.id, { cache: 'no-store' });
@@ -3502,6 +3656,16 @@ async function refreshSession(session, opts) {
     }
     applyServerGenerating(session, generating);
     if (info.agent_mode) applyServerAgentMode(session, info.agent_mode);
+    if ((session.modelSeq || 0) === modelSeqAtStart && (info.provider || info.model)) {
+      const served = resolveSessionModel(sessionModelStorage(), session.id, info.provider, info.model);
+      if (served.provider && served.model && (served.provider !== session.provider || served.model !== session.model)) {
+        session.provider = served.provider;
+        session.model = served.model;
+        if (session.id === state.sessionId) {
+          restoreSessionProviderModel(served.provider, served.model);
+        }
+      }
+    }
     // Still running, or winding down after Stop: not idle yet.
     if (info.generating) return;
     idle = true;
@@ -3975,20 +4139,23 @@ function setupComposerAttachments() {
 }
 
 function postGenerate(session, text, images) {
-  // Prefer the live dropdown selection, then the session's stored pair.
+  // Prefer the session's own provider/model so background dispatches (e.g.
+  // queued prompts) never inherit another session's active model selection.
   // Always resolve against /providers so stale/empty DB values cannot
   // produce "Unknown provider:".
   const resolved = resolveProviderModel(
-    state.provider || session.provider,
-    state.model || session.model
+    session.provider || state.provider,
+    session.model || state.model
   );
   if (!resolved.ok) {
     return Promise.reject(new Error('No provider/model configured. Check the sidebar selectors.'));
   }
   session.provider = resolved.provider;
   session.model = resolved.model;
-  state.provider = resolved.provider;
-  state.model = resolved.model;
+  if (session.id === state.sessionId) {
+    state.provider = resolved.provider;
+    state.model = resolved.model;
+  }
   return fetch(`/session/${session.id}/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -3997,7 +4164,7 @@ function postGenerate(session, text, images) {
       provider: resolved.provider,
       model: resolved.model,
       agent_mode: normalizeAgentMode(session.agentMode || state.agentMode),
-      reasoning_mode: state.reasoning,
+      reasoning_mode: session.reasoning || state.reasoning,
       session_id: session.id,
       ...(images && images.length ? { attachments: images } : {})
     })
@@ -4748,11 +4915,14 @@ function renderStreamingIncremental(msg) {
   const tl = Array.isArray(msg.timeline) ? msg.timeline : [];
   const last = tl[tl.length - 1];
   if (cloudMode() && msg.role === 'assistant') {
-    // Thought deltas change nothing visible (the cloud says "Thinking…").
     if (last && last.kind === 'text' && last.text) {
-      const blocks = lastChild.querySelectorAll('.md-content');
+      const blocks = lastChild.querySelectorAll('.message-content > .md-content');
       const el = blocks[blocks.length - 1];
       if (el) renderMarkdownStreaming(el, last.text);
+    } else if (last && last.kind === 'thought' && msg._cloudOpen) {
+      const blocks = lastChild.querySelectorAll('.cloud-drawer .reasoning-block .reasoning-text');
+      const el = blocks[blocks.length - 1];
+      if (el) renderMarkdownStreaming(el, last.text || '', { decorate: false });
     }
   } else if (last && last.kind === 'thought' && state.showThinking) {
     const blocks = lastChild.querySelectorAll('.reasoning-block .reasoning-text');
@@ -5979,6 +6149,38 @@ async function loadDelegatedSessionsTab() {
 }
 
 let lastStatsData = null;
+let lastProviderLimits = null;
+let lastProviderLimitsError = '';
+let providerLimitsRequestSeq = 0;
+
+function providerLimitsHtml() {
+  return renderProviderLimitsSection(lastProviderLimits, { error: lastProviderLimitsError });
+}
+
+function applyProviderLimitsSection() {
+  const current = statsContent.querySelector('#provider-limits-section');
+  if (current) current.outerHTML = providerLimitsHtml();
+}
+
+async function loadProviderLimitsForStats(force = false) {
+  const seq = ++providerLimitsRequestSeq;
+  let result;
+  try {
+    const res = await fetch('/providers/limits' + (force ? '?refresh=1' : ''));
+    if (!res.ok) throw new Error(await responseError(res));
+    result = { ok: true, data: await res.json() };
+  } catch (e) {
+    result = { ok: false, error: (e && e.message) || 'unavailable' };
+  }
+  if (seq !== providerLimitsRequestSeq) return;
+  if (result.ok) {
+    lastProviderLimits = result.data;
+    lastProviderLimitsError = '';
+  } else {
+    lastProviderLimitsError = result.error;
+  }
+  applyProviderLimitsSection();
+}
 
 function copyStatsSummary() {
   if (!lastStatsData) {
@@ -6027,9 +6229,16 @@ function scheduleStatsRefresh() {
 
 async function loadStatsTab(opts) {
   const quiet = !!(opts && opts.quiet) && lastStatsData != null;
+  const forceLimits = !!(opts && opts.refreshLimits);
+  loadProviderLimitsForStats(forceLimits);
   if (!state.sessionId) {
     lastStatsData = null;
-    statsContent.innerHTML = emptyState('info', 'No active session', 'Open or create a session to see token usage, cost and tool metrics.');
+    if (!quiet) {
+      statsContent.innerHTML = `<div class="stats-container">
+        ${emptyState('info', 'No active session', 'Open or create a session to see token usage, cost and tool metrics.')}
+        ${providerLimitsHtml()}
+      </div>`;
+    }
     return;
   }
   if (!quiet) statsContent.innerHTML = `
@@ -6101,6 +6310,7 @@ function renderStatsTab(data) {
   }
 
   const usageHtml = renderUsageSections(data, { hideKpis: true });
+  const limitsHtml = providerLimitsHtml();
 
   const sid = data.id || state.sessionId || '';
   const title = data.title || 'Untitled Session';
@@ -6151,6 +6361,8 @@ function renderStatsTab(data) {
         ${kpi('Model calls', formatNumber(calls), calls > 0 ? `avg ${formatMs(usage.avg_call_ms)} · ${tokPerS.toFixed(1)} tok/s` : 'No model calls')}
         ${kpi('Tool calls', formatNumber(toolCalls), toolCalls > 0 ? `${formatMs(totalToolTimeMs)} total · avg ${formatMs(avgToolTime)}` : 'No tools run')}
       </div>
+
+      ${limitsHtml}
 
       ${usageHtml}
     </div>
@@ -6682,81 +6894,130 @@ function renderCloudPayload(tc) {
   return box;
 }
 
-function renderCloudDrawer(msg, split) {
+function appendInlineText(container, text, streaming) {
+  const textEl = document.createElement('div');
+  textEl.className = 'md-content' + (streaming ? ' streaming-cursor' : '');
+  if (streaming) renderMarkdownStreaming(textEl, text);
+  else renderMarkdownInto(textEl, text);
+  container.appendChild(textEl);
+}
+function appendInlineToolGroup(container, tools, isLive) {
+  if (!tools || tools.length === 0) return;
+  const toolGroup = document.createElement('div');
+  toolGroup.className = 'tool-events';
+
+  if (tools.length <= MAX_INLINE_TOOLS || isLive) {
+    for (const t of tools) {
+      toolGroup.appendChild(renderToolBlock(t));
+    }
+  } else {
+    const headCount = 5;
+    const tailCount = 10;
+    const hiddenTools = tools.slice(headCount, tools.length - tailCount);
+
+    for (let i = 0; i < headCount; i++) {
+      toolGroup.appendChild(renderToolBlock(tools[i]));
+    }
+
+    const expander = document.createElement('div');
+    expander.className = 'tool-group-expander';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tool-expand-btn';
+    btn.innerHTML = `${icon('chevron', 12)} Show ${hiddenTools.length} more tool calls (${tools.length} total)`;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (hiddenTools.length <= 20) {
+        const frag = document.createDocumentFragment();
+        for (const ht of hiddenTools) {
+          frag.appendChild(renderToolBlock(ht));
+        }
+        toolGroup.insertBefore(frag, expander);
+        expander.remove();
+        return;
+      }
+
+      // Batched expansion using requestAnimationFrame to prevent main UI thread freeze
+      btn.disabled = true;
+      btn.innerHTML = `<span class="qcode-spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;margin-right:6px;vertical-align:middle;"></span>Expanding ${hiddenTools.length} tools…`;
+      let curIdx = 0;
+      const chunkSize = 20;
+
+      function renderNextChunk() {
+        const end = Math.min(curIdx + chunkSize, hiddenTools.length);
+        const frag = document.createDocumentFragment();
+        for (let i = curIdx; i < end; i++) {
+          frag.appendChild(renderToolBlock(hiddenTools[i]));
+        }
+        toolGroup.insertBefore(frag, expander);
+        curIdx = end;
+
+        if (curIdx < hiddenTools.length) {
+          btn.innerHTML = `<span class="qcode-spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;margin-right:6px;vertical-align:middle;"></span>Loading… (${curIdx}/${hiddenTools.length})`;
+          requestAnimationFrame(renderNextChunk);
+        } else {
+          expander.remove();
+        }
+      }
+
+      requestAnimationFrame(renderNextChunk);
+    });
+    expander.appendChild(btn);
+    toolGroup.appendChild(expander);
+
+    for (let i = tools.length - tailCount; i < tools.length; i++) {
+      toolGroup.appendChild(renderToolBlock(tools[i]));
+    }
+  }
+  container.appendChild(toolGroup);
+}
+
+
+// Expanded Cloud drawer renders the exact same inline agent activity blocks
+// (reasoning blocks, tool groups, intermediate text) as Inline mode.
+function renderCloudDrawer(msg, split, isLive) {
   const drawer = document.createElement('div');
   drawer.className = 'cloud-drawer' + (msg._cloudOpen ? ' open' : '');
   const inner = document.createElement('div'); inner.className = 'cloud-drawer-inner';
-  const list = document.createElement('ol'); list.className = 'cloud-steps';
-  if (!msg._cloudPayloads) msg._cloudPayloads = new Set();
-  if (!msg._cloudExpanded) msg._cloudExpanded = new Set();
-  const steps = split.steps;
-  let i = 0;
-  while (i < steps.length) {
-    const s = steps[i];
-    const key = i;
-    if (s.kind === 'tool') {
-      const group = [];
-      while (i < steps.length && steps[i].kind === 'tool') { const t = split.byId[steps[i].tool_call_id]; if (t) group.push(t); i++; }
-      if (!group.length) continue;
-      const li = document.createElement('li'); li.className = 'cloud-step tools';
-      li.innerHTML = '<span class="cloud-step-label">' + (group.length === 1 ? 'Tool' : group.length + ' tools') + '</span>';
-      const pills = document.createElement('div'); pills.className = 'cloud-pills';
-      const payloads = document.createElement('div'); payloads.className = 'cloud-payloads';
-      const paint = () => {
-        payloads.replaceChildren();
-        for (const t of group) if (msg._cloudPayloads.has(t.tool_call_id)) payloads.appendChild(renderCloudPayload(t));
-      };
-      for (const t of group) {
-        const sm = cloudToolSummary(t);
-        const p = document.createElement('button'); p.type = 'button';
-        p.className = 'cloud-tool-pill ' + sm.st;
-        const open = msg._cloudPayloads.has(t.tool_call_id);
-        p.setAttribute('aria-pressed', open ? 'true' : 'false');
-        p.title = (sm.hint ? sm.name + ': ' + sm.hint : sm.name) + ' — click to show input/output';
-        p.innerHTML = '<span class="cloud-tool-mark">' + sm.mark + '</span><span class="cloud-tool-name">' + esc(sm.name) + '</span>'
-          + (sm.hint ? '<span class="cloud-tool-hint">' + esc(sm.hint) + '</span>' : '')
-          + (sm.ms ? '<span class="cloud-tool-ms">' + esc(sm.ms) + '</span>' : '');
-        p.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const on = !msg._cloudPayloads.has(t.tool_call_id);
-          if (on) msg._cloudPayloads.add(t.tool_call_id); else msg._cloudPayloads.delete(t.tool_call_id);
-          p.setAttribute('aria-pressed', on ? 'true' : 'false');
-          paint();
-        });
-        pills.appendChild(p);
+  const body = document.createElement('div'); body.className = 'cloud-drawer-inline';
+  let populated = false;
+  const populate = () => {
+    if (populated) return;
+    populated = true;
+    const steps = split.steps;
+    const lastStep = steps[steps.length - 1];
+    let pendingTools = [];
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      if (s.kind === 'tool') {
+        const t = split.byId[s.tool_call_id];
+        if (t) pendingTools.push(t);
+        continue;
       }
-      paint();
-      li.append(pills, payloads);
-      list.appendChild(li);
-      continue;
+      if (pendingTools.length > 0) {
+        appendInlineToolGroup(body, pendingTools, isLive);
+        pendingTools = [];
+      }
+      if (s.kind === 'thought' && s.text) {
+        const liveThought = isLive && s === lastStep && split.answer.length === 0;
+        body.appendChild(renderThoughtBlock(s.text, liveThought ? { open: true, live: true } : undefined));
+      } else if (s.kind === 'text' && s.text) {
+        appendInlineText(body, s.text, false);
+      }
     }
-    const li = document.createElement('li');
-    li.className = 'cloud-step ' + (s.kind === 'thought' ? 'reasoning' : 'note');
-    const expanded = msg._cloudExpanded.has(key);
-    if (expanded) li.classList.add('expanded');
-    const label = document.createElement('span'); label.className = 'cloud-step-label';
-    label.textContent = s.kind === 'thought' ? 'Reasoning' : 'Note';
-    const body = document.createElement('button'); body.type = 'button'; body.className = 'cloud-step-body';
-    body.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    const fill = (full) => { body.textContent = full ? String(s.text).trim() : cloudPlain(s.text); };
-    fill(expanded);
-    body.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const on = li.classList.toggle('expanded');
-      if (on) msg._cloudExpanded.add(key); else msg._cloudExpanded.delete(key);
-      body.setAttribute('aria-expanded', on ? 'true' : 'false');
-      fill(on);
-    });
-    li.append(label, body);
-    list.appendChild(li);
-    i++;
-  }
-  if (!list.children.length) {
-    const li = document.createElement('li'); li.className = 'cloud-step empty';
-    li.textContent = 'Nothing yet — steps appear here as the agent works.';
-    list.appendChild(li);
-  }
-  inner.appendChild(list);
+    if (pendingTools.length > 0) {
+      appendInlineToolGroup(body, pendingTools, isLive);
+    }
+    if (!body.children.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cloud-drawer-empty';
+      empty.textContent = 'Nothing yet — steps appear here as the agent works.';
+      body.appendChild(empty);
+    }
+  };
+  if (msg._cloudOpen) populate();
+  drawer._populate = populate;
+  inner.appendChild(body);
   drawer.appendChild(inner);
   return drawer;
 }
@@ -6765,7 +7026,7 @@ function renderActivityCloud(msg, split, isLive) {
   const st = cloudState(msg, split);
   const wrap = document.createElement('div');
   wrap.className = 'activity-cloud state-' + st + (isLive ? ' live' : ' done');
-  const drawer = renderCloudDrawer(msg, split);
+  const drawer = renderCloudDrawer(msg, split, isLive);
   // Exactly one toggle per turn (live +/− button or the done pill); syncToggle
   // keeps its glyph, aria-expanded and label in step with the drawer.
   let toggleBtn = null;
@@ -6780,6 +7041,7 @@ function renderActivityCloud(msg, split, isLive) {
   };
   const toggle = () => {
     msg._cloudOpen = !msg._cloudOpen;
+    if (msg._cloudOpen && drawer._populate) drawer._populate();
     drawer.classList.toggle('open', msg._cloudOpen);
     wrap.classList.toggle('open', msg._cloudOpen);
     syncToggle();
@@ -6884,83 +7146,8 @@ function renderMessage(msg) {
     if (timeline[ti].kind === 'thought' && timeline[ti].text) lastThoughtIdx = ti;
   }
   const lastEntry = timeline[timeline.length - 1];
-  const appendText = (text, streaming) => {
-    const textEl = document.createElement('div');
-    textEl.className = 'md-content' + (streaming ? ' streaming-cursor' : '');
-    if (streaming) renderMarkdownStreaming(textEl, text);
-    else renderMarkdownInto(textEl, text);
-    content.appendChild(textEl);
-  };
-  const appendToolGroup = (tools) => {
-    if (!tools || tools.length === 0) return;
-    const toolGroup = document.createElement('div');
-    toolGroup.className = 'tool-events';
-
-    if (tools.length <= MAX_INLINE_TOOLS || isLive) {
-      for (const t of tools) {
-        toolGroup.appendChild(renderToolBlock(t));
-      }
-    } else {
-      const headCount = 5;
-      const tailCount = 10;
-      const hiddenTools = tools.slice(headCount, tools.length - tailCount);
-
-      for (let i = 0; i < headCount; i++) {
-        toolGroup.appendChild(renderToolBlock(tools[i]));
-      }
-
-      const expander = document.createElement('div');
-      expander.className = 'tool-group-expander';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'tool-expand-btn';
-      btn.innerHTML = `${icon('chevron', 12)} Show ${hiddenTools.length} more tool calls (${tools.length} total)`;
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (hiddenTools.length <= 20) {
-          const frag = document.createDocumentFragment();
-          for (const ht of hiddenTools) {
-            frag.appendChild(renderToolBlock(ht));
-          }
-          toolGroup.insertBefore(frag, expander);
-          expander.remove();
-          return;
-        }
-
-        // Batched expansion using requestAnimationFrame to prevent main UI thread freeze
-        btn.disabled = true;
-        btn.innerHTML = `<span class="qcode-spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;margin-right:6px;vertical-align:middle;"></span>Expanding ${hiddenTools.length} tools…`;
-        let curIdx = 0;
-        const chunkSize = 20;
-
-        function renderNextChunk() {
-          const end = Math.min(curIdx + chunkSize, hiddenTools.length);
-          const frag = document.createDocumentFragment();
-          for (let i = curIdx; i < end; i++) {
-            frag.appendChild(renderToolBlock(hiddenTools[i]));
-          }
-          toolGroup.insertBefore(frag, expander);
-          curIdx = end;
-
-          if (curIdx < hiddenTools.length) {
-            btn.innerHTML = `<span class="qcode-spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;margin-right:6px;vertical-align:middle;"></span>Loading… (${curIdx}/${hiddenTools.length})`;
-            requestAnimationFrame(renderNextChunk);
-          } else {
-            expander.remove();
-          }
-        }
-
-        requestAnimationFrame(renderNextChunk);
-      });
-      expander.appendChild(btn);
-      toolGroup.appendChild(expander);
-
-      for (let i = tools.length - tailCount; i < tools.length; i++) {
-        toolGroup.appendChild(renderToolBlock(tools[i]));
-      }
-    }
-    content.appendChild(toolGroup);
-  };
+  const appendText = (text, streaming) => appendInlineText(content, text, streaming);
+  const appendToolGroup = (tools) => appendInlineToolGroup(content, tools, isLive);
 
   const cloud = cloudMode() && msg.role === 'assistant';
   const split = cloud ? cloudSplit(msg) : null;
@@ -8137,6 +8324,17 @@ async function switchSession(id) {
   state.sessionTitle = stripTags(session.title || '');
   state.sessionWorkspace = stripTags(session.workspace || '');
   state.agentMode = session.agentMode || (id.indexOf('ses_') === 0 ? 'subagent' : 'normal');
+  if (session.provider || session.model) {
+    const initialResolved = resolveProviderModel(
+      session.provider || state.provider,
+      session.model || state.model
+    );
+    if (initialResolved.ok) {
+      restoreSessionProviderModel(initialResolved.provider, initialResolved.model);
+      session.provider = initialResolved.provider;
+      session.model = initialResolved.model;
+    }
+  }
   if (session.reasoning) {
     const sessionModel = modelForSession(session);
     state.reasoning = sessionModel ? clampThinkingLevel(session.reasoning, sessionModel) : session.reasoning;
@@ -8494,3 +8692,63 @@ function renderSessionTabs() {
 
 
 }
+
+
+// ── Hideable primary rail: swipe right from the left edge shows it, swipe left on it hides it ──
+(function setupRailSwipe() {
+  const rail = document.getElementById('card-rail');
+  if (!rail) return;
+  const root = document.documentElement;
+  const KEY = 'qcode.railHidden';
+  const setHidden = (h) => {
+    root.classList.toggle('rail-hidden', h);
+    root.classList.remove('rail-peek');
+    try { localStorage.setItem(KEY, h ? '1' : '0'); } catch (_) {}
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 280);
+  };
+  if (localStorage.getItem(KEY) === '1') root.classList.add('rail-hidden');
+
+  // Edge strip: a real element that owns touches at the left edge while the
+  // rail is hidden (touch-action:none so the browser never steals the swipe),
+  // with a small visible grip that can also just be tapped.
+  const edge = document.createElement('div');
+  edge.id = 'rail-edge';
+  edge.innerHTML = '<span class="rail-edge-grip"></span>';
+  document.body.appendChild(edge);
+
+  // Direction-lock swipe recogniser; fires as soon as the gesture is clear
+  // instead of waiting for touchend (which the browser may never deliver).
+  function swipe(el, onSwipe) {
+    let sx = 0, sy = 0, active = false, done = false;
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { active = false; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; active = true; done = false;
+    }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (!active || done) return;
+      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (Math.abs(dx) >= 20 && Math.abs(dx) > Math.abs(dy)) {
+        done = true;
+        if (e.cancelable) e.preventDefault();
+        onSwipe(dx > 0 ? 'right' : 'left');
+      }
+    }, { passive: false });
+    const end = () => { active = false; };
+    el.addEventListener('touchend', end, { passive: true });
+    el.addEventListener('touchcancel', end, { passive: true });
+  }
+  swipe(edge, (dir) => { if (dir === 'right') setHidden(false); });
+  edge.addEventListener('click', () => setHidden(false));
+  swipe(rail, (dir) => { if (dir === 'left') setHidden(true); });
+
+  // Mouse: touching the left screen edge peeks the rail; leaving hides it again.
+  let peekTimer = null;
+  document.addEventListener('mousemove', (e) => {
+    if (root.classList.contains('rail-hidden') && e.clientX <= 3) root.classList.add('rail-peek');
+  }, { passive: true });
+  rail.addEventListener('mouseleave', () => {
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => root.classList.remove('rail-peek'), 350);
+  });
+  rail.addEventListener('mouseenter', () => clearTimeout(peekTimer));
+})();

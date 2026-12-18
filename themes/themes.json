@@ -26,12 +26,12 @@
       "id": "qcode-light",
       "title": "QCode Paper",
       "scheme": "light",
-      "ui": "pop",
+      "ui": "paper",
       "colors": {
-        "bg": "#FFF6E0", "surface": "#FFFFFF", "raised": "#FBEBC4",
-        "text": "#1B1530", "muted": "#5B5275",
-        "accent": "#E63946", "accent2": "#1D5FD1",
-        "danger": "#C1121F", "warning": "#B07A00", "bubble": "#FFD23F", "success": "#1B8A5A"
+        "bg": "#F4F1EB", "surface": "#F8F6F1", "raised": "#EADFCA",
+        "text": "#1E1A15", "muted": "#57524A",
+        "accent": "#A93B28", "accent2": "#2B5C94",
+        "danger": "#B23A2A", "warning": "#8A6100", "bubble": "#E3D1AE", "success": "#4A7A44"
       },
       "terminal": {
         "md_heading": "#B0122A", "md_link": "#1D5FD1", "md_link_text": "#146B45", "md_code": "#8A5A00",
@@ -41,6 +41,27 @@
         "syn_comment": "#6E6585", "syn_keyword": "#B0122A", "syn_function": "#1D5FD1", "syn_variable": "#1B1530",
         "syn_string": "#146B45", "syn_number": "#8A5A00", "syn_type": "#7A3FB0", "syn_operator": "#B0122A",
         "syn_punct": "#5B5275"
+      }
+    },
+    {
+      "id": "ink-paper",
+      "title": "Ink & Paper",
+      "scheme": "light",
+      "ui": "paper",
+      "colors": {
+        "bg": "#F4ECD8", "surface": "#FAF5E8", "raised": "#EBE1C8",
+        "text": "#1F2537", "muted": "#5C5546",
+        "accent": "#A8231C", "accent2": "#1F4E9C",
+        "danger": "#A8231C", "warning": "#8A5A00", "bubble": "#FAF5E8", "success": "#2B6A3E"
+      },
+      "terminal": {
+        "md_heading": "#003153", "md_link": "#1F4E9C", "md_link_text": "#2B6A3E", "md_code": "#704214",
+        "md_quote": "#5C5546", "md_emph": "#704214", "md_strong": "#1F2537", "md_hr": "#C9BD9E",
+        "md_list_item": "#A8231C", "md_list_enum": "#1F4E9C", "md_image": "#A8231C", "md_image_text": "#1F4E9C",
+        "md_codeblock": "#1F2537",
+        "syn_comment": "#5E5B54", "syn_keyword": "#A8231C", "syn_function": "#1F4E9C", "syn_variable": "#1F2537",
+        "syn_string": "#2B6A3E", "syn_number": "#5E3A8C", "syn_type": "#704214", "syn_operator": "#A8231C",
+        "syn_punct": "#5C5546"
       }
     },
     {

@@ -99,10 +99,15 @@ export function clampThinkingLevel(current, model) {
 export function modelTypeBadges(model) {
   const badges = [];
   if (!model) return badges;
-  if (model.reasoning) badges.push({ type: 'reasoning', text: '🧠 Reasoning' });
-  if (model.vision) badges.push({ type: 'vision', text: '👁 Vision' });
-  if (model.is_free) badges.push({ type: 'free', text: '🆓 Free' });
-  if (model.context_window > 0) badges.push({ type: 'ctx', text: formatContextTokens(model.context_window) + ' ctx' });
+  // `icon` / `compact` render as small glyphs so the model name keeps the row;
+  // `text` stays for filtering ("vision", "free", "ctx") and `label` for tooltips.
+  if (model.reasoning) badges.push({ type: 'reasoning', text: '🧠 Reasoning', icon: 'brain', label: 'Reasoning' });
+  if (model.vision) badges.push({ type: 'vision', text: '👁 Vision', icon: 'eye', label: 'Vision (image input)' });
+  if (model.is_free) badges.push({ type: 'free', text: '🆓 Free', icon: 'gift', label: 'Free' });
+  if (model.context_window > 0) {
+    const ctx = formatContextTokens(model.context_window);
+    badges.push({ type: 'ctx', text: ctx + ' ctx', compact: ctx, label: ctx + ' token context window' });
+  }
   return badges;
 }
 
@@ -131,7 +136,7 @@ export function fuzzyFilter(query, items) {
   const out = [];
   for (const it of items) {
     const badgeText = it.badges ? it.badges.map(b => b.text).join(' ') : '';
-    const hay = [it.label, it.sublabel || '', it.category || '', it.workspace || '', badgeText].join(' ');
+    const hay = [it.label, it.sublabel || '', it.hint || '', it.category || '', it.workspace || '', badgeText].join(' ');
     const s = fuzzyScore(query, hay);
     if (s >= 0) out.push({ it, s });
   }
@@ -420,6 +425,162 @@ export function renderUsageSections(data, opts = {}) {
   return (opts.hideKpis ? "" : kpis) + `
       <div class="stats-two-col-grid">${tokens}${costCard}</div>
       <div class="stats-two-col-grid">${latency}${config}</div>`;
+}
+
+// ── Subscription usage limits (Antigravity, Codex, Anthropic, OpenCode) ──
+
+function limitPercentText(value) {
+  const n = Math.max(0, Math.min(100, Number(value) || 0));
+  if (n >= 100) return '100%';
+  const rounded = Math.round(n * 10) / 10;
+  return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + '%';
+}
+
+function limitResetText(resetsAt, usedPercent) {
+  if (!resetsAt) return usedPercent > 0 ? 'Reset time unavailable' : 'No active window';
+  const ts = new Date(resetsAt).getTime();
+  if (!Number.isFinite(ts)) return usedPercent > 0 ? 'Reset time unavailable' : 'No active window';
+  const diff = ts - Date.now();
+  if (diff <= 0) return 'Resetting now';
+  let rel;
+  if (diff < 60e3) {
+    rel = 'Resets in <1m';
+  } else {
+    const totalMin = Math.floor(diff / 60e3);
+    if (totalMin < 60) {
+      rel = `Resets in ${totalMin}m`;
+    } else {
+      const totalHours = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (totalHours < 24) {
+        rel = `Resets in ${totalHours}h${mins ? ' ' + mins + 'm' : ''}`;
+      } else {
+        const days = Math.floor(totalHours / 24);
+        const hours = totalHours % 24;
+        rel = `Resets in ${days}d${hours ? ' ' + hours + 'h' : ''}`;
+      }
+    }
+  }
+  let exact = '';
+  try {
+    exact = new Date(ts).toLocaleString(undefined, {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  } catch (_) {}
+  return exact ? `${rel} · ${exact}` : rel;
+}
+
+function renderLimitWindow(w) {
+  const used = Math.max(0, Math.min(100, Number(w && w.used_percent) || 0));
+  const label = (w && w.label) || (w && w.kind === 'weekly' ? 'Weekly limit' : (w && w.kind === 'daily' ? 'Daily limit' : '5-hour limit'));
+  const cls = used > 85 ? 'danger' : used > 60 ? 'warning' : 'ok';
+  const resetText = limitResetText(w && w.resets_at, used);
+  const resetTitle = w && w.description ? ` title="${esc(w.description)}"` : '';
+  return `
+        <div class="provider-limit-window">
+          <div class="provider-limit-window-top">
+            <span class="provider-limit-window-label">${esc(label)}</span>
+            <span class="provider-limit-window-usage ${cls}">${esc(limitPercentText(used))} used</span>
+          </div>
+          <div class="stats-context-track provider-limit-track" role="progressbar" aria-label="${esc(label)} usage" aria-valuenow="${used.toFixed(0)}" aria-valuemin="0" aria-valuemax="100">
+            <div class="stats-context-bar ${cls}" style="width: ${used}%"></div>
+          </div>
+          <div class="provider-limit-reset"${resetTitle}>${esc(resetText)}</div>
+        </div>`;
+}
+
+function renderProviderLimitCard(p) {
+  const status = p && p.status ? p.status : 'ok';
+  const id = (p && p.id) || '';
+  const name = (p && (p.name || p.id)) || 'Provider';
+  const plan = p && p.plan
+    ? `<span class="provider-limit-plan">${esc(p.plan)}</span>`
+    : '';
+  let body;
+  if (status === 'unauthenticated') {
+    body = `<div class="provider-limit-status">${esc(p.error || 'Not signed in')}</div>`;
+  } else if (status !== 'ok') {
+    body = `<div class="provider-limit-status error">${esc(p.error || 'Could not load limits')}</div>`;
+  } else {
+    const groups = p && Array.isArray(p.groups) ? p.groups : [];
+    const groupsHtml = groups.map((g) => {
+      const windows = g && Array.isArray(g.windows) ? g.windows : [];
+      if (!windows.length) return '';
+      const title = g.name
+        ? `<div class="provider-limit-group-title"${g.description ? ` title="${esc(g.description)}"` : ''}>${esc(g.name)}</div>`
+        : '';
+      return `<div class="provider-limit-group">${title}${windows.map(renderLimitWindow).join('')}</div>`;
+    }).filter(Boolean).join('');
+    const noteHtml = p && p.note
+      ? `<div class="provider-limit-status">${esc(p.note)}</div>`
+      : '';
+    body = groupsHtml
+      ? groupsHtml + noteHtml
+      : (noteHtml || '<div class="provider-limit-status">No limit data available</div>');
+  }
+  return `
+      <article class="provider-limit-card provider-${esc(id)}">
+        <div class="provider-limit-head">
+          <span class="provider-limit-dot" aria-hidden="true"></span>
+          <span class="provider-limit-name">${esc(name)}</span>
+          ${plan}
+        </div>
+        ${body}
+      </article>`;
+}
+
+const LIMIT_SKELETON_PROVIDERS = [
+  { id: 'antigravity', name: 'Antigravity' },
+  { id: 'codex', name: 'OpenAI / Codex' },
+  { id: 'anthropic', name: 'Anthropic' },
+  { id: 'opencode', name: 'OpenCode Zen' },
+];
+
+function renderProviderLimitsSkeleton() {
+  return LIMIT_SKELETON_PROVIDERS.map((p) => `
+      <article class="provider-limit-card provider-limit-skeleton provider-${p.id}">
+        <div class="provider-limit-head">
+          <span class="provider-limit-dot" aria-hidden="true"></span>
+          <span class="provider-limit-name">${esc(p.name)}</span>
+        </div>
+        <div class="provider-limit-skeleton-line"></div>
+        <div class="provider-limit-skeleton-line short"></div>
+        <div class="provider-limit-skeleton-line"></div>
+      </article>`).join('');
+}
+
+export function renderProviderLimitsSection(data, state = {}) {
+  const providers = data && Array.isArray(data.providers) ? data.providers : [];
+  const error = state && state.error ? String(state.error) : '';
+  const updatedAt = data && Number(data.updated_at) > 0 ? Number(data.updated_at) * 1000 : 0;
+  let body;
+  if (!providers.length) {
+    if (error) {
+      body = `<div class="provider-limit-card provider-limit-error">
+        <div class="provider-limit-status error">Could not load subscription limits — ${esc(error)}</div>
+        <div class="stats-note">Use Refresh to try again.</div>
+      </div>`;
+    } else {
+      body = `<div class="provider-limits-grid">${renderProviderLimitsSkeleton()}</div>`;
+    }
+  } else {
+    body = `<div class="provider-limits-grid">${providers.map(renderProviderLimitCard).join('')}</div>`;
+    if (error) body += `<div class="stats-note">Latest limits refresh failed: ${esc(error)}</div>`;
+  }
+  const updated = updatedAt
+    ? `<span class="stats-limits-updated" title="${esc(new Date(updatedAt).toLocaleString())}">Updated ${esc(relTime(updatedAt))}</span>`
+    : '';
+  return `
+    <section class="stats-limits-section" id="provider-limits-section" aria-label="Subscription usage limits">
+      <div class="stats-limits-header">
+        <div class="stats-limits-title-wrap">
+          <span class="stat-section-title">Subscription limits</span>
+          <span class="stats-limits-subtitle">5-hour, weekly and daily usage</span>
+        </div>
+        ${updated}
+      </div>
+      ${body}
+    </section>`;
 }
 
 export function detectFsLanguage(path) {
