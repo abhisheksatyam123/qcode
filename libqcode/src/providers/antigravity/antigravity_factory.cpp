@@ -10,7 +10,7 @@ namespace antigravity {
 
 namespace {
 constexpr const char* kDefaultBaseUrl =
-    "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal";
+    "https://daily-cloudcode-pa.googleapis.com/v1internal";
 }  // namespace
 
 Client create_client(const std::string& api_key) {

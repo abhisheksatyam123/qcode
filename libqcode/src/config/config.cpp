@@ -3,6 +3,7 @@
 #include <qcode/transform/provider_transform.h>
 #include "core/http_client.h"
 #include "providers/anthropic/anthropic_oauth.h"
+#include "providers/codex/codex_oauth.h"
 #include "providers/internal/opencode_zen_headers.h"
 
 #include <algorithm>
@@ -185,7 +186,7 @@ static void fill_known_provider_defaults(ProviderInfo& provider) {
     } else if (provider.id == "antigravity") {
         if (provider.api_url.empty()) {
             provider.api_url =
-                "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal";
+                "https://daily-cloudcode-pa.googleapis.com/v1internal";
         }
     } else if (provider.id == "anthropic") {
         if (provider.api_url.empty()) {
@@ -194,6 +195,11 @@ static void fill_known_provider_defaults(ProviderInfo& provider) {
         if (provider.protocol.empty()) {
             provider.protocol = "messages";
         }
+    } else if (provider.id == "codex") {
+        if (provider.api_url.empty()) {
+            provider.api_url = "https://chatgpt.com/backend-api/codex";
+        }
+        provider.protocol = "responses";
     } else if (provider.id == "openai") {
         if (provider.api_url.empty()) {
             provider.api_url = "https://api.openai.com/v1";
@@ -217,6 +223,8 @@ static void finalize_configured_models(const ProviderInfo& provider,
             model.protocol = ProviderTransform::zen_api_protocol(model.id);
         } else if (provider.id == "anthropic") {
             model.protocol = "messages";
+        } else if (provider.id == "codex") {
+            model.protocol = "responses";
         } else if (!provider.protocol.empty()) {
             model.protocol = provider.protocol;
         } else {
@@ -604,6 +612,61 @@ bool login_anthropic_oauth(std::string* out_error) {
     return anthropic::login_anthropic_oauth(out_error);
 }
 
+CodexAuthInfo get_codex_auth(bool force_refresh) {
+    CodexAuthInfo out;
+    auto creds = codex::read_codex_credentials();
+    if (!creds) return out;
+
+    bool needs_refresh = force_refresh || codex::is_codex_token_expired(*creds);
+    if (needs_refresh && !creds->refresh_token.empty()) {
+        static std::mutex refresh_mutex;
+        static std::time_t last_refresh_failure = 0;
+        bool skip = false;
+        if (!force_refresh) {
+            std::lock_guard<std::mutex> lock(refresh_mutex);
+            if (last_refresh_failure > 0 &&
+                std::time(nullptr) - last_refresh_failure < kOAuthRefreshBackoffSec) {
+                skip = true;
+            }
+        }
+        if (!skip) {
+            std::lock_guard<std::mutex> lock(refresh_mutex);
+            if (!force_refresh) {
+                // Another thread may have refreshed auth.json while we waited.
+                const auto disk = codex::read_codex_credentials();
+                if (disk && !disk->access_token.empty() &&
+                    disk->access_token != creds->access_token &&
+                    !codex::is_codex_token_expired(*disk)) {
+                    creds = disk;
+                    needs_refresh = false;
+                }
+            }
+            if (needs_refresh) {
+                const auto refreshed = codex::refresh_codex_token(*creds);
+                if (refreshed) {
+                    creds = refreshed;
+                    last_refresh_failure = 0;
+                } else {
+                    last_refresh_failure = std::time(nullptr);
+                }
+            }
+        }
+    }
+    out.access_token = creds->access_token;
+    out.account_id = creds->account_id;
+    out.installation_id = codex::get_codex_installation_id();
+    return out;
+}
+
+bool is_codex_authenticated() {
+    return get_codex_auth(/*force_refresh=*/false).authenticated();
+}
+
+bool codex_token_needs_refresh() {
+    const auto creds = codex::read_codex_credentials();
+    return !creds || codex::is_codex_token_expired(*creds);
+}
+
 std::string config_path() {
     if (const char* configured = std::getenv("OPENCODE_CONFIG");
         configured != nullptr && *configured != '\0') {
@@ -666,6 +729,12 @@ static void apply_provider_runtime_defaults(ProviderInfo& provider) {
         const auto token = get_anthropic_token();
         if (!token.empty()) {
             provider.api_key = token;
+        }
+    }
+    if (provider.id == "codex" && provider.api_key.empty()) {
+        const auto auth = get_codex_auth();
+        if (!auth.access_token.empty()) {
+            provider.api_key = auth.access_token;
         }
     }
     if (provider.id == "openai" && provider.api_key.empty()) {
@@ -1063,6 +1132,10 @@ bool is_provider_authenticated(const ProviderInfo& provider) {
         const char* key = std::getenv("ANTHROPIC_API_KEY");
         if (key && *key != '\0') return true;
         if (!get_anthropic_token().empty()) return true;
+    }
+    if (provider.id == "codex" ||
+        provider.name.find("Codex") != std::string::npos) {
+        if (is_codex_authenticated()) return true;
     }
     if (provider.id == "openai" || provider.name == "OpenAI") {
         const char* key = std::getenv("OPENAI_API_KEY");

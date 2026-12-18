@@ -20,6 +20,9 @@ struct CompatibleOptions {
   std::string protocol = "chat_completions";
   std::string completions_path;
   std::map<std::string, std::string> headers;
+  // ChatGPT Codex backend: Responses protocol with Codex-specific body fields
+  // (store/include/prompt_cache_key/text.verbosity/...) and SSE-only replies.
+  bool codex = false;
   std::optional<retry::RetryConfig> retry_config;
 };
 

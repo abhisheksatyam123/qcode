@@ -163,6 +163,36 @@ ClientResolution resolve_openai(const ProviderOptions& options) {
       to_openai(options, base_url))};
 }
 
+ClientResolution resolve_codex(const ProviderOptions& options) {
+  const auto auth = qcode::get_codex_auth(/*force_refresh=*/false);
+  if (!auth.authenticated()) {
+    return ClientResolution::fail(
+        "Codex CLI ChatGPT login not found. Run `codex login` to sign in "
+        "(expected tokens in ~/.codex/auth.json).");
+  }
+  auto compatible =
+      to_openai(options, "https://chatgpt.com/backend-api/codex");
+  compatible.protocol = "responses";
+  compatible.codex = true;
+  if (compatible.completions_path.empty()) {
+    compatible.completions_path = "/responses";
+  }
+  if (!auth.account_id.empty()) {
+    compatible.headers["chatgpt-account-id"] = auth.account_id;
+  }
+  if (!auth.installation_id.empty()) {
+    compatible.headers["x-codex-installation-id"] = auth.installation_id;
+  }
+  compatible.headers["originator"] = "codex_exec";
+  compatible.headers["user-agent"] =
+      "codex_exec/0.178.0 (Ubuntu 26.4.0; x86_64) VTE/8400 "
+      "(codex_exec; 0.178.0)";
+  compatible.headers["version"] = "0.178.0";
+  compatible.headers["oai-product-sku"] = "codex";
+  return ClientResolution{
+      openai::create_client(auth.access_token, compatible)};
+}
+
 }  // namespace
 
 ProviderRegistry& ProviderRegistry::instance() {
@@ -190,7 +220,7 @@ ClientResolution ProviderRegistry::resolve(
   return ClientResolution::fail(
       "Unsupported provider: " + id +
       ". Supported providers are: cursor, opencode, opencode-go, openrouter, "
-      "antigravity, anthropic, openai.");
+      "antigravity, anthropic, codex, openai.");
 }
 
 ClientResolution ProviderRegistry::resolve(const std::string& id,
@@ -207,6 +237,7 @@ void register_core_providers() {
   reg.register_provider("opencode_go", resolve_opencode_go);
   reg.register_provider("openrouter", resolve_openrouter);
   reg.register_provider("anthropic", resolve_anthropic);
+  reg.register_provider("codex", resolve_codex);
   reg.register_provider("openai", resolve_openai);
 }
 

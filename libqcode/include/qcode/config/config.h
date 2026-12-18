@@ -29,6 +29,23 @@ namespace qcode {
 // Run interactive or loopback PKCE OAuth login against claude.com and save tokens to ~/.claude/.credentials.json.
 bool login_anthropic_oauth(std::string* out_error = nullptr);
 
+// Codex CLI ChatGPT OAuth credentials (read from ~/.codex/auth.json,
+// refreshed against auth.openai.com when expired or force_refresh is true).
+struct CodexAuthInfo {
+    std::string access_token;
+    std::string account_id;
+    std::string installation_id;
+    [[nodiscard]] bool authenticated() const { return !access_token.empty(); }
+};
+
+[[nodiscard]] CodexAuthInfo get_codex_auth(bool force_refresh = false);
+
+// True when ~/.codex/auth.json has a usable (or refreshable) ChatGPT login.
+[[nodiscard]] bool is_codex_authenticated();
+
+// True when the on-disk Codex access token is missing or past expiry.
+[[nodiscard]] bool codex_token_needs_refresh();
+
 // The single config file: $OPENCODE_CONFIG, else
 // $XDG_CONFIG_HOME/opencode/opencode.json, else ~/.config/opencode/opencode.json.
 [[nodiscard]] std::string config_path();

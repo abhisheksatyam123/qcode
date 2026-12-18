@@ -173,21 +173,48 @@ static std::string shell_quote_literal(const std::string& s) {
   return out;
 }
 
+static std::string expand_tilde_path(const std::string& s) {
+  if (s.empty() || s[0] != '~') return s;
+  if (s.size() > 1 && s[1] != '/') return s;
+  const char* home = std::getenv("HOME");
+  if (!home || !*home) return s;
+  return std::string(home) + s.substr(1);
+}
+
+static std::string strip_trailing_slash(std::string s) {
+  while (s.size() > 1 && s.back() == '/') s.pop_back();
+  return s;
+}
+
 static std::string resolve_cwd(const std::string& workdir, const std::string& fallback_workspace = "") {
-  auto fallback = [&]() -> std::string {
-    if (!fallback_workspace.empty()) return fallback_workspace;
-    return std::filesystem::current_path().string();
-  };
+  std::error_code ec;
+  std::filesystem::path base;
+  if (!fallback_workspace.empty()) {
+    base = std::filesystem::path(expand_tilde_path(fallback_workspace));
+    if (base.is_relative()) {
+      auto abs_base = std::filesystem::absolute(base, ec);
+      if (!ec) base = abs_base;
+    }
+    base = base.lexically_normal();
+  } else {
+    base = std::filesystem::current_path(ec);
+  }
 
   if (workdir.empty()) {
-    return fallback();
+    return strip_trailing_slash(base.string());
   }
-  std::error_code ec;
-  auto p = std::filesystem::absolute(workdir, ec);
-  if (ec) {
-    return fallback();
+
+  std::filesystem::path p(expand_tilde_path(workdir));
+  if (p.is_relative()) {
+    p = base / p;
   }
-  return p.string();
+  p = p.lexically_normal();
+  if (p.is_relative()) {
+    auto abs_p = std::filesystem::absolute(p, ec);
+    if (ec) return strip_trailing_slash(base.string());
+    p = abs_p.lexically_normal();
+  }
+  return strip_trailing_slash(p.string());
 }
 
 // Models sometimes omit the UI-only `description` argument. Deriving a short

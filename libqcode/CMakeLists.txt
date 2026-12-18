@@ -46,6 +46,7 @@ target_sources(qcode-engine PRIVATE
     src/providers/registry.cpp
     src/providers/zen_route.cpp
     src/providers/provider_profile.cpp
+    src/providers/provider_limits.cpp
     src/providers/authenticated_providers.cpp
     src/providers/openai/openai_client.cpp
     src/providers/openai/openai_request_builder.cpp
@@ -56,6 +57,7 @@ target_sources(qcode-engine PRIVATE
     src/providers/openai/openai_responses.cpp
     src/providers/openai/openai_factory.cpp
     src/providers/anthropic/anthropic_oauth.cpp
+    src/providers/codex/codex_oauth.cpp
     src/providers/anthropic/anthropic_client.cpp
     src/providers/anthropic/anthropic_request_builder.cpp
     src/providers/anthropic/anthropic_thinking.cpp

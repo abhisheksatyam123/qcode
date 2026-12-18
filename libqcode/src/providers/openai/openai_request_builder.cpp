@@ -265,8 +265,10 @@ nlohmann::json OpenAIRequestBuilder::build_request_json(
     }
   }
 
-  // Add optional parameters
-  if (options.temperature) {
+  // Add optional parameters. ChatGPT's Codex backend rejects temperature,
+  // top_p, seed, frequency_penalty and presence_penalty with HTTP 400, so
+  // leave them off the request entirely on that transport.
+  if (options.temperature && !codex_) {
     request["temperature"] = *options.temperature;
   }
 
@@ -278,7 +280,7 @@ nlohmann::json OpenAIRequestBuilder::build_request_json(
   if (options.max_tokens) {
     request[uses_completion_token_field ? "max_completion_tokens"
                                         : "max_tokens"] = *options.max_tokens;
-  } else if (options.reasoning_effort) {
+  } else if (options.reasoning_effort && !codex_) {
     // o-series require a completion-token budget; provide a safe default.
     request[uses_completion_token_field ? "max_completion_tokens"
                                         : "max_tokens"] = 8192;
@@ -307,19 +309,19 @@ nlohmann::json OpenAIRequestBuilder::build_request_json(
     }
   }
 
-  if (options.top_p) {
+  if (options.top_p && !codex_) {
     request["top_p"] = *options.top_p;
   }
 
-  if (options.frequency_penalty) {
+  if (options.frequency_penalty && !codex_) {
     request["frequency_penalty"] = *options.frequency_penalty;
   }
 
-  if (options.presence_penalty) {
+  if (options.presence_penalty && !codex_) {
     request["presence_penalty"] = *options.presence_penalty;
   }
 
-  if (options.seed) {
+  if (options.seed && !codex_) {
     request["seed"] = *options.seed;
   }
 
@@ -417,6 +419,13 @@ nlohmann::json OpenAIRequestBuilder::build_request_json(
 
   // Body-level prompt_cache_key is opt-in upstream
   // (compatibility.supportsPromptCacheKey); the Zen provider does not set it.
+  // Codex CLI always sends one and the backend uses it for prompt caching, so
+  // key it on the conversation session when available.
+  if (codex_) {
+    request["prompt_cache_key"] = options.session_id.empty()
+                                      ? utils::new_uuid()
+                                      : options.session_id;
+  }
 
   // OpenRouter only reports usage accounting (cached-token details) when
   // explicitly asked — mirrors upstream options(): usage.include = true.
@@ -444,7 +453,7 @@ nlohmann::json OpenAIRequestBuilder::build_request_json(
 
   if (!use_responses_) return request;
 
-  return to_responses_request(request);
+  return to_responses_request(request, codex_);
 }
 
 httplib::Headers OpenAIRequestBuilder::build_headers(
@@ -480,6 +489,25 @@ httplib::Headers OpenAIRequestBuilder::build_headers(
     providers::apply_opencode_zen_headers(headers);
   }
 
+  // ChatGPT Codex backend identifies clients by these headers; match the
+  // captured Codex CLI request identity after user headers so a generic
+  // config User-Agent cannot break the endpoint's compatibility checks.
+  if (codex_ || ProviderTransform::is_codex_url(config.base_url)) {
+    headers.erase("originator");
+    headers.emplace("originator", "codex_exec");
+    headers.erase("User-Agent");
+    headers.emplace(
+        "User-Agent",
+        "codex_exec/0.178.0 (Ubuntu 26.4.0; x86_64) VTE/8400 "
+        "(codex_exec; 0.178.0)");
+    headers.erase("version");
+    headers.emplace("version", "0.178.0");
+    headers.erase("OpenAI-Beta");
+    headers.emplace("OpenAI-Beta", "responses=experimental");
+    headers.erase("oai-product-sku");
+    headers.emplace("oai-product-sku", "codex");
+  }
+
   return headers;
 }
 
@@ -489,10 +517,12 @@ nlohmann::json OpenAIRequestBuilder::build_stream_request_json(
   auto request_json = build_request_json(options);
   if (wire_protocol_ != "google") {
     request_json["stream"] = true;
-    ProviderTransform::apply_stream_options(
-        request_json,
-        ProviderTransform::chat_transport_for(base_url_),
-        /*stream=*/true);
+    if (!codex_) {
+      ProviderTransform::apply_stream_options(
+          request_json,
+          ProviderTransform::chat_transport_for(base_url_),
+          /*stream=*/true);
+    }
   }
   return request_json;
 }

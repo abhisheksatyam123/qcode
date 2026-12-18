@@ -4,7 +4,7 @@ These are the units installed on this machine at `~/.config/systemd/user/`:
 
 | File | Installed unit | Purpose |
 |------|----------------|---------|
-| `qcode-server.service` | `qcode-server.service` | Runs the installed `/usr/sbin/qcode serve --host 0.0.0.0 --port 9080` |
+| `qcode-server.service` | `qcode-server.service` | Runs `~/.local/bin/qcode serve --host :: --port 9080` (dual-stack: LAN + Tailscale, IPv4 and IPv6) |
 | `qcode-scratch-cleanup.service` | `qcode-scratch-cleanup.service` | Runs `scripts/clean_scratch.sh` |
 | `qcode-scratch-cleanup.timer` | `qcode-scratch-cleanup.timer` | Hourly trigger for the cleanup |
 

@@ -8,6 +8,7 @@
 #include <utility>
 #include <qcode/session/session_store.h>
 #include <qcode/transform/provider_transform.h>
+#include <qcode/providers/provider_limits.h>
 
 #include <filesystem>
 #include <fstream>
@@ -192,6 +193,17 @@ void register_system_routes(
             }
         }
         res.set_content(j.dump(2), "application/json");
+    });
+
+    // Subscription usage limits for the configured account providers.
+    svr.Get("/providers/limits", [](const httplib::Request& req, httplib::Response& res) {
+        bool refresh = false;
+        if (req.has_param("refresh")) {
+            const auto value = req.get_param_value("refresh");
+            refresh = value == "1" || value == "true";
+        }
+        auto limits = qcode::get_provider_limits(refresh);
+        res.set_content(limits.dump(2), "application/json");
     });
 
     // Workspace Suggestions matching user input directory

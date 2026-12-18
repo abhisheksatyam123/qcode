@@ -149,6 +149,12 @@ ResolvedModelClient resolve_model_client(const ProviderInfo& provider,
         const auto fresh = get_anthropic_token(/*force_refresh=*/false);
         if (!fresh.empty()) prov_opts.api_key = fresh;
       }
+    } else if (target_provider->id == "codex" ||
+               target_provider->name.find("Codex") != std::string::npos) {
+      const auto auth = get_codex_auth(/*force_refresh=*/false);
+      if (auth.authenticated()) {
+        prov_opts.api_key = auth.access_token;
+      }
     } else if (target_provider->id == "openai" ||
                target_provider->name.find("OpenAI") != std::string::npos) {
       if (prov_opts.api_key.empty()) {
@@ -1452,8 +1458,14 @@ static void run_stream_generation_bus(qcode::Client& client,
                                        bus::BusPort& bus,
                                        GenerationContext& ctx,
                                        const std::string& provider_id = "",
-                                       const ModelInfo* model_info = nullptr) {
+                                       const ModelInfo* model_info = nullptr,
+                                       const std::function<bool(qcode::Client&)>&
+                                           refresh_client = nullptr) {
   qcode::StreamOptions stream_options(std::move(gen_options));
+  bool auth_retried = false;
+  bool retry_auth = false;
+  do {
+  retry_auth = false;
   auto gen_start_time = std::chrono::high_resolution_clock::now();
   auto stream = client.stream_text(stream_options);
   LOG_DEBUG("run_stream_generation_bus: streaming model={} system={}", stream_options.model, stream_options.system.size());
@@ -1595,6 +1607,17 @@ static void run_stream_generation_bus(qcode::Client& client,
           (event.error.has_value() && !event.error->empty())
               ? *event.error
               : "Error during streaming";
+      if (!auth_retried && text_size == 0 && !has_reasoning &&
+          looks_like_auth_error(raw) && refresh_client &&
+          refresh_client(client)) {
+        auth_retried = true;
+        retry_auth = true;
+        LOG_WARN(
+            "run_stream_generation_bus: refreshed credentials after auth "
+            "error, retrying stream");
+        stream.stop();
+        break;
+      }
       LOG_ERROR("run_stream_generation_bus: stream error: {}", raw);
       flush_text();
       flush_reasoning();
@@ -1653,6 +1676,7 @@ static void run_stream_generation_bus(qcode::Client& client,
     }
   }
 
+  if (retry_auth) continue;
   flush_text();
   flush_reasoning();
   if (aborted) {
@@ -1719,6 +1743,7 @@ static void run_stream_generation_bus(qcode::Client& client,
       .session_id = ctx.session_id,
       .status = "idle"
   });
+  } while (retry_auth);
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -1785,6 +1810,12 @@ void run_generation_with_bus(
     if ((provider_id == "anthropic" || provider_name == "Anthropic") &&
                (provider_options.api_key.empty() || provider_options.api_key.starts_with("sk-ant-oat"))) {
       provider_options.api_key = get_anthropic_token(/*force_refresh=*/false);
+    } else if (provider_id == "codex" || provider_name == "Codex" ||
+               provider_name.find("Codex") != std::string::npos) {
+      const auto auth = get_codex_auth(/*force_refresh=*/false);
+      if (auth.authenticated()) {
+        provider_options.api_key = auth.access_token;
+      }
     } else if ((provider_id == "openai" || provider_name == "OpenAI") &&
                provider_options.api_key.empty()) {
       const char* key = std::getenv("OPENAI_API_KEY");
@@ -1913,41 +1944,50 @@ void run_generation_with_bus(
              resolved_model_id, ctx.workspace});
       }
     }
-    if (enable_tools) {
-      auto refresh_client = [&](qcode::Client& out_client) -> bool {
-        // Re-read Antigravity OAuth (force refresh on 401).
-        if (provider_id.find("antigravity") != std::string::npos ||
-            provider_name.find("Antigravity") != std::string::npos) {
-          const auto fresh = get_antigravity_token(/*force_refresh=*/true);
-          if (fresh.empty()) {
-            LOG_ERROR("generation_service: Antigravity token refresh returned empty");
-            return false;
-          }
-          provider_options.api_key = fresh;
-        } else if (provider_id == "anthropic" || provider_name == "Anthropic") {
-          const auto fresh = get_anthropic_token(/*force_refresh=*/true);
-          if (fresh.empty()) {
-            LOG_ERROR("generation_service: Anthropic token refresh returned empty");
-            return false;
-          }
-          provider_options.api_key = fresh;
-        }
-        auto resolution =
-            qcode::providers::ProviderRegistry::instance().resolve(
-                provider_id, provider_options);
-        if (!resolution.ok()) {
-          LOG_ERROR("generation_service: credential refresh failed: {}", resolution.error);
+    auto refresh_client = [&](qcode::Client& out_client) -> bool {
+      // Re-read OAuth credentials (force refresh on 401).
+      if (provider_id.find("antigravity") != std::string::npos ||
+          provider_name.find("Antigravity") != std::string::npos) {
+        const auto fresh = get_antigravity_token(/*force_refresh=*/true);
+        if (fresh.empty()) {
+          LOG_ERROR("generation_service: Antigravity token refresh returned empty");
           return false;
         }
-        out_client = std::move(resolution.client);
-        LOG_INFO("generation_service: refreshed provider credentials for {}", provider_id);
-        return true;
-      };
+        provider_options.api_key = fresh;
+      } else if (provider_id == "anthropic" || provider_name == "Anthropic") {
+        const auto fresh = get_anthropic_token(/*force_refresh=*/true);
+        if (fresh.empty()) {
+          LOG_ERROR("generation_service: Anthropic token refresh returned empty");
+          return false;
+        }
+        provider_options.api_key = fresh;
+      } else if (provider_id == "codex" || provider_name == "Codex" ||
+                 provider_name.find("Codex") != std::string::npos) {
+        const auto fresh = get_codex_auth(/*force_refresh=*/true);
+        if (!fresh.authenticated()) {
+          LOG_ERROR("generation_service: Codex token refresh returned empty");
+          return false;
+        }
+        provider_options.api_key = fresh.access_token;
+      }
+      auto resolution =
+          qcode::providers::ProviderRegistry::instance().resolve(
+              provider_id, provider_options);
+      if (!resolution.ok()) {
+        LOG_ERROR("generation_service: credential refresh failed: {}", resolution.error);
+        return false;
+      }
+      out_client = std::move(resolution.client);
+      LOG_INFO("generation_service: refreshed provider credentials for {}", provider_id);
+      return true;
+    };
+
+    if (enable_tools) {
       run_tools_generation_bus(client, std::move(base_opts), bus, ctx,
                                refresh_client, provider_id, resolved_model, &providers);
     } else {
       run_stream_generation_bus(client, std::move(base_opts), bus, ctx, provider_id,
-                                resolved_model);
+                                resolved_model, refresh_client);
     }
 
     // Nested helpers usually publish idle themselves; a second idle from the

@@ -8,7 +8,8 @@
 namespace qcode {
 namespace openai {
 
-nlohmann::json to_responses_request(const nlohmann::json& request) {
+nlohmann::json to_responses_request(const nlohmann::json& request,
+                                    bool codex) {
   const auto json_string_or_dump = [](const nlohmann::json& value,
                                       const std::string& fallback) {
     if (value.is_string()) return value.get<std::string>();
@@ -122,11 +123,15 @@ nlohmann::json to_responses_request(const nlohmann::json& request) {
   }
   if (request.contains("max_completion_tokens")) {
     responses["max_output_tokens"] = request["max_completion_tokens"];
+  } else if (request.contains("max_output_tokens")) {
+    responses["max_output_tokens"] = request["max_output_tokens"];
   }
-  if (request.contains("temperature")) {
+  // ChatGPT's Codex backend rejects sampling parameters outright (HTTP 400
+  // "Unsupported parameter"), so never copy them there.
+  if (!codex && request.contains("temperature")) {
     responses["temperature"] = request["temperature"];
   }
-  if (request.contains("top_p")) responses["top_p"] = request["top_p"];
+  if (!codex && request.contains("top_p")) responses["top_p"] = request["top_p"];
   if (request.contains("reasoning_effort")) {
     responses["reasoning"] = {{"effort", request["reasoning_effort"]}};
   }
@@ -160,13 +165,46 @@ nlohmann::json to_responses_request(const nlohmann::json& request) {
     responses["stream"] = request["stream"];
   }
   if (request.contains("tool_choice")) {
-    responses["tool_choice"] = request["tool_choice"];
+    auto tool_choice = request["tool_choice"];
+    // Responses expects the flat function tool choice, while the chat-shaped
+    // builder emits {type:"function", function:{name}}. Flatten before send.
+    if (tool_choice.is_object() && tool_choice.value("type", "") == "function" &&
+        tool_choice.contains("function") && tool_choice["function"].is_object()) {
+      nlohmann::json flat = {{"type", "function"}};
+      if (tool_choice["function"].contains("name")) {
+        flat["name"] = tool_choice["function"]["name"];
+      }
+      tool_choice = std::move(flat);
+    }
+    responses["tool_choice"] = std::move(tool_choice);
   }
   if (request.contains("promptCacheKey")) {
     responses["promptCacheKey"] = request["promptCacheKey"];
   }
   if (request.contains("prompt_cache_key")) {
     responses["prompt_cache_key"] = request["prompt_cache_key"];
+  }
+  if (codex) {
+    // Match the Codex CLI's Responses request envelope.
+    responses["stream"] = true;
+    responses["store"] = false;
+    responses["include"] = nlohmann::json::array({"reasoning.encrypted_content"});
+    responses["parallel_tool_calls"] = false;
+    if (!responses.contains("text") || !responses["text"].is_object()) {
+      responses["text"] = nlohmann::json::object();
+    }
+    if (!responses["text"].contains("verbosity")) {
+      responses["text"]["verbosity"] = "low";
+    }
+    if (responses.contains("reasoning") && responses["reasoning"].is_object() &&
+        !responses["reasoning"].contains("context")) {
+      responses["reasoning"]["context"] = "all_turns";
+    }
+    for (const char* key :
+         {"temperature", "top_p", "seed", "frequency_penalty",
+          "presence_penalty", "user", "stream_options"}) {
+      responses.erase(key);
+    }
   }
   return responses;
 }

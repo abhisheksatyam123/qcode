@@ -27,8 +27,7 @@ void register_authenticated_providers() {
           qcode::antigravity::Options client_options;
           client_options.base_url =
               options.base_url.empty()
-                  ? "https://daily-cloudcode-pa.sandbox.googleapis.com/"
-                    "v1internal"
+                  ? "https://daily-cloudcode-pa.googleapis.com/v1internal"
                   : options.base_url;
           client_options.project_id = options.project_id;
           return ClientResolution{qcode::antigravity::create_client(token, client_options), ""};

@@ -13,8 +13,9 @@ namespace openai {
 
 class OpenAIRequestBuilder : public providers::RequestBuilder {
  public:
-  explicit OpenAIRequestBuilder(bool use_responses = false)
-      : use_responses_(use_responses) {}
+  explicit OpenAIRequestBuilder(bool use_responses = false,
+                                bool codex = false)
+      : use_responses_(use_responses || codex), codex_(codex) {}
 
   // Transport flavor derived from the client's base URL so the wire body can
   // mirror upstream opencode per-provider lowering (reasoning placement,
@@ -35,6 +36,7 @@ class OpenAIRequestBuilder : public providers::RequestBuilder {
 
  private:
   bool use_responses_;
+  bool codex_ = false;
   std::string wire_protocol_;
   std::string base_url_;
   ProviderTransform::ChatTransport transport_ =

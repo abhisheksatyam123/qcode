@@ -22,6 +22,7 @@ struct ProviderConfig {
   std::string auth_header_name;    // e.g., "Authorization" or "x-api-key"
   std::string auth_header_prefix;  // e.g., "Bearer " or ""
   httplib::Headers extra_headers;  // Additional headers like anthropic-version
+  bool codex = false;              // ChatGPT Codex Responses transport
 
   // Optional retry configuration
   std::optional<retry::RetryConfig> retry_config;

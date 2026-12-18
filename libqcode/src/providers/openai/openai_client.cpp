@@ -113,19 +113,31 @@ OpenAIClient::OpenAIClient(const std::string& api_key,
                       ? ""
                       : "Bearer ",
               .extra_headers = make_headers(options.headers),
+              .codex = options.codex ||
+                       ProviderTransform::is_codex_url(
+                           options.base_url.empty() ? base_url
+                                                    : options.base_url),
               .retry_config = options.retry_config},
-          std::make_unique<OpenAIRequestBuilder>(options.protocol ==
-                                                 "responses"),
+          std::make_unique<OpenAIRequestBuilder>(
+              options.protocol == "responses" || options.codex ||
+                  ProviderTransform::is_codex_url(options.base_url.empty()
+                                                      ? base_url
+                                                      : options.base_url),
+              options.codex ||
+                  ProviderTransform::is_codex_url(options.base_url.empty()
+                                                      ? base_url
+                                                      : options.base_url)),
           std::make_unique<OpenAIResponseParser>()) {
   request_builder_->set_base_url(base_url);
   request_builder_->set_wire_protocol(options.protocol);
   wire_protocol_ = options.protocol.empty() ? "chat_completions" : options.protocol;
+  codex_ = config_.codex;
   LOG_INFO("OpenAI client path={} protocol={} base={}",
            config_.completions_endpoint_path, options.protocol, base_url);
 }
 
 GenerateResult OpenAIClient::generate_text(const GenerateOptions& options) {
-  if (providers::is_opencode_zen_url(config_.base_url)) {
+  if (providers::is_opencode_zen_url(config_.base_url) || codex_) {
     StreamOptions stream_opts(options);
     auto stream = stream_text(stream_opts);
     GenerateResult result;
@@ -220,11 +232,11 @@ std::string OpenAIClient::default_model() const {
 }
 
 bool OpenAIClient::supports_tool_streaming() const {
-  // Chat completions everywhere; Responses only on Zen, whose generate_text()
-  // already reads this same stream. Not the Gemini envelope.
+  // Chat completions everywhere; Responses on Zen/Codex, whose
+  // generate_text() already reads this same stream. Not the Gemini envelope.
   return wire_protocol_ == "chat_completions" ||
          (wire_protocol_ == "responses" &&
-          providers::is_opencode_zen_url(config_.base_url));
+          (providers::is_opencode_zen_url(config_.base_url) || codex_));
 }
 
 }  // namespace openai

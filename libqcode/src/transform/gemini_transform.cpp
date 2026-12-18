@@ -4,6 +4,7 @@
 #include <qcode/core/random.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <unordered_map>
 
@@ -306,17 +307,19 @@ nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
                                               const std::string& model,
                                               const std::string& project_id) {
   nlohmann::json env = nlohmann::json::object();
-  env["project"] = project_id.empty() ? "rising-fact-p41fc" : project_id;
+  env["project"] = project_id.empty() ? "aicode-consumers" : project_id;
 
-  std::string req_uuid = utils::new_uuid();
+  // Match the CLI requestId shape: two distinct UUIDs around the timestamp.
+  // The first doubles as the cascade id and the second as the trajectory id.
+  std::string cascade_id = utils::new_uuid();
+  std::string trajectory_id = utils::new_uuid();
   unsigned long long timestamp =
       std::chrono::duration_cast<std::chrono::milliseconds>(
           std::chrono::system_clock::now().time_since_epoch())
           .count();
 
-  env["requestId"] =
-      "agent/" + req_uuid + "/" + std::to_string(timestamp) + "/" + req_uuid + "/0";
-  env["request"] = std::move(gemini_req);
+  env["requestId"] = "agent/" + cascade_id + "/" +
+                     std::to_string(timestamp) + "/" + trajectory_id + "/1";
 
   std::string mapped_model = model;
   constexpr std::string_view antigravity_prefix = "antigravity-";
@@ -331,10 +334,46 @@ nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
   if (mapped_model.starts_with(models_prefix)) {
     mapped_model.erase(0, models_prefix.size());
   }
-  // Gemini 4 ids (e.g. gemini-4-hydrogen) are passed through unchanged: the
-  // configured model id is authoritative and thinking level travels separately
-  // in generationConfig.thinkingConfig.thinkingLevel. Only the known legacy
-  // aliases below are rewritten.
+  // Production serves the effort-suffixed SKUs (e.g. gemini-4-neon-high,
+  // claude-sonnet-5-5-medium), not the unsuffixed family names. Derive the
+  // suffix from the selected variant's thinkingLevel so changing the variant
+  // switches the wire model and the thinking config together.
+  std::string level;
+  if (gemini_req.contains("generationConfig") &&
+      gemini_req["generationConfig"].is_object()) {
+    const auto& gen = gemini_req["generationConfig"];
+    if (gen.contains("thinkingConfig") && gen["thinkingConfig"].is_object() &&
+        gen["thinkingConfig"].contains("thinkingLevel") &&
+        gen["thinkingConfig"]["thinkingLevel"].is_string()) {
+      level = gen["thinkingConfig"]["thinkingLevel"].get<std::string>();
+      for (char& c : level) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+      }
+    }
+  }
+  struct EffortFamily {
+    std::string_view base;
+    bool allow_xhigh;
+  };
+  static constexpr EffortFamily kEffortFamilies[] = {
+      {"gemini-4-neon", true},
+      {"gemini-4-hydrogen", true},
+      {"claude-opus-5-5", false},
+      {"claude-sonnet-5-5", false},
+  };
+  for (const auto& family : kEffortFamilies) {
+    const std::string base(family.base);
+    if (mapped_model != base && !mapped_model.starts_with(base + "-")) {
+      continue;
+    }
+    const bool valid_level =
+        level == "low" || level == "medium" || level == "high" ||
+        (family.allow_xhigh && level == "xhigh");
+    mapped_model = base + "-" + (valid_level ? level : std::string("high"));
+    break;
+  }
+  // Legacy aliases below are rewritten only when they did not match an
+  // effort-suffixed family above.
   if (mapped_model == "gpt-oss-120b" ||
              mapped_model == "gpt-oss-120b-medium") {
     mapped_model = "gpt-oss-120b-medium";
@@ -343,6 +382,7 @@ nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
   } else if (mapped_model == "claude-opus-4-6-thinking") {
     mapped_model = "claude-opus-4-6-thinking";
   }
+  env["request"] = std::move(gemini_req);
   env["model"] = mapped_model;
   env["userAgent"] = "antigravity";
   env["requestType"] = "agent";

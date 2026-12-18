@@ -68,7 +68,6 @@ StreamResult AntigravityClient::stream_text(const StreamOptions& options) {
   auto request_json = request_builder_->build_request_json(options);
 
   auto headers = request_builder_->build_headers(config_);
-  headers.emplace("Accept", "text/event-stream");
 
   auto impl = std::make_unique<AntigravityStreamImpl>();
   impl->start_stream(config_.base_url + kStreamPath, headers, request_json);

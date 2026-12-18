@@ -14,3 +14,4 @@
 - [done] 2026-12-01-db-tables-review — Review remaining DB tables/columns and related code for cleanup — 1d21f8cb
 - [open] 2026-12-01-webui-improvements — WebUI improvement candidates
 - [done] 2026-12-01-hydrogen-check — Check hydrogen model — config only
+- [done] 2026-12-18-opencode-cli-mitmproxy — Check OpenCode CLI free models with mitmproxy — configuration example and checks, uncommitted

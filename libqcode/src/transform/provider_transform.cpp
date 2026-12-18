@@ -196,6 +196,12 @@ ChatTransport chat_transport_for(std::string_view base_url) {
   return ChatTransport::kCompatible;
 }
 
+bool is_codex_url(std::string_view base_url) {
+  const std::string url = to_lower(base_url);
+  return url.find("chatgpt.com/backend-api/codex") != std::string::npos ||
+         url.find("/backend-api/codex") != std::string::npos;
+}
+
 static std::string trim_copy(std::string model_id) {
   while (!model_id.empty() &&
          (model_id.front() == ' ' || model_id.front() == '\t')) {

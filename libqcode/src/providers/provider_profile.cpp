@@ -39,6 +39,8 @@ ProviderKind provider_kind(std::string_view provider_id,
   if (id == "opencode" || id == "zen") return ProviderKind::kOpenCodeZen;
   if (id == "openrouter") return ProviderKind::kOpenRouter;
   if (id == "antigravity") return ProviderKind::kAntigravity;
+  if (id == "codex") return ProviderKind::kCodex;
+  if (ProviderTransform::is_codex_url(base_url)) return ProviderKind::kCodex;
 
   const auto transport = ProviderTransform::chat_transport_for(std::string{base_url});
   if (transport == ProviderTransform::ChatTransport::kOpenCodeGo) {
@@ -110,6 +112,16 @@ ProviderCall prepare_provider_call(providers::ProviderOptions& options,
           ProviderTransform::openrouter_wire_model_id(call.wire_model_id);
       if (options.protocol.empty()) {
         options.protocol = wire_protocol_id(WireProtocol::kChatCompletions);
+      }
+      break;
+    case ProviderKind::kCodex:
+      // ChatGPT Codex Responses endpoint (SSE-only, /responses under the
+      // Codex base URL). Force the wire protocol/path regardless of config.
+      options.protocol = "responses";
+      options.completions_path = "/responses";
+      if (!session_id.empty()) {
+        options.headers["session-id"] = session_id;
+        options.headers["thread-id"] = session_id;
       }
       break;
     case ProviderKind::kAntigravity:

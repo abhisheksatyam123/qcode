@@ -1,0 +1,56 @@
+{
+  "provider": {
+    "opencode": {
+      "models": {
+        "muse-ember-1.1-free": {
+          "name": "Muse Ember 1.1 Free",
+          "protocol": "responses",
+          "tool_call": true,
+          "reasoning": true,
+          "reasoning_efforts": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "limit": {
+            "context": 1048576,
+            "output": 270000
+          },
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          "vision": true
+        },
+        "deepseek-v4.1-flash-free": {
+          "name": "DeepSeek V4.1 Flash 1214 Free",
+          "protocol": "chat_completions",
+          "tool_call": true,
+          "reasoning": true,
+          "reasoning_efforts": [
+            "low",
+            "high",
+            "max"
+          ],
+          "limit": {
+            "context": 200000,
+            "output": 32000
+          },
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          "vision": true
+        }
+      },
+      "name": "OpenCode Zen (free pool)"
+    }
+  }
+}

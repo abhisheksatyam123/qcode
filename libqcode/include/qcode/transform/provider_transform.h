@@ -199,6 +199,10 @@ enum class ChatTransport {
 
 [[nodiscard]] ChatTransport chat_transport_for(std::string_view base_url);
 
+// True when base_url targets ChatGPT's Codex backend
+// (https://chatgpt.com/backend-api/codex).
+[[nodiscard]] bool is_codex_url(std::string_view base_url);
+
 /// Canonical chat/completions id for this transport. Cross-maps the aliases
 /// users pick (ox-alpha, stealth/ox-alpha, x-preview-f-free, Muse Spark
 /// slugs) onto the id that endpoint actually validates.

@@ -45,6 +45,7 @@ class OpenAIClient : public providers::BaseProviderClient {
 
  private:
   std::string wire_protocol_{"chat_completions"};
+  bool codex_ = false;
 };
 
 }  // namespace openai

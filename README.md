@@ -106,14 +106,14 @@ is `big-pickle`, `mimo-v2.6-flash-free`, `deepseek-v4.1-flash-free`,
 (`flint-40b-free`, `seaglass-alpha-free`, …) are dropped from the picker and
 old sessions are remapped onto live free ids.
 
-Direct use caveat (verified 2026-12-15 with mitmproxy captures of the real
-`opencode` CLI): the Zen gateway now answers 429 `FreeUsageLimitError`
-("Free models work in OpenCode") to every non-CLI client — including qcode's
-own OpenSSL transport, and exact header/body replays from Python, curl and
-Bun fetch — while the genuine `opencode` binary succeeds. Adding the models
-above makes them selectable, but turns will fail over until qcode's
-transport matches the CLI's connection fingerprint or a local `opencode`
-sidecar is used; use the free models in `opencode` itself meanwhile.
+For an opt-in example containing Muse Ember and DeepSeek, see
+[docs/opencode-zen-free.json](docs/opencode-zen-free.json). Merge its two model
+entries into the existing `provider.opencode.models` object in your
+`opencode.json`; do not replace the whole file or existing provider/model
+entries. The example uses no key or custom headers. Although these models are
+listed as free, verification returned HTTP 429 for both through direct
+keyless HTTP and through the isolated official OpenCode CLI, both with and
+without a proxy. Availability is therefore not guaranteed.
 
 ```jsonc
 {

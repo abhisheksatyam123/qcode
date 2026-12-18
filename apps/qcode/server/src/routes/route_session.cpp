@@ -873,6 +873,12 @@ svr.Post("/sessions", [default_workspace, providers_list](const httplib::Request
     if (workspace.empty()) {
         workspace = default_workspace;
     }
+    if (!workspace.empty()) {
+        std::filesystem::path ws_path(expand_tilde(workspace));
+        ws_path = ws_path.lexically_normal();
+        workspace = ws_path.string();
+        while (workspace.size() > 1 && workspace.back() == '/') workspace.pop_back();
+    }
     std::string custom_id = body.value("title", "");
     if (custom_id.empty()) {
         custom_id = body.value("custom_id", "");
@@ -1210,6 +1216,35 @@ svr.Post("/session/([^/]+)/mode", [](const httplib::Request& req, httplib::Respo
         {"id", sid},
         {"agent_mode", agent_mode},
         {"reasoning_mode", reasoning_mode}
+    }).dump(), "application/json");
+});
+
+// ── Set session provider/model (per-session persistence without needing a turn) ──
+svr.Post("/session/([^/]+)/model", [providers_list](const httplib::Request& req, httplib::Response& res) {
+    std::string sid = url_decode(req.matches[1]);
+    if (sid.empty() || !qcode::session::is_valid_session_id(sid)) {
+        res.status = 400;
+        res.set_content(R"({"error":"invalid session_id"})", "application/json");
+        return;
+    }
+    nlohmann::json body;
+    if (!parse_object_body(req.body, res, body)) return;
+    if (!check_fields(body, res, {{"provider", FieldType::String}, {"model", FieldType::String}})) return;
+    std::string provider = body.value("provider", "");
+    std::string model = body.value("model", "");
+    if (provider.empty() || model.empty()) {
+        res.status = 400;
+        res.set_content(R"({"error":"provider and model required"})", "application/json");
+        return;
+    }
+    const auto resolved = resolve_provider_model(*providers_list, provider, model, res);
+    if (!resolved.provider || !resolved.model) return;
+    qcode::session::set_session_provider_model(sid, resolved.provider->id, resolved.model->id);
+    res.set_content(nlohmann::json({
+        {"ok", true},
+        {"id", sid},
+        {"provider", resolved.provider->id},
+        {"model", resolved.model->id}
     }).dump(), "application/json");
 });
 

@@ -21,7 +21,7 @@ class AntigravityClient : public providers::BaseProviderClient {
   explicit AntigravityClient(
       const std::string& api_key,
       const std::string& base_url =
-          "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal");
+          "https://daily-cloudcode-pa.googleapis.com/v1internal");
   AntigravityClient(const std::string& api_key, const std::string& base_url,
                     const retry::RetryConfig& retry_config);
   AntigravityClient(const std::string& api_key, const std::string& base_url,

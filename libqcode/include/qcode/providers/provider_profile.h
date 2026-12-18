@@ -15,6 +15,7 @@ enum class ProviderKind {
   kOpenCodeGo,
   kOpenRouter,
   kAntigravity,
+  kCodex,
   kCompatible,
 };
 
