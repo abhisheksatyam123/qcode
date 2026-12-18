@@ -351,10 +351,10 @@ export function renderUsageSections(data, opts = {}) {
             <tbody>
               ${rows.map((r) => `<tr>
                 <td class="model">${esc(r.key)}</td>
-                <td class="num">${esc(formatNumber(r.calls))}</td>
-                <td class="num">${esc(formatNumber(r.inputTokens))}</td>
-                <td class="num">${esc(formatNumber(r.outputTokens))}</td>
-                <td class="num">${r.priced ? esc(formatUsd(r.cost)) + (r.unpricedCalls ? ' +' + esc(String(r.unpricedCalls)) + ' unpriced' : '') : 'no price'}</td>
+                <td class="num" data-label="Calls">${esc(formatNumber(r.calls))}</td>
+                <td class="num" data-label="In">${esc(formatNumber(r.inputTokens))}</td>
+                <td class="num" data-label="Out">${esc(formatNumber(r.outputTokens))}</td>
+                <td class="num" data-label="Cost">${r.priced ? esc(formatUsd(r.cost)) + (r.unpricedCalls ? ' +' + esc(String(r.unpricedCalls)) + ' unpriced' : '') : 'no price'}</td>
               </tr>`).join('')}
             </tbody>
           </table>` : '';

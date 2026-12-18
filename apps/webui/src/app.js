@@ -8737,13 +8737,15 @@ function renderSessionTabs() {
     el.addEventListener('touchend', end, { passive: true });
     el.addEventListener('touchcancel', end, { passive: true });
   }
+  // Swipe only: a tap on the edge strip must not open the rail.
   swipe(edge, (dir) => { if (dir === 'right') setHidden(false); });
-  edge.addEventListener('click', () => setHidden(false));
   swipe(rail, (dir) => { if (dir === 'left') setHidden(true); });
 
   // Mouse: touching the left screen edge peeks the rail; leaving hides it again.
   let peekTimer = null;
-  document.addEventListener('mousemove', (e) => {
+  // Mouse only: phones emit compatibility mousemove events for a tap, so touch pointers are ignored.
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
     if (root.classList.contains('rail-hidden') && e.clientX <= 3) root.classList.add('rail-peek');
   }, { passive: true });
   rail.addEventListener('mouseleave', () => {
