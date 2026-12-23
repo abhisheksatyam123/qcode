@@ -1016,51 +1016,50 @@ function syncActiveSessionModel() {
 }
 
 function setupViewportHandler() {
-  let lastH = 0;
+  const root = document.documentElement;
+  let settleTimers = [];
+  const resetScroll = () => {
+    if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+    if (root.scrollTop !== 0) root.scrollTop = 0;
+    if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+  };
+  const isEditing = () => {
+    const el = document.activeElement;
+    return !!el && (el.isContentEditable || el.matches('input, textarea'));
+  };
   const update = () => {
-    let h = window.innerHeight;
-    if (window.visualViewport) {
-      h = Math.round(window.visualViewport.height);
+    // Only a focused field can have the on-screen keyboard open. Otherwise use
+    // the CSS 100% fallback: iPadOS can leave visualViewport.height stale after
+    // the keyboard or a system picker closes, which left the lower half blank.
+    const vv = window.visualViewport;
+    const height = vv && isEditing() ? Math.round(vv.height) + 'px' : '';
+    if (root.style.getPropertyValue('--app-height') !== height) {
+      if (height) root.style.setProperty('--app-height', height);
+      else root.style.removeProperty('--app-height');
     }
-    if (h !== lastH) {
-      lastH = h;
-      document.documentElement.style.setProperty('--app-height', `${h}px`);
-    }
-    if (window.scrollY !== 0 || window.scrollX !== 0) {
-      window.scrollTo(0, 0);
-    }
-    if (document.documentElement.scrollTop !== 0) {
-      document.documentElement.scrollTop = 0;
-    }
-    if (document.body.scrollTop !== 0) {
-      document.body.scrollTop = 0;
-    }
+    resetScroll();
+  };
+  // Keyboard animations can finish without a final resize event, so re-measure.
+  const settle = () => {
+    settleTimers.forEach(clearTimeout);
+    update();
+    settleTimers = [100, 300, 600, 1000].map(ms => setTimeout(update, ms));
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
-      update();
-      if (document.activeElement === promptInput) {
-        scrollToBottom(true);
-      }
+      settle();
+      if (document.activeElement === promptInput) scrollToBottom(true);
     });
-    window.visualViewport.addEventListener('scroll', () => {
-      if (window.scrollY !== 0 || window.scrollX !== 0) {
-        window.scrollTo(0, 0);
-      }
-      if (document.documentElement.scrollTop !== 0) {
-        document.documentElement.scrollTop = 0;
-      }
-      if (document.body.scrollTop !== 0) {
-        document.body.scrollTop = 0;
-      }
-    });
+    window.visualViewport.addEventListener('scroll', resetScroll);
   }
-  window.addEventListener('resize', update);
-  window.addEventListener('orientationchange', () => {
-    setTimeout(update, 100);
-    setTimeout(update, 300);
-  });
-  update();
+  for (const type of ['resize', 'orientationchange', 'focus', 'pageshow']) {
+    window.addEventListener(type, settle);
+  }
+  document.addEventListener('focusin', settle);
+  // activeElement is still changing during focusout; measure once it settles.
+  document.addEventListener('focusout', () => setTimeout(settle, 0));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(); });
+  settle();
 }
 
 function setupEventListeners() {
@@ -1079,14 +1078,6 @@ function setupEventListeners() {
     setTimeout(keepInView, 80);
     setTimeout(keepInView, 200);
     setTimeout(keepInView, 350);
-  });
-  promptInput.addEventListener('blur', () => {
-    setTimeout(() => {
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
-      if (window.visualViewport) {
-        document.documentElement.style.setProperty('--app-height', `${Math.round(window.visualViewport.height)}px`);
-      }
-    }, 100);
   });
   if (settingsClearChatBtn) {
     settingsClearChatBtn.addEventListener('click', async () => {
