@@ -1,0 +1,26 @@
+[1/2] Copying WebUI next to qcode and pre-compressing it
+PASS opens in preview  
+PASS Ctrl+E edits  
+PASS heading looks the same  [{"font":"Inter, ui-sans-serif","size":"22.5px","weight":"700","x":450,"w":760},{"font":"Inter, ui-sans-serif","size":"22.5px","weight":"700","x":450,"w":760}]
+PASS text looks the same  [{"font":"Inter, ui-sans-serif","size":"15px","weight":"400","x":450,"w":760},{"font":"Inter, ui-sans-serif","size":"15px","weight":"400","x":450,"w":760}]
+PASS editor focused  
+PASS markup hidden away from cursor  
+PASS markup shown at cursor  
+PASS checkbox edits source  
+PASS undo makes it clean  
+PASS Ctrl+E previews  
+PASS section 12 stays put  40,51,40
+PASS section 31 stays put  40,51,40
+PASS section 52 stays put  40,51,40
+PASS position kept after scrolling the editor  38,41,39
+PASS preview shows unsaved text  
+PASS undo survives switching  
+PASS Ctrl+S saves; Enter continues the list  "ullet 60 a\n- bullet 60 b\n\n- alpha\n- beta"
+PASS rest of the file untouched  
+PASS second file has its own text  
+PASS text files keep the source editor  
+PASS Ctrl+E ignored for text files  
+PASS phone: Edit button works, no sideways overflow  
+PASS falls back to the plain editor  
+PASS no page errors  
+all passed

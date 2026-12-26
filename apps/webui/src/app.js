@@ -90,6 +90,7 @@ window.copyPlantUmlCode = function(diagramId, btn) {
 };
 
 import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, renderProviderLimitsSection, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
+import { createMarkdownEditor, previewAnchors, mapAnchor } from './md-editor.js';
 // ── SVG Icons ──
 const SVG_ICONS = {
   chat: `<svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
@@ -595,11 +596,17 @@ const fsViewBinary = document.getElementById('fs-view-binary');
 const fsBinaryText = document.getElementById('fs-binary-text');
 const fsBinaryDownloadLink = document.getElementById('fs-binary-download-link');
 const fsViewEditor = document.getElementById('fs-view-editor');
+const fsViewMdEditor = document.getElementById('fs-view-md-editor');
 const fsEditorLines = document.getElementById('fs-editor-lines');
 const fsEditor = document.getElementById('fs-editor');
 const fsHighlight = document.getElementById('fs-highlight');
 const fsHighlightCode = document.getElementById('fs-highlight-code');
 const fsEditorStatus = document.getElementById('fs-editor-status');
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+let fsMdEditor = null;   // live markdown editor, created on first use
+// Scroll offsets of both views at the last switch. Switching back without
+// scrolling or editing restores the exact offset, so repeated switches never drift.
+let fsMdSwitch = null;
 let fsHighlightTimer = null;
 let fsLang = '';
 const statsPanel = document.getElementById('stats-panel');
@@ -1293,8 +1300,11 @@ function setupEventListeners() {
       if (!state.fsOpenPath) return;
       const dirty = fsEditor.value !== state.fsSavedContent;
       setFsDirty(dirty);
-      updateFsHighlight();
-      syncFsHighlightScroll();
+      // The live markdown editor draws itself; the overlay is hidden then.
+      if (!fsMdEditorShown()) {
+        updateFsHighlight();
+        syncFsHighlightScroll();
+      }
       if (fsEditorStatus) {
         const lineCount = (fsEditor.value.split('\n')).length;
         const szStr = formatBytes(fsEditor.value.length);
@@ -1400,6 +1410,14 @@ function setupEventListeners() {
         e.preventDefault();
         if (state.fsDirty) saveOpenFile();
       }
+      return;
+    }
+    // Switch markdown between editing and preview, as in Obsidian. On a Mac this
+    // is Cmd+E, so Ctrl+E keeps its usual "end of line".
+    if ((IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.altKey && !e.shiftKey && key.toLowerCase() === 'e'
+        && state.activeTab === 'files' && isMarkdownFile(state.fsOpenPath) && !isModalOpen()) {
+      e.preventDefault();
+      if (!e.repeat) toggleFsEditMode({ focus: true });
       return;
     }
     // "?" opens the shortcut help, but only when the user is not typing into a field.
@@ -2731,6 +2749,7 @@ function handleHelpCommand() {
         <div class="help-row"><kbd>Ctrl</kbd>+<kbd>P</kbd><span>Command palette (every command)</span></div>
         <div class="help-row"><kbd>Ctrl</kbd>+<kbd>N</kbd><span>New session</span></div>
         <div class="help-row"><kbd>Ctrl</kbd>+<kbd>B</kbd><span>Toggle sidebar</span></div>
+        <div class="help-row"><kbd>${IS_MAC ? 'Cmd' : 'Ctrl'}</kbd>+<kbd>E</kbd><span>Markdown file: edit / preview</span></div>
         <div class="help-row"><kbd>Alt</kbd>+<kbd>F</kbd><span>Toggle file tree</span></div>
         <div class="help-row"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd><span>Chat / Files / Stats / Subagents / Terminal</span></div>
         <div class="help-row"><kbd>?</kbd><span>Show this help (when not typing)</span></div>
@@ -4645,7 +4664,8 @@ async function sendMessage() {
 // content drawn before a library lands is re-rendered once it arrives.
 const RICH_VENDOR = {
   katex: { js: '/vendor-katex.min.js', css: '/vendor-katex.min.css', ready: () => typeof katex !== 'undefined' && !!katex.renderToString },
-  hljs: { js: '/vendor-hljs.min.js', ready: () => !!getHljs() }
+  hljs: { js: '/vendor-hljs.min.js', ready: () => !!getHljs() },
+  codemirror: { js: '/vendor-codemirror.min.js', rerender: false, ready: () => !!window.CM }
 };
 const richVendorLoads = {};
 function loadRichVendor(kind) {
@@ -4674,7 +4694,7 @@ function loadRichVendor(kind) {
     }));
     richVendorLoads[kind] = Promise.all(loads).then(() => {
       const ok = spec.ready();
-      if (ok) rerenderRichContent();
+      if (ok && spec.rerender !== false) rerenderRichContent();
       return ok;
     });
   }
@@ -5242,7 +5262,8 @@ function setFsViewMode(mode) {
   if (fsViewMarkdown) fsViewMarkdown.classList.toggle('hidden', mode !== 'markdown');
   if (fsViewImage) fsViewImage.classList.toggle('hidden', mode !== 'image');
   if (fsViewBinary) fsViewBinary.classList.toggle('hidden', mode !== 'binary');
-  if (fsViewEditor) fsViewEditor.classList.toggle('hidden', mode !== 'editor');
+  if (fsViewEditor) fsViewEditor.classList.toggle('hidden', mode !== 'editor' || fsMdEditorShown());
+  if (fsViewMdEditor) fsViewMdEditor.classList.toggle('hidden', !fsMdEditorShown());
   // No file open → no editor toolbar: the placeholder alone explains the state.
   if (fsEditorToolbar) fsEditorToolbar.classList.toggle('hidden', !state.fsOpenPath);
   // Only markdown has a preview to switch back to; code/text files open
@@ -5252,7 +5273,7 @@ function setFsViewMode(mode) {
     fsEditBtn.classList.toggle('hidden', !canToggle);
     fsEditBtn.disabled = !canToggle;
     fsEditBtn.textContent = mode === 'editor' ? 'Preview' : 'Edit';
-    fsEditBtn.title = mode === 'editor' ? 'Preview rendered markdown' : 'Edit markdown source';
+    fsEditBtn.title = (mode === 'editor' ? 'Preview' : 'Edit') + ' (' + (IS_MAC ? 'Cmd' : 'Ctrl') + '+E)';
   }
   if (fsSaveBtn) {
     // Save only appears once there is something to save.
@@ -5516,20 +5537,76 @@ function updateBinaryViewer(relPath, size) {
   }
 }
 
-function toggleFsEditMode() {
-  if (!state.fsOpenPath) return;
-  if (state.fsViewMode === 'editor') {
-    const content = (fsEditor && fsEditor.value != null) ? fsEditor.value : state.fsSavedContent;
-    if (isMarkdownFile(state.fsOpenPath)) updateMarkdownViewer(content);
-    else updateCodeViewer(content, fsLang);
-  } else {
-    if (!isMarkdownFile(state.fsOpenPath)) return;
-    const content = (fsEditor && state.fsDirty) ? fsEditor.value : state.fsSavedContent;
-    setFsViewMode('editor');
-    setFsEditorContent(content, state.fsOpenPath);
-    if (!isMobileLayout()) fsEditor?.focus({ preventScroll: true });
+function fsMdEditorShown() {
+  return !!fsMdEditor && state.fsViewMode === 'editor' && isMarkdownFile(state.fsOpenPath);
+}
+
+async function toggleFsEditMode(opts = {}) {
+  const path = state.fsOpenPath;
+  if (!path || !isMarkdownFile(path)) return;
+  if (state.fsViewMode === 'editor') showFsMarkdownPreview();
+  else if (state.fsViewMode === 'markdown') {
+    await loadRichVendor('codemirror');
+    // The user may have moved on while the editor was loading.
+    if (state.fsOpenPath !== path || state.fsViewMode !== 'markdown') return;
+    showFsMarkdownEditor(path, !!opts.focus || !isMobileLayout());
   }
   setFsDirty(state.fsDirty);
+}
+
+function showFsMarkdownEditor(path, focus) {
+  const content = (fsEditor && state.fsDirty) ? fsEditor.value : state.fsSavedContent;
+  if (!window.CM || !fsViewMdEditor) {
+    // Editor script unavailable: use the plain source editor.
+    setFsViewMode('editor');
+    setFsEditorContent(content, path);
+    if (focus) fsEditor?.focus({ preventScroll: true });
+    return;
+  }
+  const previewTop = fsViewMarkdown.scrollTop;
+  const line = previewTop > 0 ? mapAnchor(previewAnchors(content, fsViewMarkdown), previewTop, 1) : 0;
+  if (!fsMdEditor) {
+    fsMdEditor = createMarkdownEditor(window.CM, fsViewMdEditor, (text) => {
+      // The textarea stays the single source for saving and the unsaved check.
+      fsEditor.value = text;
+      fsEditor.dispatchEvent(new Event('input'));
+    });
+  }
+  setFsViewMode('editor');
+  const kept = fsMdEditor.open(path, content);
+  const back = fsMdSwitch;
+  fsMdSwitch = null;
+  const scroller = fsMdEditor.view.scrollDOM;
+  const settle = () => {
+    if (state.fsOpenPath !== path || !fsMdEditorShown()) return;
+    if (focus) {
+      fsMdEditor.placeCursor();
+      const top = scroller.scrollTop;
+      fsMdEditor.focus();
+      scroller.scrollTop = top;
+    }
+    fsMdSwitch = { path, content: fsEditor.value, editorTop: scroller.scrollTop, previewTop };
+  };
+  if (kept && back && back.path === path && Math.abs(back.previewTop - previewTop) < 2) {
+    scroller.scrollTop = back.editorTop;
+    fsMdEditor.view.requestMeasure({ read() {}, write: () => queueMicrotask(settle) });
+  } else {
+    fsMdEditor.scrollToLine(line, settle);
+  }
+}
+
+function showFsMarkdownPreview() {
+  const content = fsEditor ? fsEditor.value : state.fsSavedContent;
+  const live = fsMdEditorShown();
+  const editorTop = live ? fsMdEditor.view.scrollDOM.scrollTop : 0;
+  const line = live ? fsMdEditor.topLine() : 0;
+  updateMarkdownViewer(content);
+  if (!live || !fsViewMarkdown) return;
+  const back = fsMdSwitch;
+  const unchanged = back && back.path === state.fsOpenPath && back.content === content && Math.abs(back.editorTop - editorTop) < 2;
+  fsViewMarkdown.scrollTop = unchanged ? back.previewTop : (line > 0 ? mapAnchor(previewAnchors(content, fsViewMarkdown), line, 0) : 0);
+  fsMdSwitch = { path: state.fsOpenPath, content, editorTop, previewTop: fsViewMarkdown.scrollTop };
+  fsViewMarkdown.focus({ preventScroll: true }); // arrow keys and Page Down scroll the preview
 }
 
 async function confirmDiscardIfDirty() {
@@ -5754,10 +5831,7 @@ async function openFsFile(relPath, fragment = null) {
   if (!relPath || !state.sessionId) return;
   if (state.fsOpenPath === relPath) {
     setFsMobileView('viewer');
-    if (state.fsDirty && state.fsViewMode !== 'editor' && isMarkdownFile(relPath)) {
-      setFsViewMode('editor');
-      setFsEditorContent(fsEditor?.value ?? state.fsSavedContent, relPath);
-    }
+    if (state.fsDirty && state.fsViewMode !== 'editor' && isMarkdownFile(relPath)) await toggleFsEditMode();
     if (fragment) scrollToMarkdownHeading(fragment);
     return;
   }
@@ -5825,6 +5899,8 @@ async function openFsFile(relPath, fragment = null) {
     if (isMd) {
       // Docs read best rendered; "Edit" switches to the source editor.
       updateMarkdownViewer(state.fsSavedContent);
+      if (fsViewMarkdown) fsViewMarkdown.scrollTop = 0;
+      loadRichVendor('codemirror'); // so the first switch to editing is instant
       if (fragment) setTimeout(() => scrollToMarkdownHeading(fragment), 60);
     } else {
       setFsViewMode('editor');

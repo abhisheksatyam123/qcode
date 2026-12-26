@@ -2724,7 +2724,8 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-code-pre code.hljs { display: inline !important; padding: 0 !important; background: transparent !important; overflow: visible !important; font: inherit !important; }
 
 .fs-markdown-container { flex: 1; overflow-y: auto; padding: clamp(18px, 4vw, 40px); background: var(--bg); }
-.fs-markdown-container > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+/* .markdown-body: must outrank the per-element margins, or headings and text sit left of the column. */
+.fs-markdown-container.markdown-body > * { max-width: 760px; margin-left: auto; margin-right: auto; }
 .fs-markdown-container h1, .fs-markdown-container h2 { padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
 
 .fs-image-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
@@ -2781,6 +2782,47 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-editor.fs-editor-highlighting { color: transparent; }
 .fs-editor::placeholder { color: var(--faint); opacity: 1; }
 .fs-editor.fs-editor-highlighting::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: transparent; }
+
+/* Live markdown editor: same column, fonts and sizes as .fs-markdown-container,
+   so switching between editing and preview barely changes the page. */
+.fs-markdown-container:focus { outline: none; }
+.fs-md-editor { flex: 1; min-height: 0; background: var(--bg); }
+.fs-md-editor .cm-editor { height: 100%; }
+.fs-md-editor .cm-editor.cm-focused { outline: none; }
+.fs-md-editor .cm-editor .cm-scroller { font-family: inherit; line-height: inherit; overflow-y: auto; padding: clamp(18px, 4vw, 40px); }
+.fs-md-editor .cm-editor .cm-content { max-width: 760px; margin: 0 auto; padding: 0; caret-color: var(--accent); }
+.fs-md-editor .cm-editor .cm-line { padding: 0; }
+.fs-md-editor .mdl-mark, .fs-md-editor .mdl-url, .fs-md-editor .mdl-image { color: var(--faint); font-weight: 400; }
+.fs-md-editor .mdl-strong { font-weight: 650; }
+.fs-md-editor .mdl-em { font-style: italic; }
+.fs-md-editor .mdl-strike { text-decoration: line-through; }
+.fs-md-editor .mdl-link { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
+.fs-md-editor .mdl-code { padding: 0.15em 0.4em; border-radius: 5px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--border); font-family: var(--font-mono); font-size: 0.86em; }
+.fs-md-editor .cm-editor .mdl-h { font-weight: 650; line-height: 1.3; letter-spacing: -0.015em; padding-top: 0.35em; padding-bottom: 0.2em; }
+.fs-md-editor .cm-editor .cm-line.mdl-h:first-child { padding-top: 0; }
+.fs-md-editor .mdl-h1 { font-size: 1.5em; }
+.fs-md-editor .mdl-h2 { font-size: 1.28em; }
+.fs-md-editor .mdl-h3 { font-size: 1.1em; }
+.fs-md-editor .cm-editor .mdl-h1, .fs-md-editor .cm-editor .mdl-h2 { padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
+.fs-md-editor .cm-editor .mdl-quote { padding-left: 14px; border-left: 3px solid var(--border-strong); color: var(--muted); }
+.fs-md-editor .cm-editor .mdl-li { padding-left: calc(var(--mdl-depth) * 1.5em); text-indent: calc(var(--mdl-depth) * -1.5em); }
+.fs-md-editor .mdl-indent, .fs-md-editor .mdl-marker { display: inline-block; text-indent: 0; white-space: pre; }
+.fs-md-editor .mdl-indent { overflow: hidden; vertical-align: bottom; height: 1em; }
+.fs-md-editor .mdl-marker { min-width: 1.5em; color: var(--faint); }
+.fs-md-editor .mdl-bullet { box-sizing: border-box; padding-left: 0.5em; }
+.fs-md-editor .mdl-marker input { margin: 0; vertical-align: -1px; accent-color: var(--accent); cursor: pointer; }
+.fs-md-editor .mdl-rule { display: inline-block; width: 100%; height: 1px; vertical-align: middle; background: var(--border-strong); }
+.fs-md-editor .cm-editor .mdl-pre, .fs-md-editor .cm-editor .mdl-table, .fs-md-editor .cm-editor .mdl-frontmatter, .fs-md-editor .cm-editor .mdl-html { font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+.fs-md-editor .cm-editor .mdl-pre { padding: 0 14px; background: var(--code-bg); border: solid var(--border); border-width: 0 1px; }
+.fs-md-editor .cm-editor .mdl-pre-first { padding-top: 8px; border-top-width: 1px; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.fs-md-editor .cm-editor .mdl-pre-last { padding-bottom: 8px; border-bottom-width: 1px; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.fs-md-editor .cm-editor .mdl-pre-first.mdl-pre-last { border-radius: var(--radius-md); }
+.fs-md-editor .cm-editor .mdl-frontmatter { color: var(--muted); }
+html[data-ui="paper"] .fs-md-editor .cm-editor .mdl-h, html[data-ui="paper"] .fs-md-editor .mdl-strong { color: var(--ink); font-weight: 700; }
+html[data-ui="paper"] .fs-md-editor .mdl-link { color: var(--ink-blue); text-decoration-color: color-mix(in srgb, var(--ink-blue) 45%, transparent); }
+html[data-ui="paper"] .fs-md-editor .mdl-code { color: var(--ink-sepia); background: color-mix(in srgb, var(--ink-sepia) 8%, transparent); box-shadow: none; border-radius: 2px; }
+.fs-md-editor .cm-editor .cm-panels { background: var(--surface); color: var(--text); border-color: var(--border); }
+.fs-md-editor .cm-editor .cm-panels input, .fs-md-editor .cm-editor .cm-panels button { background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); background-image: none; border-radius: 5px; }
 .fs-editor-status { flex-shrink: 0; padding: 4px 12px; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
 .fs-editor-status:empty { display: none; }
 

@@ -1,0 +1,16 @@
+{
+  "name": "qcode-webui-vendor",
+  "private": true,
+  "description": "Builds ../src/vendor-codemirror.min.js. Run: bun install && bun run build",
+  "scripts": {
+    "build": "bun build codemirror.js --minify --format=iife --target=browser --outfile=../src/vendor-codemirror.min.js"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-markdown": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/search": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6"
+  }
+}

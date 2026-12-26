@@ -156,6 +156,7 @@ says whether it came from `builtin` or from an override file.
 | Esc | Close the open popup, leave a subagent view, or abort the running turn. |
 | F3 | Copy mode. Mouse tracking is off, so the terminal can select text. Press again to turn it back on. |
 | Ctrl+P | Command palette. |
+| Ctrl+E (Mac: Cmd+E) | Web UI, open markdown file: switch between editing and preview at the same scroll position. |
 
 Slash commands include `/mode` (or `/agent normal|orchestrator|toggle` in the web UI), `/compact [N]` (keeps the last N messages, default 4), `/help`, and `/stop`.
 

@@ -80,4 +80,5 @@ Build: none. The CMake target `qcode-webui-assets` copies `apps/webui/src/` next
 All third-party frontend dependencies are vendored locally under `src/` to guarantee offline and headless operation:
 - `vendor-hljs.min.js` (Syntax highlighting for 32+ languages, loaded on demand by `app.js`)
 - `vendor-marked.min.js` (GFM Markdown parsing)
+- `vendor-codemirror.min.js` (CodeMirror 6 for the live markdown editor in `md-editor.js`, loaded when a markdown file opens; rebuild with `bun install && bun run build` in `apps/webui/vendor-src/`)
 - `vendor-jsyaml.min.js` (YAML frontmatter parsing)
