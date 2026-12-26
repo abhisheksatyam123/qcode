@@ -9,7 +9,7 @@ namespace qcode {
 
 // ── Built-in prompt parts (T48) ──
 // The prompt texts ship as Markdown files in libqcode/prompts/ (orchestrator,
-// normal, subagent, subagent-rules, orchestrator-reminder, compaction). They
+// normal, subagent, subagent-rules, core-rules, compaction). They
 // are embedded into the binary at build time and can be overridden at runtime
 // without a rebuild by dropping a same-named file into the prompt directory.
 //

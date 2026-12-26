@@ -27,7 +27,7 @@ namespace qcode {
 // Build the wire system prompt for a turn, exactly as ChatBus assembles it.
 //   is_subagent          -> raw prompt only (focused worker, no catalog)
 //   agent_mode normal    -> raw prompt only (works alone, no catalog)
-//   orchestrator         -> orchestrator reminder + provider catalog
+//   orchestrator         -> provider catalog (for picking subagent models)
 //   workspace non-empty  -> runtime environment block appended last (both the
 //                           live turn and the compaction replay pass the same
 //                           workspace, so the cached prefix stays identical)

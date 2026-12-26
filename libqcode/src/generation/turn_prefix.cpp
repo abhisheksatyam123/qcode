@@ -4,7 +4,6 @@
 #include <qcode/generation/agent_mode.h>
 #include <qcode/generation/generation_continue.h>
 #include <qcode/session/environment_info.h>
-#include <qcode/session/prompt_files.h>
 #include <qcode/tools/tool_catalog.h>
 #include <qcode/transform/provider_transform.h>
 
@@ -21,12 +20,11 @@ std::string build_turn_system_prompt(
     std::string_view agent_mode,
     const std::string& workspace) {
   std::string out = system_prompt;
-  // Normal mode works alone: no orchestrator reminder, no model catalog.
+  // Normal mode works alone: no model catalog. The orchestrator gets the
+  // catalog so it can pick subagent models; its role is already stated in
+  // orchestrator.md, so no extra reminder is appended.
   if (!is_subagent &&
       normalize_agent_mode(agent_mode) == kAgentModeOrchestrator) {
-    // libqcode/prompts/orchestrator-reminder.md (or its override). The leading
-    // blank lines keep the reminder a separate block after the prompt.
-    out += "\n\n" + load_prompt("orchestrator-reminder").text;
     const std::string catalog_section = format_provider_catalog_for_prompt(
         providers, current_provider_id, current_model_id);
     if (!catalog_section.empty()) {

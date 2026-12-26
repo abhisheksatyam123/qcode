@@ -2843,7 +2843,7 @@ function systemPromptBodyHtml(data) {
     + '<button type="button" class="sp-copy" data-target="system">Copy</button></summary>'
     + '<pre class="sp-pre" id="sp-system-pre">' + esc(prompt) + '</pre></details>';
   if (turnPrefix.trim()) {
-    html += '<details class="sp-section" open><summary class="sp-section-head"><span>Per-turn reminder</span>'
+    html += '<details class="sp-section" open><summary class="sp-section-head"><span>Runtime context (end of system prompt)</span>'
       + '<button type="button" class="sp-copy" data-target="turn">Copy</button></summary>'
       + '<pre class="sp-pre" id="sp-turn-pre">' + esc(turnPrefix) + '</pre></details>';
   }
@@ -2860,7 +2860,7 @@ function bindSystemPromptModal(data) {
       e.stopPropagation();
       const isTurn = btn.dataset.target === 'turn';
       const text = isTurn ? (data.turn_prefix || '') : (data.system_prompt || '');
-      copyText(text, isTurn ? 'Per-turn reminder copied' : 'System prompt copied');
+      copyText(text, isTurn ? 'Runtime context copied' : 'System prompt copied');
     });
   });
 }

@@ -116,7 +116,6 @@ set(QCODE_PROMPT_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/subagent.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/subagent-rules.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/core-rules.md
-    ${CMAKE_CURRENT_SOURCE_DIR}/prompts/orchestrator-reminder.md
     ${CMAKE_CURRENT_SOURCE_DIR}/prompts/compaction.md)
 set(QCODE_EMBEDDED_PROMPTS_CPP
     ${CMAKE_CURRENT_BINARY_DIR}/generated/prompt_files_builtin.cpp)

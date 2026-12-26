@@ -1121,8 +1121,6 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
                                 {"source", part.source},
                                 {"approx_tokens", qcode::estimate_system_tokens(part.text)}});
     };
-    const bool is_orchestrator =
-        !is_subagent && qcode::normalize_agent_mode(agent_mode) == qcode::kAgentModeOrchestrator;
     if (is_subagent) {
         add_prompt_part("subagent");
     } else if (qcode::normalize_agent_mode(agent_mode) == qcode::kAgentModeNormal) {
@@ -1132,7 +1130,6 @@ svr.Get("/session/([^/]+)/system-prompt", [providers_list, default_workspace](
     }
     add_prompt_part("core-rules");  // shared by every mode
     if (is_subagent) add_prompt_part("subagent-rules");
-    if (is_orchestrator && providers_list) add_prompt_part("orchestrator-reminder");
 
     nlohmann::json instructions = nlohmann::json::array();
     for (const auto& file : qcode::load_instructions(workspace)) {

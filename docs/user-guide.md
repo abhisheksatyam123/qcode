@@ -126,7 +126,6 @@ The built-in prompt texts live as plain Markdown files in the repository under
 | `normal.md` | normal-mode identity |
 | `subagent.md` | subagent intro and bullets |
 | `subagent-rules.md` | the `### Rules` block every subagent prompt carries |
-| `orchestrator-reminder.md` | the per-turn orchestrator system reminder |
 | `compaction.md` | the compaction (handoff summary) directive |
 
 They are embedded into the binary at build time, so editing one triggers a
