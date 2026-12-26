@@ -4070,7 +4070,7 @@ html, body { overscroll-behavior-x: none; }
 #rail-edge { touch-action: pan-y; }
 
 /* ═══════════════════════ Paper identity (html[data-ui="paper"]) ═══════════════════════
-   Themes "qcode-light" (QCode Paper) and "ink-paper" (Ink & Paper) in themes/themes.json.
+   Theme "qcode-light" (QCode Paper) in themes/themes.json.
    Realistic paper: the texture is procedural (SVG noise + vector flecks/fibres, no image files), tuned to the
    statistics of a recycled-paper photo; panel tints, torn note, pencil rules and the red stamp follow the
    user's mock-up. Measurements: tasks/2026-12-18-realistic-paper/. Regenerate textures with
@@ -4127,6 +4127,9 @@ html[data-ui="paper"] ::selection { background: rgba(255, 214, 64, 0.55); color:
 html[data-ui="paper"] #card-rail { background: var(--pencil-v) right top / 8px 300px repeat-y, var(--paper-layers), var(--paper-rail); border-right: 0; }
 html[data-ui="paper"] #sidebar { background: var(--pencil-v) right top / 8px 300px repeat-y, var(--paper-layers), var(--paper-side); border-right: 0; }
 html[data-ui="paper"] #main-area { background: var(--paper-layers), var(--bg); }
+/* The chat is written on the sheet: its texture (grain, flecks, fibres) scrolls with the messages
+   (attachment: local) instead of staying put while the text slides over it. */
+html[data-ui="paper"] #chat-container { background: var(--paper-layers), var(--bg); background-attachment: local; }
 /* The kraft sheets are darker than the page that --muted/--faint are tuned for (applyTheme), so grey
    text on them (paths, "Connected", the selected-session patch) gets darker greys. */
 html[data-ui="paper"] #sidebar, html[data-ui="paper"] #card-rail { --muted: #4A453D; --faint: #524D45; }
@@ -4270,30 +4273,4 @@ html[data-ui="paper"] .picker-modal, html[data-ui="paper"] .settings-modal-card 
   box-shadow: 0 2px 3px rgba(70, 48, 18, 0.18), 0 18px 40px -12px rgba(70, 48, 18, 0.45);
 }
 
-/* ── Ink & Paper extras: a writer's notebook — serif prose, coloured inks, ruled index cards ── */
-html[data-theme="ink-paper"] {
-  --paper-side: #EEDFC2;
-  --paper-rail: #E9D8B6;
-  --paper-note: #E6D2AB;
-  --paper-rule: color-mix(in srgb, var(--ink-blue) 14%, transparent);
-  --paper-margin: color-mix(in srgb, var(--ink-red) 42%, transparent);
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif', 'Droid Serif', serif;
-}
-html[data-theme="ink-paper"] .md-content, html[data-theme="ink-paper"] .markdown-body, html[data-theme="ink-paper"] .reasoning-text { font-family: var(--font-serif); }
-html[data-theme="ink-paper"] .md-content h1, html[data-theme="ink-paper"] .md-content h2, html[data-theme="ink-paper"] .md-content h3, html[data-theme="ink-paper"] .md-content h4,
-html[data-theme="ink-paper"] .markdown-body h1, html[data-theme="ink-paper"] .markdown-body h2, html[data-theme="ink-paper"] .markdown-body h3, html[data-theme="ink-paper"] .markdown-body h4 { color: var(--ink-prussian); letter-spacing: 0; }
-html[data-theme="ink-paper"] .md-content em, html[data-theme="ink-paper"] .markdown-body em { color: var(--ink-sepia); }
-html[data-theme="ink-paper"] .md-content blockquote, html[data-theme="ink-paper"] .markdown-body blockquote { border-left: 2px solid var(--paper-margin); color: var(--pencil); font-style: italic; }
-html[data-theme="ink-paper"] .md-content hr, html[data-theme="ink-paper"] .markdown-body hr { background: var(--paper-rule); height: 1.5px; }
-html[data-theme="ink-paper"] .md-content li::marker, html[data-theme="ink-paper"] .markdown-body li::marker { color: var(--ink-red); }
-html[data-theme="ink-paper"] .reasoning-text { color: var(--pencil); }
-html[data-theme="ink-paper"] .message.user .md-content { color: var(--ink-blue); }
-html[data-theme="ink-paper"] #prompt-input { color: var(--ink-blue); font-family: var(--font-serif); }
-html[data-theme="ink-paper"] .code-block-header { border-bottom: 1.5px solid var(--paper-margin); }
-html[data-theme="ink-paper"] .code-block-lang { font-family: var(--font-serif); font-style: italic; text-transform: none; }
-html[data-theme="ink-paper"] pre.md-code {
-  background-image: linear-gradient(to bottom, transparent calc(1lh - 1px), var(--paper-rule) calc(1lh - 1px));
-  background-size: 100% 1lh;
-  background-position: 0 14px; /* = pre padding-top, so each rule sits under a line of code */
-  background-attachment: local;
 }

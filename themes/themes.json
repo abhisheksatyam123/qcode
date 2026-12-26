@@ -44,27 +44,6 @@
       }
     },
     {
-      "id": "ink-paper",
-      "title": "Ink & Paper",
-      "scheme": "light",
-      "ui": "paper",
-      "colors": {
-        "bg": "#F4ECD8", "surface": "#FAF5E8", "raised": "#EBE1C8",
-        "text": "#1F2537", "muted": "#5C5546",
-        "accent": "#A8231C", "accent2": "#1F4E9C",
-        "danger": "#A8231C", "warning": "#8A5A00", "bubble": "#FAF5E8", "success": "#2B6A3E"
-      },
-      "terminal": {
-        "md_heading": "#003153", "md_link": "#1F4E9C", "md_link_text": "#2B6A3E", "md_code": "#704214",
-        "md_quote": "#5C5546", "md_emph": "#704214", "md_strong": "#1F2537", "md_hr": "#C9BD9E",
-        "md_list_item": "#A8231C", "md_list_enum": "#1F4E9C", "md_image": "#A8231C", "md_image_text": "#1F4E9C",
-        "md_codeblock": "#1F2537",
-        "syn_comment": "#5E5B54", "syn_keyword": "#A8231C", "syn_function": "#1F4E9C", "syn_variable": "#1F2537",
-        "syn_string": "#2B6A3E", "syn_number": "#5E3A8C", "syn_type": "#704214", "syn_operator": "#A8231C",
-        "syn_punct": "#5C5546"
-      }
-    },
-    {
       "id": "opencode",
       "title": "OpenCode",
       "scheme": "dark",

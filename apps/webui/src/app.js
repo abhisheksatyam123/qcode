@@ -693,22 +693,6 @@ const THEMES = {
     "bubble": "#E3D1AE",
     "success": "#4A7A44"
   },
-  "ink-paper": {
-    "title": "Ink & Paper",
-    "scheme": "light",
-    "ui": "paper",
-    "bg": "#F4ECD8",
-    "surface": "#FAF5E8",
-    "raised": "#EBE1C8",
-    "text": "#1F2537",
-    "muted": "#5C5546",
-    "accent": "#A8231C",
-    "accent2": "#1F4E9C",
-    "danger": "#A8231C",
-    "warning": "#8A5A00",
-    "bubble": "#FAF5E8",
-    "success": "#2B6A3E"
-  },
   "opencode": {
     "title": "OpenCode",
     "bg": "#0A0A0A",
@@ -766,7 +750,12 @@ async function handleHashChange() {
 async function init() {
   try {
     // Only an explicit choice (qcode-theme) is kept; otherwise follow the OS setting.
-    const savedTheme = localStorage.getItem('qcode-theme');
+    let savedTheme = localStorage.getItem('qcode-theme');
+    // Ink & Paper was merged into QCode Paper; keep those users on paper.
+    if (savedTheme === 'ink-paper') {
+      savedTheme = 'qcode-light';
+      localStorage.setItem('qcode-theme', savedTheme);
+    }
     // A saved theme that no longer exists is dropped, so the OS setting applies again.
     if (savedTheme && !THEMES[savedTheme]) localStorage.removeItem('qcode-theme');
     applyTheme(savedTheme && THEMES[savedTheme] ? savedTheme : systemThemeName(), { persist: false });
