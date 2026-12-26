@@ -303,6 +303,30 @@ nlohmann::json convert_openai_to_gemini_impl(const nlohmann::json& openai_req,
   return gemini_req;
 }
 
+// The Antigravity model families qcode supports. Each is served only as
+// effort-suffixed SKUs (e.g. gemini-4-neon-high). This is also the allowlist
+// for Antigravity models: anything else is unsupported (not delegated to).
+struct EffortFamily {
+  std::string_view base;
+  bool allow_xhigh;
+};
+constexpr EffortFamily kEffortFamilies[] = {
+    {"gemini-4-neon", true},
+    {"gemini-helium", true},
+    {"claude-opus-5-5", false},
+    {"claude-sonnet-5-5", false},
+};
+
+// Drops the transport prefixes (`antigravity-`, `google/`, `models/`).
+std::string strip_antigravity_prefixes(std::string model) {
+  for (std::string_view prefix : {std::string_view("antigravity-"),
+                                  std::string_view("google/"),
+                                  std::string_view("models/")}) {
+    if (model.starts_with(prefix)) model.erase(0, prefix.size());
+  }
+  return model;
+}
+
 nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
                                               const std::string& model,
                                               const std::string& project_id) {
@@ -321,18 +345,13 @@ nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
   env["requestId"] = "agent/" + cascade_id + "/" +
                      std::to_string(timestamp) + "/" + trajectory_id + "/1";
 
-  std::string mapped_model = model;
-  constexpr std::string_view antigravity_prefix = "antigravity-";
-  if (mapped_model.starts_with(antigravity_prefix)) {
-    mapped_model.erase(0, antigravity_prefix.size());
-  }
-  constexpr std::string_view google_prefix = "google/";
-  if (mapped_model.starts_with(google_prefix)) {
-    mapped_model.erase(0, google_prefix.size());
-  }
-  constexpr std::string_view models_prefix = "models/";
-  if (mapped_model.starts_with(models_prefix)) {
-    mapped_model.erase(0, models_prefix.size());
+  std::string mapped_model = strip_antigravity_prefixes(model);
+  // Live Antigravity serves Helium without a "-4-" (gemini-helium-{low,medium,high,xhigh}).
+  // Rewrite any stale gemini-4-helium id (e.g. an existing saved session) to gemini-helium.
+  if (mapped_model == "gemini-4-helium") {
+    mapped_model = "gemini-helium";
+  } else if (mapped_model.starts_with("gemini-4-helium-")) {
+    mapped_model.replace(0, std::string_view("gemini-4-helium").size(), "gemini-helium");
   }
   // Production serves the effort-suffixed SKUs (e.g. gemini-4-neon-high,
   // claude-sonnet-5-5-medium), not the unsuffixed family names. Derive the
@@ -351,16 +370,6 @@ nlohmann::json wrap_antigravity_envelope_impl(nlohmann::json gemini_req,
       }
     }
   }
-  struct EffortFamily {
-    std::string_view base;
-    bool allow_xhigh;
-  };
-  static constexpr EffortFamily kEffortFamilies[] = {
-      {"gemini-4-neon", true},
-      {"gemini-4-hydrogen", true},
-      {"claude-opus-5-5", false},
-      {"claude-sonnet-5-5", false},
-  };
   for (const auto& family : kEffortFamilies) {
     const std::string base(family.base);
     if (mapped_model != base && !mapped_model.starts_with(base + "-")) {
@@ -524,6 +533,21 @@ nlohmann::json wrap_antigravity_envelope(nlohmann::json gemini_req,
                                          const std::string& project_id) {
   return wrap_antigravity_envelope_impl(std::move(gemini_req), model,
                                         project_id);
+}
+
+bool is_supported_antigravity_model(std::string_view model) {
+  const std::string id = strip_antigravity_prefixes(std::string(model));
+  for (const auto& family : kEffortFamilies) {
+    const std::string base(family.base);
+    if (id == base) return true;
+    if (!id.starts_with(base + "-")) continue;
+    const std::string level = id.substr(base.size() + 1);
+    if (level == "low" || level == "medium" || level == "high" ||
+        (family.allow_xhigh && level == "xhigh")) {
+      return true;
+    }
+  }
+  return false;
 }
 
 nlohmann::json unwrap_envelope(const nlohmann::json& json) {

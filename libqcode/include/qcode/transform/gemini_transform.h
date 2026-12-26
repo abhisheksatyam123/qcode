@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 #include <string>
+#include <string_view>
 
 namespace qcode {
 namespace gemini {
@@ -32,7 +33,7 @@ nlohmann::json convert_openai_to_gemini(const nlohmann::json& openai_req,
 /// Wrap a Gemini request in the Antigravity/Vertex envelope
 /// (project / requestId / request / model / userAgent / requestType).
 /// Strips transport prefixes (`antigravity-`, `google/`, `models/`).
-/// For effort-suffixed families (gemini-4-neon, gemini-4-hydrogen,
+/// For effort-suffixed families (gemini-4-neon, gemini-helium,
 /// claude-opus-5-5, claude-sonnet-5-5) the configured unsuffixed model id is
 /// combined with the request's thinkingLevel to pick the wire SKU (e.g.
 /// gemini-4-neon-high); other model ids pass through unchanged, apart from
@@ -41,6 +42,12 @@ nlohmann::json convert_openai_to_gemini(const nlohmann::json& openai_req,
 nlohmann::json wrap_antigravity_envelope(nlohmann::json gemini_req,
                                          const std::string& model,
                                          const std::string& project_id = "");
+
+/// True for the Antigravity models qcode supports: gemini-4-neon,
+/// gemini-helium, claude-opus-5-5 and claude-sonnet-5-5, unsuffixed or with
+/// a valid effort suffix (low/medium/high, plus xhigh for the Gemini 4
+/// families). Transport prefixes are ignored. Anything else is unsupported.
+bool is_supported_antigravity_model(std::string_view model);
 
 /// Unwrap an Antigravity SSE/HTTP envelope. If `json` carries an object under
 /// the "response" key, return that inner payload; otherwise return `json`

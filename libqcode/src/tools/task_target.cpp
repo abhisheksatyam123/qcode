@@ -122,12 +122,23 @@ SubagentTarget bind_spec(const Spec& spec,
     }
     out.model_info = find_model(*out.provider, spec.model);
     out.model_id = out.model_info ? out.model_info->id : spec.model;
+    // Only catalog models that can serve delegation: no pass-through of ids
+    // missing from opencode.json or unsupported (e.g. a retired SKU).
+    if (!out.model_info || !is_model_working(*out.provider, *out.model_info)) {
+      out.error = with_catalog_hint(
+          "Model '" + out.provider_id + ":" + out.model_id +
+              "' is not supported for subagents",
+          providers, default_provider_id, default_model_id);
+      out.provider = nullptr;
+      out.model_info = nullptr;
+    }
     return out;
   }
 
   if (!spec.model.empty()) {
     for (const auto& p : providers) {
       if (const ModelInfo* m = find_model(p, spec.model)) {
+        if (!is_model_working(p, *m)) continue;
         out.provider = &p;
         out.provider_id = p.id;
         out.model_info = m;

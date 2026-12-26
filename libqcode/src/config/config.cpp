@@ -1,5 +1,6 @@
 #include <qcode/config/config.h>
 #include <qcode/core/ssl_config.h>
+#include <qcode/transform/gemini_transform.h>
 #include <qcode/transform/provider_transform.h>
 #include "core/http_client.h"
 #include "providers/anthropic/anthropic_oauth.h"
@@ -700,6 +701,18 @@ static void apply_provider_runtime_defaults(ProviderInfo& provider) {
             return zen_id_is_retired(model.id);
         });
     }
+    if (provider.id == "antigravity") {
+        // Only the supported Antigravity families (gemini-4-neon,
+        // gemini-helium, claude-opus-5-5, claude-sonnet-5-5) reach the
+        // picker; an old opencode.json entry such as gemini-4-hydrogen is
+        // dropped with a warning instead of being offered.
+        std::erase_if(provider.models, [](const ModelInfo& model) {
+            if (gemini::is_supported_antigravity_model(model.id)) return false;
+            LOG_WARN("antigravity: dropping unsupported model '{}' from opencode.json",
+                     model.id);
+            return true;
+        });
+    }
     if ((provider.id == "opencode-go" || provider.id == "opencode_go") &&
         provider.api_key.empty()) {
         // Prefer the Go-specific variable so a Go key is never attached to
@@ -1149,6 +1162,12 @@ bool is_provider_authenticated(const ProviderInfo& provider) {
 bool is_model_working(const ProviderInfo& provider, const ModelInfo& model) {
     if (model.id.empty()) return false;
     if (provider.id == "opencode" && zen_id_is_retired(model.id)) return false;
+    // Antigravity serves only the supported families; an old opencode.json
+    // entry (e.g. gemini-4-hydrogen) is never offered to or run by a subagent.
+    if (provider.id == "antigravity" &&
+        !gemini::is_supported_antigravity_model(model.id)) {
+        return false;
+    }
     // Delegation runs a tool loop: a model configured without tool calls
     // ("tool_call": false or absent) cannot serve it.
     if (!model.tool_call) return false;

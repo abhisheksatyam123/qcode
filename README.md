@@ -257,6 +257,12 @@ config. For example `"max": {"effort": "high", "budget_tokens": 24576}`.
 The output budget (`max_tokens` / `limit.output`) is sent as
 `maxOutputTokens`, and usage counts thought tokens as output, as Google bills.
 
+Antigravity models: only `gemini-4-neon`, `gemini-helium`, `claude-opus-5-5`
+and `claude-sonnet-5-5` are supported. Other ids listed under the
+`antigravity` provider are dropped at load (with a warning) and never offered
+in the picker or to subagents. A subagent `model` that is not in opencode.json,
+or not supported, is an error rather than being passed through.
+
 Config changes: the TUI re-reads opencode.json with `/reload` (models, prices,
 variants, limits; a running turn keeps the config it started with). The server
 reads it at startup, so restart `qcode serve` to apply edits. Values of the

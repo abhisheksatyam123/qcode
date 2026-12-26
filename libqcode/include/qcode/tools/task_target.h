@@ -25,8 +25,8 @@ bool is_inherit_model_id(std::string_view id);
 
 // The provider and model for a subagent: `spec` is "provider:model" (or
 // "provider/model", or a bare model id found in the catalog); empty or an
-// inherit id means the caller's own model (default_*). A model id unknown to
-// a known provider is passed through as is.
+// inherit id means the caller's own model (default_*). Only catalog models
+// that pass is_model_working() resolve; anything else is an error.
 SubagentTarget resolve_subagent_target(
     std::string_view spec,
     const std::vector<ProviderInfo>& providers,

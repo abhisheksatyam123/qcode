@@ -49,6 +49,7 @@ using ::qcode::ProviderTransform::zen_wire_model_id;
 
 export namespace qcode::gemini {
 using ::qcode::gemini::convert_openai_to_gemini;
+using ::qcode::gemini::is_supported_antigravity_model;
 using ::qcode::gemini::new_uuid;
 using ::qcode::gemini::normalize_gemini_response;
 using ::qcode::gemini::random_hex;
