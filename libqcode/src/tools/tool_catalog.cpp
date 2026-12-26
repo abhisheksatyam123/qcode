@@ -27,11 +27,11 @@ std::vector<ToolDescriptor> ToolCatalog::descriptors() {
     },
     {
       "task",
-      "Work with subagents: start or resume one (run), list the team (status), "
+      "Work with subagents: continue an existing one or start one (run), list the team (status), "
       "block for a report or message (wait), stop one (kill), talk to one or to "
       "the lead (message).",
       R"(task = { prompt: string, description?: string, model?: "provider:model",
-         background?: boolean, task_id?: string }                  // run (default)
+         background?: boolean, task_id?: string, fresh?: boolean }  // run (default)
      | { action: "status"|"wait"|"kill", task_id?: string, timeout_s?: number }
      | { action: "message", task_id: string | "lead", prompt: string })",
       true

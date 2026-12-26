@@ -34,6 +34,8 @@ constexpr std::size_t kMaxInboxItems = 256;
 constexpr int kMaxTransientRetries = 2;
 // First line of the stored row for a run that was killed before it finished.
 constexpr const char* kKilledMarker = "[killed]";
+// Finished subagents offered for reuse when a new one is about to start.
+constexpr std::size_t kMaxReusableListed = 12;
 
 std::string new_child_session_id() {
   const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -869,6 +871,34 @@ JsonValue task_message(const JsonValue& args, const ToolExecutionContext& contex
   return tool_text("task message", "Sent to " + to + ".");
 }
 
+// Asked for a new subagent while finished ones could take the work: nothing is
+// started and the caller gets the list to choose from. Null when none exist.
+JsonValue offer_reusable(const std::string& lead) {
+  const JsonValue list = TaskTool::list_tasks(lead);
+  JsonValue reusable = JsonValue::array();
+  std::string lines;
+  std::size_t total = 0;
+  for (const auto& t : list["metadata"]["tasks"]) {
+    if (t.value("status", "") == "running") continue;
+    if (++total > kMaxReusableListed) continue;
+    lines += "- " + t.value("task_id", "") + " [" + t.value("status", "") + "] " +
+             t.value("model", "") + " · " + t.value("description", "") + "\n";
+    reusable.push_back(t);
+  }
+  if (total == 0) return nullptr;
+  if (total > kMaxReusableListed) {
+    lines += "(" + std::to_string(total - kMaxReusableListed) +
+             " older ones: action \"status\")\n";
+  }
+  return {{"title", "task: not started, existing subagents available"},
+          {"output",
+           "Not started. These finished subagents keep their history (files read, "
+           "findings, decisions):\n" + lines +
+               "If one already knows this area, call run again with its task_id and only "
+               "the new instructions. If none fits, repeat the call with fresh: true."},
+          {"metadata", {{"status", "not_started"}, {"reusable", reusable}}}};
+}
+
 JsonValue task_run(const JsonValue& args, const ToolExecutionContext& context) {
   const std::string prompt = args.value("prompt", "");
   const std::string description = args.value("description", "");
@@ -897,6 +927,10 @@ JsonValue task_run(const JsonValue& args, const ToolExecutionContext& context) {
     session_id = resume_id;
     title = qcode::session::get_session_title(resume_id);
   } else {
+    if (!args.value("fresh", false)) {
+      JsonValue offer = offer_reusable(lead);
+      if (!offer.is_null()) return offer;
+    }
     session_id = new_child_session_id();
     title = description;
     if (title.empty()) {
@@ -904,6 +938,7 @@ JsonValue task_run(const JsonValue& args, const ToolExecutionContext& context) {
     }
     qcode::session::ensure_session_row(session_id, title, "", "", context.workspace, lead);
   }
+  const bool resumed = !resume_id.empty();
   forget_finished(session_id);
   qcode::session::save_message(session_id, "User", prompt);
 
@@ -912,7 +947,7 @@ JsonValue task_run(const JsonValue& args, const ToolExecutionContext& context) {
                         {"session_id", session_id},
                         {"parent_session_id", lead}};
   if (!model.empty()) sub_args["model"] = model;
-  if (!resume_id.empty()) sub_args["resume"] = true;
+  if (resumed) sub_args["resume"] = true;
 
   RunningTask task;
   task.lead_session_id = lead;
@@ -939,11 +974,13 @@ JsonValue task_run(const JsonValue& args, const ToolExecutionContext& context) {
           return finish_task(session_id, title, model, std::move(sub));
         });
     return {{"title", "task (background): " + title},
-            {"output", "Started background task " + session_id + " (" + title +
+            {"output", (resumed ? "Continued background task " : "Started background task ") +
+                           session_id + " (" + title +
                            "). Keep working; its report arrives as a message."},
             {"metadata",
              {{"sessionId", session_id}, {"task_id", session_id}, {"status", "running"},
-              {"background", true}}}};
+              {"background", true}, {"resumed", resumed}, {"description", title},
+              {"model", model}}}};
   }
 
   task.abort_flag = context.abort_flag;
@@ -963,6 +1000,8 @@ JsonValue task_run(const JsonValue& args, const ToolExecutionContext& context) {
       sub = std::move(killed);
     }
     out = finish_task(session_id, title, model, std::move(sub));
+    out["metadata"]["resumed"] = resumed;
+    out["metadata"]["description"] = title;
   }
   // Reported after the removal, as in the background path.
   notify_status(lead, session_id, final_status(out));
@@ -1026,8 +1065,13 @@ JsonValue TaskTool::parameters() {
         {"background", {{"type", "boolean"},
                         {"description", "run: return at once; the report arrives later as a "
                                         "message."}}},
-        {"task_id", str("run: resume this finished subagent. status/wait/kill: the task. "
+        {"task_id", str("run: give the work to this finished subagent, which keeps its "
+                        "history (preferred for related work). status/wait/kill: the task. "
                         "message: the recipient (a subagent, or \"lead\").")},
+        {"fresh", {{"type", "boolean"},
+                   {"description", "run: true starts a new subagent although finished ones "
+                                   "exist. Set it only when none of them knows the area, or "
+                                   "you need an independent view or parallel work."}}},
         {"timeout_s", {{"type", "integer"},
                        {"description", "wait: give up after this many seconds (default 600)."}}}}},
   };

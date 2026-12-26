@@ -668,6 +668,44 @@ export function extractChildSessionId(tc) {
   return '';
 }
 
+const TASK_ACTION_LABELS = { run: 'New', wait: 'Wait', status: 'Team status', kill: 'Stop', message: 'Message' };
+
+// What a `task` call did, for its card: { action, kind, label, name, sid, model,
+// status, background, prompt, output }. `names` maps known task ids to titles.
+// A failed run is not a failed tool call, so status comes from the result.
+export function describeTaskCall(tc, names) {
+  const parsed = tc && tc.arguments ? parseToolValue(tc.arguments) : {};
+  const args = parsed && typeof parsed === 'object' ? parsed : {};
+  let result = tc && tc.result != null ? parseToolValue(tc.result) : {};
+  if (!result || typeof result !== 'object') result = { output: String(result) };
+  const meta = result.metadata && typeof result.metadata === 'object' ? result.metadata : {};
+  const action = args.action || 'run';
+  const notStarted = meta.status === 'not_started';
+  const resumed = action === 'run' && (!!args.task_id || meta.resumed === true);
+  const kind = notStarted ? 'reuse' : resumed ? 'continued' : action === 'run' ? 'new' : action;
+  const label = notStarted ? 'Reuse check' : resumed ? 'Continued' : TASK_ACTION_LABELS[action] || action;
+  const sid = notStarted ? '' : extractChildSessionId(tc);
+  const target = args.task_id === 'lead' ? 'Orchestrator' : '';
+  const firstLine = String(args.prompt || '').trim().split('\n')[0];
+  const fallback = action === 'run' ? firstLine || 'Subagent'
+    : action === 'wait' ? 'Waiting for reports'
+    : action === 'status' ? 'All subagents' : 'Subagent';
+  const name = meta.description || (names && names.get(sid || args.task_id)) || args.description || target || fallback;
+  let status = '';
+  if (tc && tc.status === 'running') status = 'running';
+  else if ((tc && tc.status === 'error') || result.error) status = 'error';
+  else if (notStarted) status = 'not_started';
+  else if (action === 'run') status = meta.status || 'done';
+  const output = result.output || result.error || result.raw || '';
+  return {
+    action, kind, label, name, sid, status,
+    model: meta.model || args.model || '',
+    background: meta.background === true || args.background === true,
+    prompt: String(args.prompt || ''),
+    output: typeof output === 'string' ? output : JSON.stringify(output, null, 2),
+  };
+}
+
 export function esc(s) {
   const str = String(s == null ? '' : s);
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

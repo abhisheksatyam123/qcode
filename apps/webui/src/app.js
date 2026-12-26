@@ -89,7 +89,7 @@ window.copyPlantUmlCode = function(diagramId, btn) {
   });
 };
 
-import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, renderProviderLimitsSection, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
+import { fuzzyScore, fuzzyFilter, shortPath, formatBytes, formatMs, formatNumber, formatUsd, usageCostSummary, renderUsageSections, renderProviderLimitsSection, detectFsLanguage, parseToolValue, sessionIdFromTaskResult, extractChildSessionId, describeTaskCall, esc, capitalize, relTime, extractFrontmatter, stripFrontmatter, transformWikilinks, findStableMarkdownCut, keepInterruptedPartials, modelTypeBadges, SLASH_COMMANDS, PALETTE_COMMANDS, healthRetryDelayMs, sessionLoadAttemptTimeoutMs, retryWithBudget, isRetryableHttpStatus, isSessionSwitchCached, shouldShowSessionLoading, folderMissingHtml, fsTreeToggleState, selectSessionsToEvict, classifyAttachment, attachmentSizeError, attachmentCountError, stripDataUrlPrefix, appendFileReferences, MAX_ATTACHMENTS_PER_MESSAGE, parseUserContent, historyAttachmentMeta, shouldDispatchImageQueue, reconcileGenerating, reconcilePromptQueue, queuedBlockHtml, statsModelLabel, rememberSessionModel, resolveSessionModel, forgetSessionModel, editSessionPayload, thinkingLevelsFor, clampThinkingLevel, summarizeSystemPrompt } from './utils.js';
 import { createMarkdownEditor, previewAnchors, mapAnchor } from './md-editor.js';
 // ── SVG Icons ──
 const SVG_ICONS = {
@@ -5191,6 +5191,7 @@ function handleEvent(evt, msg, session) {
       break;
     case 'backend.task.status.changed':
       // A subagent of this session started, finished or was killed.
+      noteTaskStatus(evt.task_id, evt.status);
       if (evt.lead_session_id === state.sessionId) scheduleDelegatedRefresh(150);
       break;
     case 'backend.message.delta':
@@ -6874,7 +6875,11 @@ async function loadDelegatedSessionsTab() {
         continue;
       }
       const sid = task.task_id || task.sessionId || '';
-      if (sid) seenSids.add(sid);
+      if (sid) {
+        seenSids.add(sid);
+        if (task.description) taskNames.set(sid, task.description);
+        noteTaskStatus(sid, task.status);
+      }
       combined.push({
         sid,
         status: task.status || 'running',
@@ -7662,7 +7667,10 @@ function cloudToolHint(tc) {
     const cmd = String(a.command || a.cmd || a.raw || '').replace(/\s+/g, ' ').trim();
     return cmd.length > 40 ? cmd.slice(0, 39) + '…' : cmd;
   }
-  if (name === 'task' || name === 'dispatch_agent') return String(a.description || '').slice(0, 40);
+  if (name === 'task' || name === 'dispatch_agent') {
+    const t = describeTaskCall(tc, taskNames);
+    return (t.label + ': ' + t.name).slice(0, 48);
+  }
   if (name === 'image') return String(a.path || '').split('/').pop();
   return '';
 }
@@ -7670,7 +7678,11 @@ function cloudToolHint(tc) {
 function cloudToolPhrase(tc) {
   const name = tc.tool_name || 'tool';
   const a = cloudToolArgs(tc);
-  if (name === 'task' || name === 'dispatch_agent') return 'Delegating: ' + (a.description || 'subtask');
+  if (name === 'task' || name === 'dispatch_agent') {
+    const t = describeTaskCall(tc, taskNames);
+    const verb = { new: 'Starting subagent', continued: 'Continuing subagent', message: 'Messaging', wait: 'Waiting', status: 'Checking', kill: 'Stopping' }[t.kind] || 'Delegating';
+    return verb + ': ' + t.name;
+  }
   if (name === 'image') return 'Viewing ' + (String(a.path || 'image').split('/').pop());
   if (name !== 'bash' && name !== 'shell' && name !== 'run_command') return 'Running ' + name + '…';
   if (a.description) return String(a.description).replace(/\.$/, '') + '…';
@@ -8140,8 +8152,108 @@ function fallbackCopy(t, done) {
 
 
 
+// Subagent titles by session id, so a call that carries only a task_id shows a name.
+const taskNames = new Map();
+// Latest status of background subagents, by session id (live events and the panel).
+const taskLiveStatus = new Map();
+const TASK_STATUS_LABELS = { running: 'Running', background: 'In background', done: 'Done', error: 'Failed', killed: 'Stopped', interrupted: 'Interrupted', not_started: 'Not started' };
+
+function noteTaskStatus(sid, status) {
+  if (!sid || !status) return;
+  taskLiveStatus.set(sid, status);
+  for (const chip of document.querySelectorAll('.task-status[data-live-task]')) {
+    if (chip.dataset.liveTask === sid) paintTaskStatus(chip, status);
+  }
+}
+
+function paintTaskStatus(chip, status) {
+  chip.className = 'status-chip task-status ' + (status === 'background' ? 'running' : status);
+  chip.textContent = TASK_STATUS_LABELS[status] || status;
+}
+
+function renderTaskBlock(tc) {
+  const t = describeTaskCall(tc, taskNames);
+  if (t.sid && t.name) taskNames.set(t.sid, t.name);
+
+  const block = document.createElement('div');
+  block.className = 'tool-block task-block ' + (t.status === 'error' ? 'error' : tc.status);
+  if (t.sid) {
+    block.classList.add('task-openable');
+    block.dataset.childSession = t.sid;
+  }
+
+  const header = document.createElement('div');
+  header.className = 'tool-header';
+  header.setAttribute('role', 'button');
+  header.tabIndex = 0;
+  const ms = tc.duration_ms ? Math.round(tc.duration_ms) : 0;
+  const time = ms ? (ms >= 1000 ? (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + 's' : ms + 'ms') : '';
+  header.innerHTML = '<span class="tool-chevron">' + icon('chevron', 12) + '</span>'
+    + '<span class="tool-type-icon">' + icon('bot', 14) + '</span>'
+    + '<span class="task-main"><span class="task-line"><span class="task-kind ' + esc(t.kind) + '">' + esc(t.label) + '</span>'
+    + '<span class="tool-title">' + esc(t.name) + '</span></span>'
+    + (t.model ? '<span class="task-model">' + esc(t.model) + '</span>' : '') + '</span>';
+
+  if (t.status) {
+    const chip = document.createElement('span');
+    // A background run's own result only says it started; follow its real state.
+    const live = t.background && t.sid && t.status === 'running' && tc.status !== 'running';
+    if (live) chip.dataset.liveTask = t.sid;
+    paintTaskStatus(chip, live ? taskLiveStatus.get(t.sid) || 'background' : t.status);
+    header.appendChild(chip);
+  }
+  const timing = document.createElement('span');
+  timing.className = 'tool-duration';
+  timing.textContent = time;
+  header.appendChild(timing);
+  if (t.sid) {
+    const openEl = document.createElement('button');
+    openEl.type = 'button';
+    openEl.className = 'task-open-child';
+    openEl.innerHTML = icon('external', 12) + '<span>Open</span>';
+    openEl.title = 'Open this subagent session';
+    openEl.setAttribute('aria-label', 'Open subagent ' + t.name);
+    openEl.addEventListener('click', (ev) => { ev.stopPropagation(); openChildSession(t.sid); });
+    header.appendChild(openEl);
+  }
+
+  const body = document.createElement('div');
+  body.className = 'tool-body collapsed';
+  let filled = false;
+  const section = (label, text, isError) => {
+    if (!text) return;
+    const head = document.createElement('div');
+    head.className = 'task-section-label';
+    head.textContent = label;
+    const pre = document.createElement('pre');
+    pre.className = 'tool-output' + (isError ? ' error' : '');
+    pre.textContent = text;
+    body.append(head, pre);
+  };
+  const applyExpanded = () => {
+    const expanded = !!tc._open;
+    if (expanded && !filled) {
+      filled = true;
+      section(t.kind === 'message' ? 'Message' : t.kind === 'continued' ? 'New instructions' : 'Instructions', t.prompt);
+      section(t.status === 'error' ? 'Error' : t.action === 'run' && !t.background && t.kind !== 'reuse' ? 'Report' : 'Result', t.output, t.status === 'error');
+    }
+    body.classList.toggle('collapsed', !expanded);
+    block.classList.toggle('open', expanded);
+    header.setAttribute('aria-expanded', String(expanded));
+  };
+  header.addEventListener('click', () => { tc._open = !tc._open; applyExpanded(); });
+  header.addEventListener('keydown', (ev) => {
+    if (ev.target !== header) return;
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); header.click(); }
+  });
+  applyExpanded();
+  block.append(header, body);
+  return block;
+}
+
 function renderToolBlock(tc) {
   const toolName = tc.tool_name || '';
+  if (toolName === 'task' || toolName === 'dispatch_agent') return renderTaskBlock(tc);
   
   // Extract command
   let command = toolName;
@@ -8149,8 +8261,6 @@ function renderToolBlock(tc) {
     const args = parseToolValue(tc.arguments);
     if (toolName === 'bash' || toolName === 'shell' || toolName === 'run_command') {
       command = args.command || args.cmd || args.script || '';
-    } else if (toolName === 'task' || toolName === 'dispatch_agent') {
-      command = 'task ' + (args.description || args.prompt || '');
     } else {
       command = args.raw || (toolName + ' ' + JSON.stringify(args));
     }
@@ -8193,21 +8303,14 @@ function renderToolBlock(tc) {
 
   const toolIcons = {
     bash: 'terminal', shell: 'terminal', run_command: 'terminal',
-    task: 'bot', dispatch_agent: 'bot',
     webfetch: 'globe', web_fetch: 'globe', websearch: 'globe', web_search: 'globe'
   };
   const toolIcon = toolIcons[toolName] || 'wrench';
-  const displayNames = { bash: 'Bash', task: 'Task' };
+  const displayNames = { bash: 'Bash' };
   const displayName = displayNames[toolName] || capitalize(toolName);
 
   const block = document.createElement('div');
   block.className = 'tool-block ' + tc.status; // success, error, running
-  const childSid = extractChildSessionId(tc);
-  if (childSid) {
-    block.classList.add('task-openable');
-    block.dataset.childSession = childSid;
-  }
-  
   const header = document.createElement('div');
   header.className = 'tool-header';
   
@@ -8245,18 +8348,6 @@ function renderToolBlock(tc) {
   header.appendChild(chevron);
   header.appendChild(typeIcon);
   header.appendChild(heading);
-  if (childSid) {
-    const openEl = document.createElement('button');
-    openEl.type = 'button';
-    openEl.className = 'task-open-child';
-    openEl.innerHTML = icon('external', 12) + '<span>Open</span>';
-    openEl.title = 'Open delegated child session in chat (' + childSid + ')';
-    openEl.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      openChildSession(childSid);
-    });
-    header.appendChild(openEl);
-  }
   header.appendChild(timing);
   header.appendChild(statusEl);
 
@@ -8297,20 +8388,6 @@ function renderToolBlock(tc) {
       exitRow.textContent = `${exitCode === 0 ? '✓' : '✗'} exit ${exitCode}`;
       body.appendChild(exitRow);
     }
-
-    if (childSid) {
-      const childActionRow = document.createElement('div');
-      childActionRow.className = 'tool-child-action-row';
-      childActionRow.innerHTML = `<button type="button" class="tool-open-child-btn">${icon('bot', 14)}<span>Open child session</span><code>${esc(childSid)}</code>${icon('chevron', 12)}</button>`;
-      const openBtn = childActionRow.querySelector('.tool-open-child-btn');
-      if (openBtn) {
-        openBtn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          openChildSession(childSid);
-        });
-      }
-      body.appendChild(childActionRow);
-    }
   };
 
   // Expanded state lives on the tool-call object so it survives re-renders.
@@ -8322,10 +8399,6 @@ function renderToolBlock(tc) {
     header.setAttribute('aria-expanded', String(expanded));
   };
   header.addEventListener('click', (ev) => {
-    if (childSid && ev.target.closest && ev.target.closest('.task-open-child')) {
-      openChildSession(childSid);
-      return;
-    }
     tc._open = !tc._open;
     applyExpanded();
   });

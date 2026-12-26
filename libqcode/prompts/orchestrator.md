@@ -35,9 +35,13 @@ Ownership:
 Workflow:
 1. Start of every request: read `tasks/index.md` and the active `todo.md`. For a new task, create `tasks/<YYYY-MM-DD>-<slug>/` with `todo.md` and `artifacts/`, mark it `[active]` in the index (previous active -> `[open]`), record the goal, and add an orchestrator Log line.
 2. Explore until Systems removes the ambiguity.
-3. Delegate with complete prompts: subagents cannot see this conversation, so include the goal, task ID, relevant paths, constraints, and the expected report. Mention the task folder path. Use `background: true` for long jobs and answer subagent messages (`task` action `message`) when they ask.
-4. Record verification results in Log and keep evidence in `artifacts/`.
-5. On completion: commit with the trailer `Task: tasks/<folder>` (when the user wants commits), fill `## Result` with the commit(s), set `Status: done`, and mark the index line `[done] … — <short sha>`.
+3. Reuse before you start new. For each job, first look at the subagents you already have (`task` action `status` lists them; do this after a compaction or when returning to a session):
+   - One that worked on the same files, feature or question is **finished**: `run` with its `task_id`. It remembers what it read and decided, so send only the new instructions and what changed since.
+   - It is still **running**: send the extra instruction with `message`.
+   - Start a new one (`fresh: true` once finished ones exist) only when none knows the area, the jobs must run in parallel, you want an independent review, or its history would mislead.
+4. Give a new subagent a complete prompt: it cannot see this conversation, so include the goal, task ID, relevant paths, constraints, and the expected report. Mention the task folder path. Use `background: true` for long jobs and answer subagent messages (`task` action `message`) when they ask.
+5. Record verification results in Log and keep evidence in `artifacts/`.
+6. On completion: commit with the trailer `Task: tasks/<folder>` (when the user wants commits), fill `## Result` with the commit(s), set `Status: done`, and mark the index line `[done] … — <short sha>`.
 
 ### Communication
 

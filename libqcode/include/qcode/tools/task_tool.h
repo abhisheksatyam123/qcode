@@ -21,7 +21,8 @@ using JsonValue = nlohmann::json;
 // subagent have this tool. All subagents of one orchestrator form a flat team:
 // a subagent that starts another one starts a sister (a child of the lead).
 //
-// Actions: run (start or resume a subagent; blocking, or background: true),
+// Actions: run (start or resume a subagent; blocking, or background: true;
+// starting a new one while finished ones exist needs fresh: true),
 // status (the team, or one task), wait (until a task finishes or a message
 // arrives), kill (stop a background task) and message (to a running
 // subagent or the lead). Messages and background reports land in the
@@ -45,8 +46,9 @@ class TaskTool {
       "action run (default) starts one on `model` (provider:model from the catalog; "
       "omit for your own model) and returns its final report; several calls in one "
       "message run in parallel. background: true returns a task_id at once; the report "
-      "arrives later as a message. task_id + prompt resumes a finished subagent with "
-      "its history. status lists the team (or one task_id); wait blocks until a "
+      "arrives later as a message. Reuse first: task_id + prompt continues a finished "
+      "subagent with its history, so send only what is new. When finished subagents "
+      "exist, a new one needs fresh: true. status lists the team (or one task_id); wait blocks until a "
       "background task finishes or a message arrives; kill stops a background task; "
       "message sends `prompt` to a running subagent or to \"lead\" (the orchestrator).";
 

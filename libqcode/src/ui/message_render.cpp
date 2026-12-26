@@ -367,9 +367,41 @@ Element render_truncated_output(const std::string& output,
 // ════════════════════════════════════════════════════════════════════════════
 //  Helpers
 // ════════════════════════════════════════════════════════════════════════════
+static bool is_task_tool(const std::string& name) {
+    return name == "task" || name == "Task" || name == "dispatch_agent";
+}
+
+// "Continued · Map callers": what a task call does and to whom. `result` is null
+// while it runs.
+static std::string task_call_title(const nlohmann::json& args, const nlohmann::json& result) {
+    const nlohmann::json meta = result.is_object() && result.contains("metadata") &&
+                                        result["metadata"].is_object()
+                                    ? result["metadata"]
+                                    : nlohmann::json::object();
+    const std::string action = json_string(args, {"action"});
+    const std::string id = json_string(args, {"task_id"});
+    std::string label;
+    if (json_string(meta, {"status"}) == "not_started") label = "Reuse check";
+    else if (action == "wait") label = "Wait";
+    else if (action == "status") label = "Team status";
+    else if (action == "kill") label = "Stop";
+    else if (action == "message") label = "Message";
+    else label = id.empty() ? "New" : "Continued";
+    std::string name = json_string(meta, {"description"});
+    if (name.empty()) name = json_string(args, {"description"});
+    if (name.empty() && id == "lead") name = "Orchestrator";
+    if (name.empty()) name = id;
+    if (name.empty() && (action.empty() || action == "run")) {
+        name = json_string(args, {"prompt"});
+        name = name.substr(0, name.find('\n'));
+    }
+    return name.empty() ? label : label + " · " + name;
+}
+
 static std::string extract_tool_description(const qcode::ToolCallContentPart& part) {
     const auto& args = part.arguments;
     if (!args.is_object()) return "";
+    if (is_task_tool(part.tool_name)) return task_call_title(args, nullptr);
     return json_string(args, {"description", "desc", "prompt", "toolSummary", "Instruction", "instruction"});
 }
 
@@ -767,7 +799,9 @@ static Element render_tool_pair(const qcode::ToolCallContentPart& call_part,
     auto desc = extract_tool_description(call_part);
     if (result_part.result.is_object()) {
         const auto title = json_string(result_part.result, {"title"});
-        if (!title.empty()) desc = title;
+        if (is_task_tool(call_part.tool_name) && call_part.arguments.is_object())
+            desc = task_call_title(call_part.arguments, result_part.result);
+        else if (!title.empty()) desc = title;
         else if (result_part.result.contains("metadata") &&
                  result_part.result["metadata"].is_object()) {
             const auto meta_desc = json_string(
@@ -776,9 +810,12 @@ static Element render_tool_pair(const qcode::ToolCallContentPart& call_part,
         }
     }
 
-    const std::string status = result_part.is_error ? "failed" : "success";
-    const Color status_color =
-        result_part.is_error ? theme_error(theme) : theme_success(theme);
+    // A failed subagent run is a successful tool call that carries an error.
+    const bool failed = result_part.is_error ||
+                        (is_task_tool(call_part.tool_name) && result_part.result.is_object() &&
+                         result_part.result.contains("error"));
+    const std::string status = failed ? "failed" : "success";
+    const Color status_color = failed ? theme_error(theme) : theme_success(theme);
 
     std::string open_sid;
     if (call_part.tool_name == "task" || call_part.tool_name == "Task") {

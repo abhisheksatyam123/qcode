@@ -44,11 +44,21 @@ prompt must contain every detail it needs.
 |--------|--------------|
 | `run` (default) | Starts a subagent and returns its final report. Several `run` calls in one message run in parallel. |
 | `run` with `background: true` | Returns a `task_id` at once. The report arrives later as a message. |
-| `run` with `task_id` and `prompt` | Resumes a finished subagent with its history. A running one cannot be resumed. |
+| `run` with `task_id` and `prompt` | Continues a finished subagent with its history. Use `message` for a running one. |
+| `run` with `fresh: true` | Starts a new subagent although finished ones exist. |
 | `status` | Lists the team, or one task. |
 | `wait` | Blocks until a background task finishes or a message arrives (up to 3600 s). |
 | `kill` | Stops a background task. Blocking subagents are stopped by the lead's interrupt instead. |
 | `message` | Sends text to a running subagent, or to `lead`. |
+
+### Reuse before new
+
+The agent is told to give follow-up work to a subagent that already knows the
+area. When the session has finished subagents, a `run` with neither `task_id`
+nor `fresh: true` starts nothing: it returns the list of subagents to choose from.
+
+In the chat, each call shows what happened: **New**, **Continued**, **Message**,
+**Wait**, **Team status**, **Stop**, or **Reuse check** (the list was returned).
 
 ### Retries
 
