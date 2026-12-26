@@ -2,6 +2,8 @@
 
 #include <qcode/transform/provider_transform.h>
 
+#include <algorithm>
+#include <cctype>
 #include <optional>
 #include <string>
 
@@ -140,6 +142,14 @@ nlohmann::json to_responses_request(const nlohmann::json& request,
   // lowering.
   if (request.contains("reasoning") && request["reasoning"].is_object()) {
     responses["reasoning"] = request["reasoning"];
+  }
+  if (responses.contains("reasoning") && responses["reasoning"].is_object() &&
+      responses["reasoning"].contains("effort") &&
+      responses["reasoning"]["effort"].is_string()) {
+    std::string effort = responses["reasoning"]["effort"].get<std::string>();
+    std::transform(effort.begin(), effort.end(), effort.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    responses["reasoning"]["effort"] = std::move(effort);
   }
   if (request.contains("tools")) {
     responses["tools"] = nlohmann::json::array();

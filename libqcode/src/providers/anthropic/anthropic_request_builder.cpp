@@ -217,6 +217,7 @@ nlohmann::json AnthropicRequestBuilder::build_request_json(
                                           {"name", tool_call->tool_name},
                                           {"input", tool_call->arguments}});
           }
+          if (message["content"].empty()) continue;
         } else if (msg.has_images()) {
           // Attachment or image-tool message: text block + base64 images.
           nlohmann::json arr = nlohmann::json::array();

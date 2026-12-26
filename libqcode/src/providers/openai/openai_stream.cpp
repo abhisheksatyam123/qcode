@@ -321,7 +321,7 @@ void OpenAIStreamImpl::run_stream(const std::string& url,
     bool send_success = false;
     bool stream_ok = false;  // complete 200 that was not aborted: reusable
 
-    auto stream_retry_after_ms = [&res, &send_success]() -> std::optional<long long> {
+    auto stream_retry_after_ms = [&res, &send_success, &error_body]() -> std::optional<long long> {
       if (send_success && res.has_header("retry-after-ms")) {
         try {
           long long ms = std::stoll(res.get_header_value("retry-after-ms"));
@@ -333,6 +333,26 @@ void OpenAIStreamImpl::run_stream(const std::string& url,
           long long sec = std::stoll(res.get_header_value("retry-after"));
           if (sec > 0) return sec * 1000;
         } catch (...) {}
+      }
+      // Google / Antigravity puts retryDelay ("15634.676s") in the JSON body
+      // instead of HTTP Retry-After headers.
+      if (send_success && !error_body.empty()) {
+        const auto key_pos = error_body.find("\"retryDelay\"");
+        if (key_pos != std::string::npos) {
+          const auto colon = error_body.find(':', key_pos + 12);
+          const auto q1 = colon != std::string::npos ? error_body.find('"', colon + 1) : std::string::npos;
+          const auto q2 = q1 != std::string::npos ? error_body.find('"', q1 + 1) : std::string::npos;
+          if (q2 != std::string::npos && q2 > q1 + 1) {
+            std::string val = error_body.substr(q1 + 1, q2 - q1 - 1);
+            if (!val.empty() && val.back() == 's') {
+              val.pop_back();
+              try {
+                double sec = std::stod(val);
+                if (sec > 0.0) return static_cast<long long>(std::ceil(sec * 1000.0));
+              } catch (...) {}
+            }
+          }
+        }
       }
       return std::nullopt;
     };
@@ -365,7 +385,14 @@ void OpenAIStreamImpl::run_stream(const std::string& url,
           qcode::is_context_overflow_error(res.status, error_body);
       const bool is_permanent_404 = send_success &&
           qcode::is_permanent_not_found(res.status, error_body);
-      const bool is_retryable_status = send_success && !is_overflow && !is_permanent_404 &&
+      // Multi-hour quota exhaustion (e.g. Antigravity 5h QUOTA_EXHAUSTED) will
+      // never recover within a 30s backoff loop — fail fast so failover runs
+      // immediately instead of hanging for ~90s across 5 retries.
+      const bool is_quota_lockout = send_success && res.status == 429 &&
+          (error_body.find("QUOTA_EXHAUSTED") != std::string::npos ||
+           error_body.find("usage limit reached") != std::string::npos);
+      const bool is_retryable_status = send_success && !is_overflow &&
+          !is_permanent_404 && !is_quota_lockout &&
           (qcode::is_status_code_retryable(res.status) ||
            qcode::is_error_message_retryable(error_body));
 

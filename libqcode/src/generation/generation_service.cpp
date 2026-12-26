@@ -68,6 +68,44 @@ static bool looks_like_auth_error(const std::string& message) {
          message.find("access token") != std::string::npos;
 }
 
+static bool looks_like_invalid_signature_error(const std::string& message) {
+  std::string lower = message;
+  std::transform(lower.begin(), lower.end(), lower.begin(),
+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  const bool mentions_sig = lower.find("signature") != std::string::npos;
+  if (!mentions_sig) return false;
+  return lower.find("thinking") != std::string::npos ||
+         lower.find("thought") != std::string::npos ||
+         lower.find("invalid_request_error") != std::string::npos ||
+         lower.find("invalid") != std::string::npos ||
+         lower.find("corrupt") != std::string::npos;
+}
+
+// Strip signed reasoning blocks and thought signatures from message history
+// when switching providers or recovering from a provider's signature rejection.
+static bool strip_reasoning_signatures(qcode::Messages& messages) {
+  bool stripped = false;
+  for (auto& msg : messages) {
+    const size_t before = msg.content.size();
+    std::erase_if(msg.content, [](const qcode::ContentPart& part) {
+      return std::holds_alternative<qcode::ReasoningContentPart>(part);
+    });
+    if (msg.content.size() != before) stripped = true;
+    for (auto& part : msg.content) {
+      if (auto* tc = std::get_if<qcode::ToolCallContentPart>(&part)) {
+        if (!tc->thought_signature.empty()) {
+          tc->thought_signature.clear();
+          stripped = true;
+        }
+      }
+    }
+  }
+  std::erase_if(messages, [](const qcode::Message& msg) {
+    return msg.content.empty();
+  });
+  return stripped;
+}
+
 // Fingerprint of one tool step: the calls AND their results, so "same call,
 // new output" is not treated as a stuck loop (e.g. re-read after edit,
 // poll/retry bash). Hashes the JSON in place instead of dumping every tool
@@ -503,11 +541,14 @@ static void run_tools_generation_bus(
     const std::function<bool(qcode::Client&)>& refresh_client = nullptr,
     std::string provider_id = "",
     const ModelInfo* model_info = nullptr,
-    const std::vector<ProviderInfo>* providers = nullptr) {
+    const std::vector<ProviderInfo>* providers = nullptr,
+    std::string base_system = "") {
   // One request serves every step. A StreamOptions is a GenerateOptions, so
   // streamed steps pass it to stream_text() without copying the history.
   qcode::StreamOptions request(std::move(gen_options));
   qcode::GenerateOptions& options = request;
+  const std::string initial_provider_id = provider_id;
+  if (base_system.empty()) base_system = options.system;
   std::set<std::string> tried_models = {provider_id + ":" + options.model};
   // Steps stream (text shows as the model writes it) when the client can;
   // QCODE_TOOL_STREAMING=0 keeps one blocking generate_text() per step.
@@ -781,6 +822,7 @@ static void run_tools_generation_bus(
   bool aborted = false;
   bool stuck = false;
   bool auth_retried = false;
+  bool signature_stripped = false;
   int auto_continues = 0;
   int step_turn_retries = 0;
   constexpr int kMaxStepTurnRetries = 3;
@@ -910,10 +952,26 @@ static void run_tools_generation_bus(
         const bool shown = streamed && (!step_res.text.empty() ||
                                         !step_res.reasoning.empty());
         if (!auth_retried && !shown && looks_like_auth_error(err) &&
-            refresh_client && refresh_client(client)) {
+            provider_id == initial_provider_id && refresh_client &&
+            refresh_client(client)) {
           auth_retried = true;
           LOG_WARN("run_tools_generation_bus: refreshed credentials, retrying step={}",
                    step);
+          continue;
+        }
+        // Foreign or rotated thinking/thought signatures (e.g. switching a
+        // session from Antigravity/Vertex Claude to direct Anthropic) cause
+        // HTTP 400 "Invalid `signature` in `thinking` block". Strip thinking
+        // signatures from history and retry once.
+        if (!signature_stripped && !shown &&
+            looks_like_invalid_signature_error(err) &&
+            strip_reasoning_signatures(options.messages)) {
+          signature_stripped = true;
+          est_history_tokens.reset();
+          live_context = estimate_system_tokens(options.system) +
+                         estimate_tokens(options.messages);
+          LOG_WARN("run_tools_generation_bus: invalid thinking/thought signature at step={} ({}); stripped signatures and retrying",
+                   step, format_user_facing_error(err, 120));
           continue;
         }
         // Check context overflow / payload too large / HTTP 400/413
@@ -1008,12 +1066,41 @@ static void run_tools_generation_bus(
                              fallback->provider->id + ":" + fallback->model_id + "' and continuing...",
                   .severity = "warn"
               });
+              const std::string prev_provider_id = provider_id;
               qcode::session::set_session_provider_model(ctx.session_id, fallback->provider->id, fallback->model_id);
               client = std::move(fallback_res.client);
               provider_id = fallback->provider->id;
               model_info = fallback->model_info;
               options.model = fallback->model_id;
-              request.model = fallback->model_id;
+              options.system = base_system;
+              if (provider_id != prev_provider_id) {
+                // Cryptographic thinking/thought signatures never transfer
+                // across providers (e.g. Antigravity -> Anthropic/Codex).
+                strip_reasoning_signatures(options.messages);
+              }
+              // Recompute all model/provider-specific options for the fallback
+              // target so wire values like Antigravity's uppercase "HIGH"
+              // effort or foreign thought signatures never leak into another
+              // provider's request.
+              options.temperature.reset();
+              options.top_p.reset();
+              options.max_tokens.reset();
+              options.reasoning_effort.reset();
+              options.reasoning_variant.reset();
+              options.budget_tokens.reset();
+              options.thinking_type.reset();
+              options.thinking_display.reset();
+              options.reasoning_summary.reset();
+              const Model fallback_transform(fallback->model_id, fallback->provider->id);
+              options.messages = ProviderTransform::normalize_messages(
+                  std::move(options.messages), fallback_transform);
+              apply_turn_sampling(options, fallback->model_info, fallback_transform);
+              apply_variant_options(options, fallback->model_info, ctx.reasoning_mode,
+                                    fallback->model_id);
+              compact_threshold = compaction::auto_compact_threshold(model_info);
+              est_history_tokens.reset();
+              live_context = estimate_system_tokens(options.system) +
+                             estimate_tokens(options.messages);
               tried_models.insert(fallback->provider->id + ":" + fallback->model_id);
               step_turn_retries = 0;
               continue;
@@ -1463,6 +1550,7 @@ static void run_stream_generation_bus(qcode::Client& client,
                                            refresh_client = nullptr) {
   qcode::StreamOptions stream_options(std::move(gen_options));
   bool auth_retried = false;
+  bool signature_stripped = false;
   bool retry_auth = false;
   do {
   retry_auth = false;
@@ -1615,6 +1703,17 @@ static void run_stream_generation_bus(qcode::Client& client,
         LOG_WARN(
             "run_stream_generation_bus: refreshed credentials after auth "
             "error, retrying stream");
+        stream.stop();
+        break;
+      }
+      if (!signature_stripped && text_size == 0 && !has_reasoning &&
+          looks_like_invalid_signature_error(raw) &&
+          strip_reasoning_signatures(stream_options.messages)) {
+        signature_stripped = true;
+        retry_auth = true;
+        LOG_WARN(
+            "run_stream_generation_bus: invalid thinking/thought signature; "
+            "stripped signatures and retrying stream");
         stream.stop();
         break;
       }
@@ -1916,6 +2015,10 @@ void run_generation_with_bus(
     base_opts.abort_flag = ctx.abort_flag;
     base_opts.has_queued_work = ctx.has_queued_work;
 
+    // Keep the pre-variant system prompt so a mid-turn model failover can
+    // re-apply variant options without stacking the previous variant's prompt.
+    const std::string base_system = base_opts.system;
+
     // ── Extended thinking / reasoning ──
     // Session /variant (or the model's configured default when unset),
     // resolved through opencode.json; see apply_variant_options.
@@ -1984,7 +2087,8 @@ void run_generation_with_bus(
 
     if (enable_tools) {
       run_tools_generation_bus(client, std::move(base_opts), bus, ctx,
-                               refresh_client, provider_id, resolved_model, &providers);
+                               refresh_client, provider_id, resolved_model,
+                               &providers, base_system);
     } else {
       run_stream_generation_bus(client, std::move(base_opts), bus, ctx, provider_id,
                                 resolved_model, refresh_client);

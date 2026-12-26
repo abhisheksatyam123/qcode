@@ -530,7 +530,22 @@ static bool keep_thought_signature(const Model& model) {
 static bool keep_reasoning_part(const Model& model, const ReasoningContentPart& rp) {
   if (is_empty_text(rp.text) && rp.signature.empty()) return false;
   if (is_claude_family(model) || is_gemini_family(model)) {
-    return !rp.signature.empty();
+    if (rp.signature.empty()) return false;
+    const std::string prov = to_lower(model.provider);
+    // Antigravity/Vertex wraps Claude thinking signatures in a second layer of
+    // base64 ("Q0FR..." -> "CAQ...") and signs with Vertex's key. Direct
+    // Anthropic API (api.anthropic.com) rejects those with HTTP 400
+    // "Invalid `signature` in `thinking` block".
+    if (prov == "anthropic" && rp.signature.starts_with("Q0FR")) {
+      return false;
+    }
+    // Conversely, direct Anthropic signatures ("CAQ...") are not valid on
+    // Antigravity/Vertex Claude endpoints.
+    if (prov == "antigravity" && contains(to_lower(model.name), "claude") &&
+        rp.signature.starts_with("CAQ")) {
+      return false;
+    }
+    return true;
   }
   // Muse Spark / Ox Alpha / Grok interleaved: unsigned text only.
   return rp.signature.empty();
