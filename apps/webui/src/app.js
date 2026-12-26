@@ -9576,6 +9576,9 @@ function renderSessionTabs() {
 
   // Direction-lock swipe recogniser; fires as soon as the gesture is clear
   // instead of waiting for touchend (which the browser may never deliver).
+  // vertical/tap: let the browser scroll (touch-action:pan-y) and deliver the
+  // tap as a click to whatever is under the strip once the gesture resolves
+  // as non-horizontal; only a clear right-swipe claims the touch.
   function swipe(el, onSwipe) {
     let sx = 0, sy = 0, active = false, done = false;
     el.addEventListener('touchstart', (e) => {
@@ -9597,12 +9600,60 @@ function renderSessionTabs() {
   }
   // Swipe only: a tap on the edge strip must not open the rail.
   swipe(edge, (dir) => { if (dir === 'right') setHidden(false); });
+  // Forward a resolved tap on the strip to the chat control underneath, so
+  // the narrow strip can never dead-end a tap even at the extreme edge.
+  edge.addEventListener('click', (e) => {
+    if (!root.classList.contains('rail-hidden')) return; // swipe just unhid the rail
+    if (e.clientX > 20) return; // only the strip itself (<=20px) forwards
+    edge.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    edge.style.pointerEvents = '';
+    if (under && under !== edge && !edge.contains(under)) under.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+  });
+  // Wider show gesture, hit-test free: a right-swipe whose touch STARTS
+  // anywhere in the left 84px unhides the rail, even though the strip itself
+  // is only 20px wide (a wider strip would cover the pill/tool headers that
+  // sit at the gutter). Listening at document level by start-x means taps and
+  // vertical scrolls starting in the zone still reach chat content: only a
+  // direction-locked horizontal swipe (dx>=24 and |dx|>|dy|) claims it, and
+  // once claimed the trailing click is swallowed so it cannot also toggle a
+  // tool/pill underneath the swipe path.
+  const SHOW_ZONE = 84;
+  let edgeSwipe = null;  // {sx, sy, claimed}
+  let swallowClickUntil = 0;
+  let suppressPeekUntil = 0;
+  document.addEventListener('touchstart', (e) => {
+    if (!root.classList.contains('rail-hidden') || e.touches.length !== 1) { edgeSwipe = null; return; }
+    const t = e.touches[0];
+    edgeSwipe = t.clientX <= SHOW_ZONE ? { sx: t.clientX, sy: t.clientY, claimed: false } : null;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!edgeSwipe || edgeSwipe.claimed || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - edgeSwipe.sx, dy = t.clientY - edgeSwipe.sy;
+    if (dx >= 24 && dx > Math.abs(dy)) {
+      edgeSwipe.claimed = true;
+      swallowClickUntil = Date.now() + 700;
+      suppressPeekUntil = Date.now() + 700;
+      if (e.cancelable) e.preventDefault();
+      setHidden(false);
+    } else if (Math.abs(dy) >= 12 && Math.abs(dy) >= Math.abs(dx)) {
+      edgeSwipe = null; // vertical scroll wins; leave chat alone
+    }
+  }, { passive: false, capture: true });
+  const clearEdgeSwipe = () => { edgeSwipe = null; };
+  document.addEventListener('touchend', clearEdgeSwipe, { passive: true, capture: true });
+  document.addEventListener('touchcancel', clearEdgeSwipe, { passive: true, capture: true });
+  document.addEventListener('click', (e) => {
+    if (Date.now() <= swallowClickUntil) { e.stopPropagation(); e.preventDefault(); }
+  }, { capture: true });
   swipe(rail, (dir) => { if (dir === 'left') setHidden(true); });
 
   // Mouse: touching the left screen edge peeks the rail; leaving hides it again.
   let peekTimer = null;
   // Mouse only: phones emit compatibility mousemove events for a tap, so touch pointers are ignored.
   document.addEventListener('pointermove', (e) => {
+    if (Date.now() < suppressPeekUntil) return;
     if (e.pointerType !== 'mouse') return;
     if (root.classList.contains('rail-hidden') && e.clientX <= 3) root.classList.add('rail-peek');
   }, { passive: true });

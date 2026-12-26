@@ -4080,11 +4080,16 @@ html, body { overscroll-behavior-x: none; }
 .rail-edge-grip { margin-left: 22px; }
 @media (hover: hover) and (pointer: fine) { #rail-edge { width: 8px; } .rail-edge-grip { display: none; } }
 
-/* Firefox/Android and iOS reserve the outer ~30px for "back". Keep the whole
-   touch zone clear of it: strip is wide, and the grip sits well inside. */
-#rail-edge { width: 84px; }
+/* Keep the strip a true edge strip: wide enough to start clear of the OS
+   back-gesture zone (~20px), but never so wide it covers left-aligned chat
+   controls (cloud pill / tool headers sit at the gutter, ~14-32px). An 84px
+   strip here swallowed every tap on those buttons in full-chat mode. The
+   wider 84px show gesture now lives in app.js (document-level swipe by
+   start-x), which needs no hit-area and cannot block taps/scroll. */
+#rail-edge { width: 20px; pointer-events: none; }
+html.rail-hidden #rail-edge { pointer-events: auto; }
 .rail-edge-grip {
-  width: 8px; height: 64px; margin-left: 40px;
+  width: 8px; height: 64px; margin-left: 6px;
   border-radius: 6px; opacity: 0.75;
   background: var(--accent);
   box-shadow: 0 0 0 1px var(--border);
