@@ -427,7 +427,7 @@ export function renderUsageSections(data, opts = {}) {
       <div class="stats-two-col-grid">${latency}${config}</div>`;
 }
 
-// ── Subscription usage limits (Antigravity, Codex, Anthropic, OpenCode) ──
+// ── Subscription usage limits (Antigravity, Codex, Anthropic, OpenCode Go, OpenCode Zen) ──
 
 function limitPercentText(value) {
   const n = Math.max(0, Math.min(100, Number(value) || 0));
@@ -472,7 +472,7 @@ function limitResetText(resetsAt, usedPercent) {
 
 function renderLimitWindow(w) {
   const used = Math.max(0, Math.min(100, Number(w && w.used_percent) || 0));
-  const label = (w && w.label) || (w && w.kind === 'weekly' ? 'Weekly limit' : (w && w.kind === 'daily' ? 'Daily limit' : '5-hour limit'));
+  const label = (w && w.label) || (w && w.kind === 'weekly' ? 'Weekly limit' : (w && w.kind === 'monthly' ? 'Monthly limit' : (w && w.kind === 'rolling' ? 'Rolling limit' : (w && w.kind === 'daily' ? 'Daily limit' : '5-hour limit'))));
   const cls = used > 85 ? 'danger' : used > 60 ? 'warning' : 'ok';
   const resetText = limitResetText(w && w.resets_at, used);
   const resetTitle = w && w.description ? ` title="${esc(w.description)}"` : '';
@@ -534,6 +534,7 @@ const LIMIT_SKELETON_PROVIDERS = [
   { id: 'codex', name: 'OpenAI / Codex' },
   { id: 'anthropic', name: 'Anthropic' },
   { id: 'opencode', name: 'OpenCode Zen' },
+  { id: 'opencode-go', name: 'OpenCode Go' },
 ];
 
 function renderProviderLimitsSkeleton() {
@@ -575,7 +576,7 @@ export function renderProviderLimitsSection(data, state = {}) {
       <div class="stats-limits-header">
         <div class="stats-limits-title-wrap">
           <span class="stat-section-title">Subscription limits</span>
-          <span class="stats-limits-subtitle">5-hour, weekly and daily usage</span>
+          <span class="stats-limits-subtitle">5-hour, rolling, weekly, monthly and daily usage</span>
         </div>
         ${updated}
       </div>

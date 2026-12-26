@@ -7,6 +7,7 @@
 #include "core/http_client.h"
 #include "providers/anthropic/anthropic_oauth.h"
 #include "providers/codex/codex_oauth.h"
+#include "providers/internal/opencode_zen_headers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -181,32 +182,36 @@ std::string capitalize_ascii(std::string value) {
   return value;
 }
 
+std::string opencode_provider_api_key(const char* provider_id) {
+  try {
+    std::ifstream file(config_path());
+    if (!file) return {};
+    const auto document = json::parse(file);
+    const auto provider_it = document.find("provider");
+    if (provider_it == document.end() || !provider_it->is_object()) {
+      return {};
+    }
+    const auto provider_entry = provider_it->find(provider_id);
+    if (provider_entry == provider_it->end() || !provider_entry->is_object()) {
+      return {};
+    }
+    const auto options_it = provider_entry->find("options");
+    if (options_it == provider_entry->end() || !options_it->is_object()) {
+      return {};
+    }
+    return string_field(*options_it, "apiKey");
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
 bool opencode_has_api_key() {
   if (const char* env = std::getenv("OPENCODE_API_KEY");
       env && *env != '\0' && std::string(env) != "public") {
     return true;
   }
-  try {
-    std::ifstream file(config_path());
-    if (!file) return false;
-    const auto document = json::parse(file);
-    const auto provider_it = document.find("provider");
-    if (provider_it == document.end() || !provider_it->is_object()) {
-      return false;
-    }
-    const auto opencode_it = provider_it->find("opencode");
-    if (opencode_it == provider_it->end() || !opencode_it->is_object()) {
-      return false;
-    }
-    const auto options_it = opencode_it->find("options");
-    if (options_it == opencode_it->end() || !options_it->is_object()) {
-      return false;
-    }
-    const auto key = string_field(*options_it, "apiKey");
-    return !key.empty() && key != "public";
-  } catch (const std::exception&) {
-    return false;
-  }
+  const std::string key = opencode_provider_api_key("opencode");
+  return !key.empty() && key != "public";
 }
 
 // ── Antigravity ──────────────────────────────────────────────────────────
@@ -576,6 +581,101 @@ json fetch_anthropic() {
   }
 }
 
+// ── OpenCode Go ─────────────────────────────────────────────────────────
+
+std::string opencode_go_api_key() {
+  // Mirror resolve_opencode_go (registry.cpp): a Go-specific env key wins,
+  // then the generic OpenCode key, then the config file. The config entry
+  // is checked first below so an explicit Go key in opencode.json is never
+  // shadowed by a Zen key in OPENCODE_API_KEY.
+  if (const char* env = std::getenv("OPENCODE_GO_API_KEY");
+      env && *env != '\0') {
+    return env;
+  }
+  const std::string configured = opencode_provider_api_key("opencode-go");
+  if (!configured.empty()) return configured;
+  if (const char* env = std::getenv("OPENCODE_API_KEY");
+      env && *env != '\0' && std::string(env) != "public") {
+    return env;
+  }
+  return {};
+}
+
+httplib::Headers opencode_go_headers(const std::string& token) {
+  httplib::Headers headers;
+  headers.emplace("Authorization", "Bearer " + token);
+  headers.emplace("Accept", "application/json");
+  // opencode.ai sits behind Cloudflare, which rejects generic client
+  // signatures (HTTP 403 error 1010); the OpenCode client identity is
+  // required, same as for Zen inference calls.
+  providers::apply_opencode_zen_headers(headers);
+  return headers;
+}
+
+json fetch_opencode_go() {
+  json provider = make_provider("opencode-go", "OpenCode Go");
+  const std::string token = opencode_go_api_key();
+  if (token.empty() || token == "public") {
+    return make_error(std::move(provider), "unauthenticated",
+                      "No Go API key configured");
+  }
+
+  const auto response = http_request("opencode.ai", "/inference/go/v1/usage",
+                                     opencode_go_headers(token));
+  if (!response.ok) {
+    const std::string error = "Network error";
+    log_failure("opencode-go", error);
+    return make_error(std::move(provider), "error", error);
+  }
+  if (response.status != 200) {
+    const std::string error = http_status_error(response.status);
+    log_failure("opencode-go", error);
+    return make_error(std::move(provider), "error", error);
+  }
+
+  try {
+    const auto document = json::parse(response.body);
+    const auto usage_it = document.find("usage");
+    const json& usage_root =
+        (usage_it != document.end() && usage_it->is_object()) ? *usage_it
+                                                              : document;
+    struct GoWindow {
+      const char* key;
+      const char* kind;
+      const char* label;
+      int64_t window_seconds;
+    };
+    constexpr GoWindow kWindows[] = {
+        {"rolling", "rolling", "Rolling limit", 18000},
+        {"weekly", "weekly", "Weekly limit", 604800},
+        {"monthly", "monthly", "Monthly limit", 2592000},
+    };
+    json windows = json::array();
+    for (const auto& spec : kWindows) {
+      const auto it = usage_root.find(spec.key);
+      if (it == usage_root.end() || !it->is_object()) continue;
+      const auto used = optional_number_field(*it, "percent");
+      if (!used) continue;
+      windows.push_back(make_window(spec.kind, spec.label,
+                                    spec.window_seconds, *used,
+                                    string_field(*it, "resetsAt")));
+    }
+    if (windows.empty()) {
+      const std::string error = "No usage data returned";
+      log_failure("opencode-go", error);
+      return make_error(std::move(provider), "error", error);
+    }
+    provider["plan"] = "Go";
+    provider["groups"] =
+        json::array({make_group("", "", std::move(windows))});
+    return provider;
+  } catch (const std::exception&) {
+    const std::string error = "Invalid response";
+    log_failure("opencode-go", error);
+    return make_error(std::move(provider), "error", error);
+  }
+}
+
 // ── OpenCode Zen / free pool ────────────────────────────────────────────
 
 json fetch_opencode() {
@@ -615,12 +715,16 @@ json collect_provider_limits() {
   auto opencode = std::async(std::launch::async, [] {
     return run_fetch("opencode", "OpenCode Zen", fetch_opencode);
   });
+  auto opencode_go = std::async(std::launch::async, [] {
+    return run_fetch("opencode-go", "OpenCode Go", fetch_opencode_go);
+  });
 
   json providers = json::array();
   providers.push_back(antigravity.get());
   providers.push_back(codex.get());
   providers.push_back(anthropic.get());
   providers.push_back(opencode.get());
+  providers.push_back(opencode_go.get());
 
   json result;
   result["updated_at"] = static_cast<int64_t>(std::time(nullptr));

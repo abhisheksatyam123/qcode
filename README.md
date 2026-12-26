@@ -91,7 +91,10 @@ API (`chat/completions`, `responses`, `messages`, or Google
 pool: `/zen/v1` is the pay-as-you-go pool and answers a Go key with
 "Insufficient account funds", while attaching a Go key to the free pool makes
 the free models return 429 `FreeUsageLimitError` and triggers a needless
-failover.
+failover. The stats screen's **Subscription limits** section shows the
+Go subscription's rolling, weekly, and monthly usage (with reset times)
+read live from `GET https://opencode.ai/inference/go/v1/usage`, alongside
+Antigravity, Codex, and Anthropic.
 
 OpenCode free models are the keyless `opencode` provider (Zen): qcode fills
 in `https://opencode.ai/zen/v1` when `baseURL` is omitted and sends

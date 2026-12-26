@@ -2565,6 +2565,7 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .provider-limit-card.provider-codex { --provider-color: var(--success); }
 .provider-limit-card.provider-anthropic { --provider-color: var(--accent); }
 .provider-limit-card.provider-opencode { --provider-color: var(--warning); }
+.provider-limit-card.provider-opencode-go { --provider-color: var(--violet, var(--accent)); }
 .provider-limit-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .provider-limit-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--provider-color, var(--accent)); flex-shrink: 0; }
 .provider-limit-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text); }
