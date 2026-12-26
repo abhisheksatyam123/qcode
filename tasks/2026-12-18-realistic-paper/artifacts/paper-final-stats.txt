@@ -1,0 +1,9 @@
+mean colour #F0ECE5 lum mean 236.4 sd 4.12
+  detail finer than r=1: sd 1.90
+  detail finer than r=3: sd 3.20
+  detail finer than r=8: sd 3.78
+  mottling (blur r=16) sd 1.24
+  dark-fleck px 0.17%  light-fibre px 0.00%
+  dark components per 100x100px: specks(<=6px) 0.9  flecks(7-40px) 0.6  big 0.10  thin fibres(len>=8) 0.27
+  component length px: median 4  p90 12  max 25
+  fleck colour #BAB4A8

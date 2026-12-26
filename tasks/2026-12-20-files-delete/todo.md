@@ -1,0 +1,11 @@
+# Files tab: delete from right-click context menu
+- [x] Read route_fs.cpp + ctx menu JS/CSS
+- [x] Server: POST /session/:id/fs/delete (file + folder recursive, workspace-confined, guards)
+- [x] WebUI: Delete item in context menu (files + folders, not ".."), confirm dialog, refresh listing/search/clipboard
+- [x] Build debug, bun syntax check, API tests
+- [x] Playwright desktop + mobile-if-applicable verification
+- [x] Release build + deploy binary, sync webui, live smoke
+- [x] API tests (debug+live): file/folder recursive, missing 404, empty/root/escape/abs-outside 400; symlink link-only unlink verified (target preserved).
+- [x] Desktop Playwright: menu shows Delete (red), cancel keeps file, accept deletes file+folder recursive, ".." menu has no Delete, deleting open file clears viewer/tabs, Delete key works when editor unfocused.
+- [x] Mobile Playwright (390x844 touch): long-press menu has Delete 330x40, tap Delete + native confirm deletes file.
+- [x] Release build deployed (qcode-deploy.xiXW3F RESULT ok), webui synced+gzip, live health ok, live API+UI smoke passed.

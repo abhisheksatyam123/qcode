@@ -1,0 +1,70 @@
+== chromium qcode-light ipad: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E6D7BC sd 3.00 vs ref #E7D7BB maxΔ 1
+   panel sidebar #EBDDC4 sd 3.70 vs ref #EBDDC3 maxΔ 1
+   panel main    #F0EDE6 sd 3.95 vs ref #F4F0E5 maxΔ 4
+   panel note    #E5D4B4 sd 2.26 vs ref #E3D1AE maxΔ 6
+   panel input   #F4F1EB sd 5.21 vs ref #F5F1E6 maxΔ 5
+   torn top edge {"meanPx":"5.4","sdPx":"2.10","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 68 text runs, failing 0
+== chromium qcode-light phone: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E7D8BE sd 3.64 vs ref #E7D7BB maxΔ 3
+   panel main    #F0EDE6 sd 3.89 vs ref #F4F0E5 maxΔ 4
+   panel note    #E6D5B4 sd 2.20 vs ref #E3D1AE maxΔ 6
+   panel input   #F5F2ED sd 3.55 vs ref #F5F1E6 maxΔ 7
+   torn top edge {"meanPx":"5.5","sdPx":"2.04","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 40 text runs, failing 0
+== chromium ink-paper ipad: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E3D2B1 sd 2.77 vs ref #E7D7BB maxΔ 10
+   panel sidebar #E9DBBE sd 3.57 vs ref #EBDDC3 maxΔ 5
+   panel main    #F0E8D4 sd 3.76 vs ref #F4F0E5 maxΔ 17
+   panel note    #E3D0AA sd 2.09 vs ref #E3D1AE maxΔ 4
+   panel input   #F6F0E3 sd 5.16 vs ref #F5F1E6 maxΔ 3
+   torn top edge {"meanPx":"5.2","sdPx":"2.05","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 68 text runs, failing 0
+== chromium ink-paper phone: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E5D4B2 sd 3.41 vs ref #E7D7BB maxΔ 9
+   panel main    #F0E8D4 sd 3.69 vs ref #F4F0E5 maxΔ 17
+   panel note    #E4D0AA sd 2.04 vs ref #E3D1AE maxΔ 4
+   panel input   #F6F1E4 sd 3.54 vs ref #F5F1E6 maxΔ 2
+   torn top edge {"meanPx":"5.3","sdPx":"2.01","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 40 text runs, failing 0
+regression qcode: screenshot identical with old vs new CSS = true
+regression opencode: screenshot identical with old vs new CSS = true
+== firefox qcode-light ipad: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E6D7BC sd 2.93 vs ref #E7D7BB maxΔ 1
+   panel sidebar #EBDDC4 sd 3.70 vs ref #EBDDC3 maxΔ 1
+   panel main    #F0EDE6 sd 4.06 vs ref #F4F0E5 maxΔ 4
+   panel note    #E5D4B4 sd 2.28 vs ref #E3D1AE maxΔ 6
+   panel input   #F4F2EC sd 5.32 vs ref #F5F1E6 maxΔ 6
+   torn top edge {"meanPx":"5.5","sdPx":"2.14","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 68 text runs, failing 0
+== firefox qcode-light phone: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E7D8BE sd 3.61 vs ref #E7D7BB maxΔ 3
+   panel main    #F0EDE6 sd 4.01 vs ref #F4F0E5 maxΔ 4
+   panel note    #E6D5B4 sd 2.26 vs ref #E3D1AE maxΔ 6
+   panel input   #F5F2ED sd 3.83 vs ref #F5F1E6 maxΔ 7
+   torn top edge {"meanPx":"5.6","sdPx":"2.05","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 40 text runs, failing 0
+== firefox ink-paper ipad: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E4D3B1 sd 2.72 vs ref #E7D7BB maxΔ 10
+   panel sidebar #E9DBBE sd 3.56 vs ref #EBDDC3 maxΔ 5
+   panel main    #F0E8D4 sd 3.83 vs ref #F4F0E5 maxΔ 17
+   panel note    #E3D0AA sd 2.03 vs ref #E3D1AE maxΔ 4
+   panel input   #F6F1E3 sd 5.27 vs ref #F5F1E6 maxΔ 3
+   torn top edge {"meanPx":"5.3","sdPx":"2.09","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 68 text runs, failing 0
+== firefox ink-paper phone: ui=paper pageErrors=0 clickThrough=true hOverflow=false
+   panel rail    #E5D4B3 sd 3.40 vs ref #E7D7BB maxΔ 8
+   panel main    #F0E8D4 sd 3.79 vs ref #F4F0E5 maxΔ 17
+   panel note    #E4D0AA sd 2.10 vs ref #E3D1AE maxΔ 4
+   panel input   #F7F1E4 sd 3.79 vs ref #F5F1E6 maxΔ 2
+   torn top edge {"meanPx":"5.4","sdPx":"2.05","min":1,"max":9}  note {"maskLayers":3,"filter":"drop-shadow(rgba(70, 45, 15, 0.22) 0px 1"}
+   sketch {"input":"url(\"data:image/svg+xm","agentPill":"url(\"data:image/svg+xm","stats":"url(\"data:image/svg+xm"}
+   contrast: 41 text runs, failing 0

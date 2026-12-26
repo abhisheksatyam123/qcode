@@ -1,0 +1,49 @@
+session {"id":"e06d28e5-d072-4cf3-9f27-d717f071a261","title":"Reuse test","workspace":"/tmp/qc-reuse.BG5h/ws"}
+generate 200 10554
+PASS second spawn refused with list
+PASS refused job never ran
+PASS resumed subagent saw both instructions
+PASS three child sessions, not four
+cloud markup: <div class="message-header"><span class="role-avatar" aria-hidden="true">Q</span><span class="role-name">QCode</span></div><div class="message-content"><div class="md-content"><p>All jobs delegated.</p>
+</div><div class="msg-actions"><button type="button" class="msg-action-btn" title="Copy message" aria-label="Copy message"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden=
+[
+ {
+  "kind": "New",
+  "name": "Map session code",
+  "status": "Done",
+  "cls": "tool-block task-block success task-openable"
+ },
+ {
+  "kind": "Reuse check",
+  "name": "Session follow-up",
+  "status": "Not started",
+  "cls": "tool-block task-block success"
+ },
+ {
+  "kind": "Continued",
+  "name": "Map session code",
+  "status": "Done",
+  "cls": "tool-block task-block success task-openable"
+ },
+ {
+  "kind": "New",
+  "name": "Job that fails",
+  "status": "Failed",
+  "cls": "tool-block task-block error task-openable"
+ },
+ {
+  "kind": "New",
+  "name": "Independent review",
+  "status": "In background",
+  "cls": "tool-block task-block success task-openable"
+ }
+]
+PASS labels
+PASS resumed card has the name
+PASS failed run shows Failed
+phone titles visible/full px [[113,113],[112,112],[113,113],[80,80],[84,123]]
+PASS phone titles readable
+PASS no horizontal overflow on phone
+PASS no page errors
+PASS background status updates live
+all passed

@@ -1,0 +1,34 @@
+PASS  supported: gemini-4-neon
+PASS  supported: gemini-helium
+PASS  supported: claude-opus-5-5
+PASS  supported: claude-sonnet-5-5
+PASS  supported: gemini-4-neon-xhigh
+PASS  supported: gemini-helium-low
+PASS  supported: gemini-helium-xhigh
+PASS  supported: claude-opus-5-5-high
+PASS  supported: antigravity-gemini-4-neon
+PASS  supported: models/gemini-helium-medium
+PASS  unsupported: gemini-4-hydrogen
+PASS  unsupported: gemini-4-hydrogen-sonar
+PASS  unsupported: gemini-4-helium
+PASS  unsupported: claude-opus-5-5-xhigh
+PASS  unsupported: gemini-helium-foo
+PASS  unsupported: claude-haiku-5-5
+PASS  unsupported: 
+PASS  wire gemini-helium LOW
+PASS  wire gemini-helium MEDIUM
+PASS  wire gemini-helium HIGH
+PASS  wire gemini-helium XHIGH
+PASS  wire alias gemini-4-helium HIGH
+PASS  wire alias gemini-4-helium-high XHIGH
+PASS  wire gemini-4-neon XHIGH
+PASS  delegate ok: antigravity:gemini-4-neon
+PASS  delegate ok: antigravity:gemini-helium
+PASS  delegate ok: antigravity:claude-opus-5-5
+PASS  delegate ok: antigravity:claude-sonnet-5-5
+PASS  delegate ok: gemini-helium
+PASS  delegate rejected: antigravity:gemini-4-hydrogen
+PASS  delegate rejected: antigravity:gemini-4-helium
+PASS  delegate rejected: gemini-4-hydrogen
+
+0 failure(s)

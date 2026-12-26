@@ -1,0 +1,14 @@
+[0/2] Re-checking globbed directories...
+[1/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/task_target.cpp.o
+[2/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_request_builder.cpp.o
+[3/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_response_parser.cpp.o
+[4/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/transform/gemini_transform.cpp.o
+[5/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/config/config.cpp.o
+[6/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_sse.cpp.o
+[7/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/tools/task_tool.cpp.o
+[8/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_request_builder.cpp.o
+[9/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_response_parser.cpp.o
+[10/13] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/generation/generation_service.cpp.o
+[11/13] Linking CXX static library libqcode/libqcode-engine.a
+[12/13] Linking CXX executable apps/qcode/qcode
+exit=0

@@ -1,0 +1,8 @@
+OLD chromium 1180x820 theme=qcode-light/qcode-light {"diff_same":0,"diff_shift":4.055} -> texture FIXED (text floats over it) 
+NEW chromium 1180x820 theme=qcode-light/qcode-light {"diff_same":3.95,"diff_shift":0.153} -> texture SCROLLS with chat 
+OLD chromium 412x860 theme=qcode-light/qcode-light {"diff_same":0,"diff_shift":4.298} -> texture FIXED (text floats over it) 
+NEW chromium 412x860 theme=qcode-light/qcode-light {"diff_same":3.964,"diff_shift":0.444} -> texture SCROLLS with chat 
+OLD firefox 1180x820 theme=qcode-light/qcode-light {"diff_same":0,"diff_shift":4.201} -> texture FIXED (text floats over it) 
+NEW firefox 1180x820 theme=qcode-light/qcode-light {"diff_same":4.095,"diff_shift":0.153} -> texture SCROLLS with chat 
+OLD firefox 412x860 theme=qcode-light/qcode-light {"diff_same":0,"diff_shift":4.434} -> texture FIXED (text floats over it) 
+NEW firefox 412x860 theme=qcode-light/qcode-light {"diff_same":4.104,"diff_shift":0.447} -> texture SCROLLS with chat 

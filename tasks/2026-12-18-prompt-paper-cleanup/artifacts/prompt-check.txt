@@ -1,0 +1,3 @@
+mode orchestrator parts [('orchestrator', 1241), ('core-rules', 129)] total~ 1970
+system-reminder present: False
+turn_prefix: '\n\n### Models for subagents (from opencode.json)\n\nPick the provider:model that fits each task (capability, speed, cost); pass it as `model` to `task`, or omit it for your own (`demo:demo-model`). No automatic fallback: failures return an error; resume with `tas'

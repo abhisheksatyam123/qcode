@@ -1,0 +1,18 @@
+2026-12-26 09:14:23 waiting for all sessions to be idle
+2026-12-26 09:15:08 idle, installing
+2026-12-26 09:15:10 deploying qcode 0.2.0 (07d285b-dirty, commit 07d285b) -> /home/abhi/.local/bin/qcode
+log: /home/abhi/tmp/qcode-deploy.OsZ7ex/deploy.log
+deploy OK
+Warning: /home/abhi/tmp/qcode-reuse-ui-pinned/qcode was built from a dirty working tree.
+Running as unit: qcode-deploy-1798256708-85354.service; invocation ID: 364867dbe1e1455ca81a540bc3417c9e
+  === qcode deploy 2026-12-26T09:15:08+05:30 ===
+  installing: /home/abhi/tmp/qcode-reuse-ui-pinned/qcode
+  target:     /home/abhi/.local/bin/qcode
+  service:    qcode-server.service
+  version:    qcode 0.2.0 (07d285b-dirty, commit 07d285b)
+  installed: qcode 0.2.0 (07d285b-dirty, commit 07d285b)
+  webui:     HTTP 200
+  backup:    /home/abhi/tmp/qcode-deploy.OsZ7ex/qcode.before.bak
+  RESULT: ok
+
+2026-12-26 09:15:10 RESULT: ok

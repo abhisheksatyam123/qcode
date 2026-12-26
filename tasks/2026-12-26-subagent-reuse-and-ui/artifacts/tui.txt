@@ -1,0 +1,50 @@
+⌂ ~/ws · Reuse test                                                               10 (0.0%)  Chat│Files│Stats│Subagents
+─────────────────────────────────────────────────────────────────────────────────────────────────┴─────┴─────┴──────────
+┃ go
+┃ ▸ 🤖 # New · Map session code · Task                                                                                ✓
+┃ ▸ 🤖 # Reuse check · Session follow-up · Task                                                                       ✓
+┃ ▸ 🤖 # Continued · Map session code · Task                                                                          ✓
+┃ ▸ 🤖 # New · Job that fails · Task                                                                                  ✗
+┃ ▸ 🤖 # New · Independent review · Task                                                                              ✓
+   All jobs delegated.
+┃ [Background task ses_17982562301487ndijb (Independent review) finished]
+┃ Report. I have seen 1 instruction(s).
+┃
+┃ [task_id: ses_17982562301487ndijb · fake:fake-model]
+   All jobs delegated.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯ Ask anything...                                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Orchestrator fake-model                                                    tab agents  shift+tab mode  ctrl+p commands

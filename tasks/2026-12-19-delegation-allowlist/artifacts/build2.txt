@@ -1,0 +1,11 @@
+[0/2] Re-checking globbed directories...
+[1/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_request_builder.cpp.o
+[2/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/antigravity/antigravity_response_parser.cpp.o
+[3/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/transform/gemini_transform.cpp.o
+[4/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_sse.cpp.o
+[5/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/config/config.cpp.o
+[6/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_request_builder.cpp.o
+[7/10] Building CXX object libqcode/CMakeFiles/qcode-engine.dir/src/providers/openai/openai_response_parser.cpp.o
+[8/10] Linking CXX static library libqcode/libqcode-engine.a
+[9/10] Linking CXX executable apps/qcode/qcode
+exit=0
