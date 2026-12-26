@@ -110,12 +110,17 @@ const SVG_ICONS = {
 // Compact line icons (24px grid, stroke = currentColor) for chat chrome.
 const ICON_PATHS = {
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   check: '<polyline points="20 6 9 17 4 12"/>',
   x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   retry: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
   code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
   terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
   search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  filePlus: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>',
+  folderPlus: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  folderUpload: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><polyline points="12 17 12 11"/><polyline points="9 14 12 11 15 14"/>',
   fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
   pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/>',
@@ -369,6 +374,15 @@ const state = {
   fsDirty: false,
   fsViewMode: 'placeholder', // 'placeholder' | 'code' | 'markdown' | 'image' | 'binary' | 'editor'
   fsFilterText: '',
+  fsSearchActive: false,     // workspace-wide search results are being shown
+  fsSearchResults: [],
+  fsSearchTruncated: false,
+  fsSearchLoading: false,
+  fsSearchError: '',
+  fsSearchRunIndex: 0,
+  fsSearchTimer: null,
+  fsSelectedEntry: null,     // { path, type, name } last clicked/right-clicked entry
+  fsClipboard: null,         // { path, name, type } copied in Files; paste into a folder
   fsMobileView: 'browser',   // 'browser' | 'viewer'
   fsRawEntries: [],
   fsReady: false,
@@ -1119,8 +1133,6 @@ function setupEventListeners() {
       scrollToBottom();
     }
   });
-    const fsFilter = document.getElementById('fs-filter-input');
-  if (fsFilter) fsFilter.addEventListener('input', () => { state.fsFilterText = fsFilter.value; renderFsListingEntries(); });
   const sessFilter = document.getElementById('sessions-filter-input');
   if (sessFilter) sessFilter.addEventListener('input', () => { state.sessionsFilterText = sessFilter.value; renderSessionTabs(); });
   const chatC = document.getElementById('chat-container');
@@ -1259,11 +1271,108 @@ function setupEventListeners() {
     fsCloseBtn.addEventListener('click', () => closeOpenFile());
   }
   if (fsFilterInput) {
-    fsFilterInput.addEventListener('input', (e) => {
-      state.fsFilterText = e.target.value;
-      renderFsListingEntries();
+    fsFilterInput.addEventListener('input', handleFsSearchInput);
+    fsFilterInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (state.fsSearchActive || state.fsFilterText) clearFsSearch();
+        fsFilterInput.blur();
+      } else if (e.key === 'Enter') {
+        const first = fsListing && fsListing.querySelector('.fs-entry');
+        if (first) { e.preventDefault(); first.click(); }
+      }
     });
   }
+  if (fsListing) {
+    fsListing.addEventListener('contextmenu', (e) => {
+      if (Date.now() <= fsSuppressClickUntil) { e.preventDefault(); return; }
+      const entryBtn = e.target && e.target.closest ? e.target.closest('.fs-entry') : null;
+      if (entryBtn) {
+        e.preventDefault();
+        const type = entryBtn.getAttribute('data-type') || 'file';
+        const path = entryBtn.getAttribute('data-path') || '';
+        const nameEl = entryBtn.querySelector('.fs-name');
+        const name = nameEl ? nameEl.textContent.trim() : (path.split('/').pop() || '');
+        state.fsSelectedEntry = { path, type, name };
+        openFsContextMenu(e.clientX, e.clientY, { kind: 'entry', path, type, name });
+        return;
+      }
+      if (e.target === fsListing || (e.target && e.target.closest && e.target.closest('#fs-listing'))) {
+        e.preventDefault();
+        openFsContextMenu(e.clientX, e.clientY, { kind: 'blank' });
+      }
+    });
+    fsListing.addEventListener('scroll', closeFsCtxMenu, { passive: true });
+    // Touch long-press opens the same context menu as right-click (mobile/tablet).
+    let fsLongPressTimer = null;
+    let fsLongPressStart = null;
+    let fsSuppressClickUntil = 0;
+    const cancelFsLongPress = () => {
+      if (fsLongPressTimer) { clearTimeout(fsLongPressTimer); fsLongPressTimer = null; }
+      fsLongPressStart = null;
+    };
+    fsListing.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      cancelFsLongPress();
+      const entryBtn = e.target && e.target.closest ? e.target.closest('.fs-entry') : null;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      fsLongPressStart = { x: startX, y: startY };
+      fsLongPressTimer = setTimeout(() => {
+        fsLongPressTimer = null;
+        const t = fsLongPressStart;
+        fsLongPressStart = null;
+        if (!t) return;
+        fsSuppressClickUntil = Date.now() + 650;
+        if (entryBtn) {
+          const type = entryBtn.getAttribute('data-type') || 'file';
+          const path = entryBtn.getAttribute('data-path') || '';
+          const nameEl = entryBtn.querySelector('.fs-name');
+          const name = nameEl ? nameEl.textContent.trim() : (path.split('/').pop() || '');
+          state.fsSelectedEntry = { path, type, name };
+          openFsContextMenu(t.x, t.y, { kind: 'entry', path, type, name });
+        } else {
+          openFsContextMenu(t.x, t.y, { kind: 'blank' });
+        }
+        try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+      }, 520);
+    }, { passive: true });
+    fsListing.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || !fsLongPressStart) return;
+      const dx = e.clientX - fsLongPressStart.x;
+      const dy = e.clientY - fsLongPressStart.y;
+      if (dx * dx + dy * dy > 100) cancelFsLongPress();
+    }, { passive: true });
+    fsListing.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch') return;
+      cancelFsLongPress();
+    }, { passive: true });
+    fsListing.addEventListener('pointercancel', (e) => {
+      if (e.pointerType !== 'touch') return;
+      cancelFsLongPress();
+    }, { passive: true });
+    fsListing.addEventListener('click', (e) => {
+      if (Date.now() <= fsSuppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    fsListing.addEventListener('focusin', (e) => {
+      const entryBtn = e.target && e.target.closest ? e.target.closest('.fs-entry') : null;
+      if (!entryBtn) return;
+      const path = entryBtn.getAttribute('data-path') || '';
+      const type = entryBtn.getAttribute('data-type') || 'file';
+      const nameEl = entryBtn.querySelector('.fs-name');
+      const name = nameEl ? nameEl.textContent.trim() : (path.split('/').pop() || '');
+      state.fsSelectedEntry = { path, type, name };
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (fsCtxMenuEl && fsCtxMenuEl.classList.contains('open') && !fsCtxMenuEl.contains(e.target)) closeFsCtxMenu();
+  }, true);
+  window.addEventListener('blur', closeFsCtxMenu);
+  window.addEventListener('resize', closeFsCtxMenu);
   if (fsPlaceholderTreeBtn) {
     fsPlaceholderTreeBtn.addEventListener("click", () => toggleFsTree());
   }
@@ -1387,12 +1496,137 @@ function setupEventListeners() {
   if (fsCollapseBtn) {
     fsCollapseBtn.addEventListener('click', toggleFsTree);
   }
+  const fsNewFileBtn = document.getElementById('fs-new-file-btn');
+  if (fsNewFileBtn) {
+    fsNewFileBtn.addEventListener('click', () => showNewFsEntryModal('file', state.fsDir || ''));
+  }
+  const fsNewFolderBtn = document.getElementById('fs-new-folder-btn');
+  if (fsNewFolderBtn) {
+    fsNewFolderBtn.addEventListener('click', () => showNewFsEntryModal('dir', state.fsDir || ''));
+  }
+
+  const fsUploadFilesBtn = document.getElementById('fs-upload-files-btn');
+  if (fsUploadFilesBtn) {
+    fsUploadFilesBtn.addEventListener('click', () => openFsUploadPicker('files', state.fsDir || ''));
+  }
+  const fsUploadFolderBtn = document.getElementById('fs-upload-folder-btn');
+  if (fsUploadFolderBtn) {
+    fsUploadFolderBtn.addEventListener('click', () => openFsUploadPicker('folder', state.fsDir || ''));
+  }
+  const fsUploadFilesInput = document.getElementById('fs-upload-files-input');
+  if (fsUploadFilesInput) {
+    fsUploadFilesInput.addEventListener('change', () => {
+      const files = Array.from(fsUploadFilesInput.files || []);
+      const target = fsUploadFilesInput.dataset.fsTargetDir != null ? fsUploadFilesInput.dataset.fsTargetDir : (state.fsDir || '');
+      fsUploadFilesInput.value = '';
+      if (files.length) uploadFsFiles(files, target);
+    });
+  }
+  const fsUploadFolderInput = document.getElementById('fs-upload-folder-input');
+  if (fsUploadFolderInput) {
+    fsUploadFolderInput.addEventListener('change', () => {
+      const files = Array.from(fsUploadFolderInput.files || []);
+      const target = fsUploadFolderInput.dataset.fsTargetDir != null ? fsUploadFolderInput.dataset.fsTargetDir : (state.fsDir || '');
+      fsUploadFolderInput.value = '';
+      if (files.length) uploadFsFiles(files, target);
+    });
+  }
+  const fsBrowserPane = document.getElementById('fs-browser-pane');
+  const fsDropBanner = document.getElementById('fs-drop-banner');
+  if (fsBrowserPane) {
+    const hasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    let fsDragDepth = 0;
+    const setFsDropActive = (on, targetDir) => {
+      fsBrowserPane.classList.toggle('fs-drop-active', !!on);
+      if (fsDropBanner) {
+        fsDropBanner.classList.toggle('hidden', !on);
+        if (on) {
+          const where = targetDir ? targetDir : 'workspace root';
+          fsDropBanner.textContent = 'Drop files or folders to upload into ' + where;
+        }
+      }
+    };
+    const dropTargetDir = (e) => {
+      const entry = e.target && e.target.closest ? e.target.closest('.fs-entry[data-type="dir"]') : null;
+      if (entry) return entry.getAttribute('data-path') || '';
+      return state.fsDir || '';
+    };
+    fsBrowserPane.addEventListener('dragenter', (e) => {
+      if (!state.sessionId || !hasFiles(e)) return;
+      e.preventDefault();
+      fsDragDepth++;
+      setFsDropActive(true, dropTargetDir(e));
+    });
+    fsBrowserPane.addEventListener('dragover', (e) => {
+      if (!state.sessionId || !hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      setFsDropActive(true, dropTargetDir(e));
+    });
+    fsBrowserPane.addEventListener('dragleave', (e) => {
+      if (!hasFiles(e)) return;
+      fsDragDepth = Math.max(0, fsDragDepth - 1);
+      if (fsDragDepth === 0) setFsDropActive(false);
+    });
+    fsBrowserPane.addEventListener('drop', async (e) => {
+      if (!state.sessionId || !hasFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fsDragDepth = 0;
+      const targetDir = dropTargetDir(e);
+      setFsDropActive(false);
+      try {
+        const items = await collectDroppedUploads(e.dataTransfer);
+        if (!items.length) {
+          showToast('No files found in the drop', 'warning');
+          return;
+        }
+        await uploadFsFiles(items, targetDir);
+      } catch (err) {
+        showToast('Upload failed: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+      }
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) {
+        fsDragDepth = 0;
+        setFsDropActive(false);
+      }
+    });
+  }
 
   // Escape key pauses/cancels the active generation from anywhere
   // (document level catches input textarea, FS editor, and unfocused UI).
   document.addEventListener('keydown', (e) => {
     const key = e.key;
     const mod = e.ctrlKey || e.metaKey;
+    if (key === 'Escape' && fsCtxMenuEl && fsCtxMenuEl.classList.contains('open')) {
+      e.preventDefault();
+      closeFsCtxMenu();
+      return;
+    }
+    // Copy / paste in Files: selected entry (Ctrl+C) and the current folder
+    // (Ctrl+V). Text fields keep native clipboard behavior.
+    if (state.activeTab === 'files' && mod && !e.altKey && !isTypingTarget(e.target) && !isModalOpen()) {
+      const keyLower = key.toLowerCase();
+      if (keyLower === 'c' && state.fsSelectedEntry && state.fsSelectedEntry.name !== '..' && state.fsSelectedEntry.path != null) {
+        const selText = window.getSelection ? String(window.getSelection()) : '';
+        if (!selText) {
+          e.preventDefault();
+          copyFsEntry(state.fsSelectedEntry.path, state.fsSelectedEntry.name, state.fsSelectedEntry.type);
+          return;
+        }
+      }
+      if (keyLower === 'v' && state.fsClipboard) {
+        e.preventDefault();
+        pasteFsInto(state.fsDir || '');
+        return;
+      }
+    }
+    if (state.activeTab === 'files' && (key === 'Delete' || key === 'Backspace') && !mod && !e.altKey && !isTypingTarget(e.target) && !isModalOpen() && state.fsSelectedEntry && state.fsSelectedEntry.name !== '..' && state.fsSelectedEntry.path) {
+      e.preventDefault();
+      deleteFsEntry(state.fsSelectedEntry.path, state.fsSelectedEntry.name, state.fsSelectedEntry.type);
+      return;
+    }
     // Save the open file from anywhere while the Files view is active.
     if (mod && key.toLowerCase() === 's') {
       if (state.activeTab === 'files' && state.fsOpenPath) {
@@ -5302,6 +5536,15 @@ function resetFsSessionState() {
   state.fsListingRunIndex = (state.fsListingRunIndex || 0) + 1;
   state.fsTabs = [];
   state.fsFilterText = '';
+  state.fsSearchActive = false;
+  state.fsSearchResults = [];
+  state.fsSearchTruncated = false;
+  state.fsSearchLoading = false;
+  state.fsSearchError = '';
+  state.fsSearchRunIndex = (state.fsSearchRunIndex || 0) + 1;
+  if (state.fsSearchTimer) { clearTimeout(state.fsSearchTimer); state.fsSearchTimer = null; }
+  state.fsSelectedEntry = null;
+  state.fsClipboard = null;
   if (fsFilterInput) fsFilterInput.value = '';
 }
 
@@ -5357,6 +5600,7 @@ async function loadFsListing(relPath, opts = {}) {
   state.fsListingKey = key;
   state.fsListingLoading = true;
   state.fsDir = target;
+  state.fsSelectedEntry = null;
   renderFsBreadcrumb(state.fsDir);
   fsListing.innerHTML = '<div class="files-empty loading-spinner"><span>Loading…</span></div>';
   const runIndex = (state.fsListingRunIndex || 0) + 1;
@@ -5396,8 +5640,562 @@ async function loadFsListing(relPath, opts = {}) {
   }
 }
 
+function handleFsSearchInput(e) {
+  const value = e && e.target ? e.target.value : '';
+  state.fsFilterText = value;
+  const q = value.trim();
+  state.fsSelectedEntry = null;
+  if (state.fsSearchTimer) { clearTimeout(state.fsSearchTimer); state.fsSearchTimer = null; }
+  const runIndex = (state.fsSearchRunIndex || 0) + 1;
+  state.fsSearchRunIndex = runIndex;
+  if (!q) {
+    state.fsSearchActive = false;
+    state.fsSearchResults = [];
+    state.fsSearchTruncated = false;
+    state.fsSearchLoading = false;
+    state.fsSearchError = '';
+    renderFsListingEntries();
+    return;
+  }
+  state.fsSearchActive = true;
+  state.fsSearchResults = [];
+  state.fsSearchTruncated = false;
+  state.fsSearchLoading = true;
+  state.fsSearchError = '';
+  renderFsListingEntries();
+  const sid = state.sessionId;
+  if (!sid) return;
+  state.fsSearchTimer = setTimeout(() => { runFsSearch(q, runIndex, sid); }, 160);
+}
+
+async function runFsSearch(q, runIndex, sid) {
+  if (!sid || !state.sessionId) return;
+  try {
+    const res = await fetch('/session/' + encodeURIComponent(sid) + '/fs/search?q='
+      + encodeURIComponent(q) + '&limit=100');
+    const data = await res.json().catch(() => ({}));
+    if (runIndex !== state.fsSearchRunIndex || sid !== state.sessionId || !state.fsSearchActive) return;
+    if (!res.ok) throw new Error(data.error || res.statusText || 'search failed');
+    state.fsSearchResults = Array.isArray(data.results) ? data.results : [];
+    state.fsSearchTruncated = !!data.truncated;
+    state.fsSearchError = '';
+    state.fsSearchLoading = false;
+    renderFsListingEntries();
+  } catch (err) {
+    if (runIndex !== state.fsSearchRunIndex || sid !== state.sessionId) return;
+    state.fsSearchLoading = false;
+    state.fsSearchResults = [];
+    state.fsSearchTruncated = false;
+    state.fsSearchError = err.message || 'search failed';
+    renderFsListingEntries();
+  }
+}
+
+function clearFsSearch(opts = {}) {
+  if (state.fsSearchTimer) { clearTimeout(state.fsSearchTimer); state.fsSearchTimer = null; }
+  state.fsSearchRunIndex = (state.fsSearchRunIndex || 0) + 1;
+  state.fsSearchActive = false;
+  state.fsSearchResults = [];
+  state.fsSearchTruncated = false;
+  state.fsSearchLoading = false;
+  state.fsSearchError = '';
+  state.fsFilterText = '';
+  if (fsFilterInput) fsFilterInput.value = '';
+  if (opts.render !== false) renderFsListingEntries();
+}
+
+let fsCtxMenuEl = null;
+
+function ensureFsCtxMenu() {
+  if (fsCtxMenuEl && fsCtxMenuEl.isConnected) return fsCtxMenuEl;
+  const el = document.createElement('div');
+  el.className = 'fs-ctx-menu';
+  el.setAttribute('role', 'menu');
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.body.appendChild(el);
+  fsCtxMenuEl = el;
+  return el;
+}
+
+function closeFsCtxMenu() {
+  if (!fsCtxMenuEl) return;
+  fsCtxMenuEl.classList.remove('open');
+}
+
+function copyFsEntry(path, name, type) {
+  if (path == null || path === '') return;
+  const label = name || path.split('/').pop() || path;
+  state.fsClipboard = { path, name: label, type: type || 'file' };
+  showToast('Copied “' + label + '” — right-click a folder and choose Paste', 'info');
+}
+
+function fsPathIsOrUnder(parent, child) {
+  if (!parent || !child) return false;
+  return child === parent || child.startsWith(parent + '/');
+}
+
+async function deleteFsEntry(path, name, type) {
+  if (!state.sessionId) {
+    showToast('No active session', 'error');
+    return;
+  }
+  if (path == null || path === '' || path === '.') return;
+  const label = name || path.split('/').pop() || path;
+  const isDir = type === 'dir';
+  if (!confirm('Delete ' + (isDir ? 'folder' : 'file') + ' “' + label + '”?' + (isDir ? '\n\nEverything inside it will also be deleted. This cannot be undone.' : '\n\nThis cannot be undone.'))) return;
+  const sid = state.sessionId;
+  try {
+    const res = await fetch('/session/' + encodeURIComponent(sid) + '/fs/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText || 'delete failed');
+    const removed = data.removed != null ? Number(data.removed) : 1;
+    showToast('Deleted “' + (data.path || path) + '”' + (isDir && removed > 1 ? ' (' + removed + ' items)' : ''), 'success');
+    if (sid !== state.sessionId) return;
+    if (state.fsClipboard && fsPathIsOrUnder(path, state.fsClipboard.path)) state.fsClipboard = null;
+    if (state.fsSelectedEntry && fsPathIsOrUnder(path, state.fsSelectedEntry.path)) state.fsSelectedEntry = null;
+    if (state.fsOpenPath && fsPathIsOrUnder(path, state.fsOpenPath)) {
+      state.fsTabs = (state.fsTabs || []).filter((t) => !fsPathIsOrUnder(path, t));
+      clearFsEditor();
+      if (fsEditorPath) fsEditorPath.textContent = 'No file open';
+      if (fsCloseBtn) fsCloseBtn.disabled = true;
+      if (fsSaveBtn) { fsSaveBtn.disabled = true; fsSaveBtn.classList.add('hidden'); }
+      if (fsEditorStatus) fsEditorStatus.textContent = '';
+    }
+    if (state.fsDir && fsPathIsOrUnder(path, state.fsDir) && state.fsDir !== path) {
+      await loadFsListing(path);
+      return;
+    }
+    if (state.fsDir === path) {
+      const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+      await loadFsListing(parent);
+      return;
+    }
+    await refreshFsViewAfterChange();
+  } catch (e) {
+    showToast('Could not delete: ' + e.message, 'error');
+  }
+}
+
+
+function normalizeFsUploadItems(items) {
+  const out = [];
+  for (const item of Array.from(items || [])) {
+    if (!item) continue;
+    if (item.file) {
+      const rel = item.relPath || item.file.webkitRelativePath || item.file.relativePath || item.file.name || '';
+      if (rel) out.push({ file: item.file, relPath: rel });
+      continue;
+    }
+    const f = item;
+    const rel = f.webkitRelativePath || f.relativePath || f.name || '';
+    if (rel) out.push({ file: f, relPath: rel });
+  }
+  return out;
+}
+
+function readDirectoryBatch(reader) {
+  return new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+}
+
+async function readAllDirectoryEntries(reader) {
+  const all = [];
+  while (true) {
+    const batch = await readDirectoryBatch(reader);
+    if (!batch || batch.length === 0) break;
+    for (const entry of batch) all.push(entry);
+  }
+  return all;
+}
+
+async function collectDroppedEntry(entry, prefix, out) {
+  if (!entry) return;
+  const rel = prefix ? (prefix + '/' + entry.name) : entry.name;
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    out.push({ file, relPath: rel });
+    return;
+  }
+  if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const children = await readAllDirectoryEntries(reader);
+    for (const child of children) await collectDroppedEntry(child, rel, out);
+  }
+}
+
+async function collectDroppedUploads(dataTransfer) {
+  if (!dataTransfer) return [];
+  const items = Array.from(dataTransfer.items || []).filter(it => it.kind === 'file');
+  const flatFiles = Array.from(dataTransfer.files || []);
+  const entries = [];
+  for (const it of items) {
+    let entry = null;
+    try {
+      if (typeof it.webkitGetAsEntry === 'function') entry = it.webkitGetAsEntry();
+    } catch (_) { entry = null; }
+    if (entry) entries.push(entry);
+  }
+  const out = [];
+  if (entries.length) {
+    for (const entry of entries) {
+      try { await collectDroppedEntry(entry, '', out); } catch (_) {}
+    }
+    if (out.length) return out;
+  }
+  for (const f of flatFiles) {
+    if (f) out.push({ file: f, relPath: f.webkitRelativePath || f.relativePath || f.name || '' });
+  }
+  return out;
+}
+
+function openFsUploadPicker(kind, targetDir) {
+  if (!state.sessionId) {
+    showToast('No active session', 'error');
+    return;
+  }
+  const input = document.getElementById(kind === 'folder' ? 'fs-upload-folder-input' : 'fs-upload-files-input');
+  if (!input) return;
+  input.dataset.fsTargetDir = String(targetDir == null ? (state.fsDir || '') : targetDir);
+  try { input.value = ''; } catch (_) {}
+  input.click();
+}
+
+async function uploadFsFiles(items, targetDir) {
+  if (!state.sessionId) {
+    showToast('No active session', 'error');
+    return;
+  }
+  const uploads = normalizeFsUploadItems(items);
+  if (!uploads.length) return;
+  const sid = state.sessionId;
+  const dir = String(targetDir == null ? (state.fsDir || '') : targetDir).replace(/^\/+|\/+$/g, '');
+  const where = dir ? dir : 'workspace root';
+  const noun = uploads.length === 1 ? 'file' : 'files';
+  showToast('Uploading ' + uploads.length + ' ' + noun + ' to ' + where + '…', 'info');
+  let uploaded = 0;
+  let renamed = 0;
+  let failed = 0;
+  let lastError = '';
+  let singlePath = '';
+  for (const item of uploads) {
+    if (sid !== state.sessionId) return;
+    try {
+      const params = new URLSearchParams();
+      if (dir) params.set('dir', dir);
+      params.set('name', item.relPath);
+      const res = await fetch('/session/' + encodeURIComponent(sid) + '/fs/upload?' + params.toString(), {
+        method: 'POST',
+        headers: { 'Content-Type': item.file.type || 'application/octet-stream' },
+        body: item.file
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || res.statusText || 'upload failed');
+      uploaded++;
+      if (data.renamed) renamed++;
+      if (uploaded === 1) singlePath = data.path || '';
+    } catch (e) {
+      failed++;
+      lastError = e && e.message ? e.message : 'upload failed';
+    }
+  }
+  if (sid !== state.sessionId) return;
+  if (uploaded > 0) {
+    let msg;
+    if (uploaded === 1 && failed === 0 && singlePath) {
+      msg = 'Uploaded to ' + singlePath + (renamed ? ' (renamed to avoid overwriting)' : '');
+    } else {
+      msg = 'Uploaded ' + uploaded + ' ' + (uploaded === 1 ? 'file' : 'files') + ' to ' + where
+        + (renamed ? ' (' + renamed + ' renamed to avoid overwriting)' : '');
+    }
+    if (failed > 0) msg += '; ' + failed + ' failed: ' + lastError;
+    showToast(msg, failed > 0 ? 'warning' : 'success');
+    await refreshFsViewAfterChange();
+  } else if (failed > 0) {
+    showToast('Upload failed: ' + lastError, 'error');
+  }
+}
+
+async function refreshFsViewAfterChange() {
+  if (state.fsSearchActive) {
+    const q = (state.fsFilterText || '').trim();
+    if (q) {
+      const runIndex = (state.fsSearchRunIndex || 0) + 1;
+      state.fsSearchRunIndex = runIndex;
+      state.fsSearchLoading = true;
+      renderFsListingEntries();
+      await runFsSearch(q, runIndex, state.sessionId);
+      return;
+    }
+  }
+  await loadFsListing(state.fsDir || '', { force: true });
+}
+
+async function createFsEntry(relPath, kind, ctx = {}) {
+  if (!state.sessionId) {
+    if (ctx.showError) ctx.showError('No active session');
+    else showToast('No active session', 'error');
+    return false;
+  }
+  if (ctx.submitBtn) ctx.submitBtn.disabled = true;
+  const sid = state.sessionId;
+  try {
+    const res = await fetch('/session/' + encodeURIComponent(sid) + '/fs/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: relPath, type: kind })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText || 'create failed');
+    closeModal();
+    showToast((kind === 'dir' ? 'Folder' : 'File') + ' created: ' + (data.path || relPath), 'success');
+    if (sid !== state.sessionId) return true;
+    await refreshFsViewAfterChange();
+    if (kind !== 'dir' && data.path) await openFsFile(data.path);
+    return true;
+  } catch (e) {
+    const msg = e && e.message ? e.message : 'create failed';
+    if (ctx.showError) ctx.showError(msg);
+    else showToast('Could not create: ' + msg, 'error');
+    if (ctx.submitBtn) ctx.submitBtn.disabled = false;
+    return false;
+  }
+}
+
+function showNewFsEntryModal(kind, targetDir) {
+  if (!state.sessionId) {
+    showToast('No active session', 'error');
+    return;
+  }
+  const isDir = kind === 'dir';
+  const dir = String(targetDir == null ? (state.fsDir || '') : targetDir).replace(/^\/+|\/+$/g, '');
+  const parentLabel = dir ? dir : (fsWorkspaceRootLabel() + ' (workspace root)');
+  const title = isDir ? 'New Folder' : 'New File';
+  modalOverlay.innerHTML = `
+    <div class="picker-modal fs-new-modal" role="dialog" aria-label="${title}">
+      <div class="picker-header">${title}</div>
+      <div class="fs-new-context">In <code>${esc(parentLabel)}</code></div>
+      <input class="rename-input" id="fs-new-name" type="text" placeholder="${isDir ? 'Folder name' : 'File name, e.g. notes.md'}" autocomplete="off" spellcheck="false" autocapitalize="off" />
+      <div class="fb-error" id="fs-new-error" style="display:none;"></div>
+      <div class="modal-actions">
+        <button class="modal-btn secondary" id="fs-new-cancel" type="button">Cancel</button>
+        <button class="modal-btn primary" id="fs-new-create" type="button">Create</button>
+      </div>
+    </div>`;
+  modalOverlay.classList.add('active');
+  const input = document.getElementById('fs-new-name');
+  const errEl = document.getElementById('fs-new-error');
+  const createBtn = document.getElementById('fs-new-create');
+  const cancelBtn = document.getElementById('fs-new-cancel');
+  function showErr(msg) {
+    errEl.textContent = msg || '';
+    errEl.style.display = msg ? 'block' : 'none';
+  }
+  async function submit() {
+    if (createBtn.disabled) return;
+    const raw = input.value.trim();
+    if (!raw) {
+      showErr('Enter a name');
+      input.focus();
+      return;
+    }
+    if (raw.startsWith('/') || raw.endsWith('/') || raw.split('/').some(seg => !seg || seg === '.' || seg === '..')) {
+      showErr('Enter a name inside this folder — no leading slash, “..”, or empty path parts.');
+      input.focus();
+      return;
+    }
+    showErr('');
+    const fullRel = dir ? (dir + '/' + raw) : raw;
+    await createFsEntry(fullRel, kind, { submitBtn: createBtn, showError: showErr });
+  }
+  cancelBtn.addEventListener('click', () => closeModal());
+  createBtn.addEventListener('click', submit);
+  input.addEventListener('input', () => showErr(''));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+    e.stopPropagation();
+  });
+  input.focus();
+}
+
+async function pasteFsInto(destDir) {
+  if (!state.fsClipboard) {
+    showToast('Copy a file or folder first (right-click → Copy), then paste it into a folder', 'info');
+    return;
+  }
+  if (!state.sessionId) {
+    showToast('No active session', 'error');
+    return;
+  }
+  const sid = state.sessionId;
+  const clip = state.fsClipboard;
+  try {
+    const res = await fetch('/session/' + encodeURIComponent(sid) + '/fs/copy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: clip.path, dest_dir: destDir || '' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText || 'copy failed');
+    const dest = data.dest || clip.name;
+    if (data.renamed) showToast('Pasted as “' + dest + '” (name already existed)', 'success');
+    else showToast('Pasted into “' + dest + '”', 'success');
+    if (sid !== state.sessionId) return;
+    await refreshFsViewAfterChange();
+  } catch (e) {
+    showToast('Could not paste: ' + e.message, 'error');
+  }
+}
+
+function openFsContextMenu(x, y, target) {
+  const menu = ensureFsCtxMenu();
+  const clip = state.fsClipboard;
+  let pasteTarget = null;
+  let newEntryDir = null;
+  let canCopy = false;
+  let canDelete = false;
+  let entryName = '';
+  if (target.kind === 'entry') {
+    entryName = target.name || (target.path ? target.path.split('/').pop() : '');
+    canCopy = entryName !== '..' && target.path != null;
+    canDelete = canCopy && target.path !== '' && target.path !== '.';
+    if (target.type === 'dir') {
+      pasteTarget = target.path;
+      newEntryDir = target.path;
+    } else {
+      const idx = (target.path || '').lastIndexOf('/');
+      pasteTarget = idx >= 0 ? target.path.slice(0, idx) : '';
+    }
+  } else {
+    pasteTarget = state.fsDir || '';
+    newEntryDir = state.fsDir || '';
+  }
+
+  let html = '';
+  if (newEntryDir !== null) {
+    html += '<button type="button" class="fs-ctx-item" role="menuitem" data-ctx-act="new-file">'
+      + icon('filePlus', 13)
+      + '<span class="fs-ctx-label">New File here…</span></button>';
+    html += '<button type="button" class="fs-ctx-item" role="menuitem" data-ctx-act="new-dir">'
+      + icon('folderPlus', 13)
+      + '<span class="fs-ctx-label">New Folder here…</span></button>';
+    html += '<button type="button" class="fs-ctx-item" role="menuitem" data-ctx-act="upload-files">'
+      + icon('upload', 13)
+      + '<span class="fs-ctx-label">Upload Files here…</span></button>';
+    html += '<button type="button" class="fs-ctx-item" role="menuitem" data-ctx-act="upload-dir">'
+      + icon('folderUpload', 13)
+      + '<span class="fs-ctx-label">Upload Folder here…</span></button>';
+    html += '<div class="fs-ctx-sep" role="separator"></div>';
+  }
+  if (canCopy) {
+    html += '<button type="button" class="fs-ctx-item" role="menuitem" data-ctx-act="copy">'
+      + icon('copy', 13)
+      + '<span class="fs-ctx-label">Copy “' + esc(entryName) + '”</span></button>';
+  }
+  if (canDelete) {
+    html += '<div class="fs-ctx-sep" role="separator"></div>';
+    html += '<button type="button" class="fs-ctx-item danger" role="menuitem" data-ctx-act="delete">'
+      + icon('trash', 13)
+      + '<span class="fs-ctx-label">Delete “' + esc(entryName) + '”</span></button>';
+  }
+  if (clip && pasteTarget !== null) {
+    const where = pasteTarget === '' ? 'workspace root' : pasteTarget;
+    html += '<button type="button" class="fs-ctx-item" role="menuitem" data-ctx-act="paste">'
+      + icon('fileText', 13)
+      + '<span class="fs-ctx-label">Paste “' + esc(clip.name) + '” into ' + esc(where) + '</span></button>';
+  } else if (pasteTarget !== null) {
+    html += '<div class="fs-ctx-hint">Copy a file first (right-click → Copy) to paste it into this folder</div>';
+  }
+  if (!html) return;
+
+  menu.innerHTML = html;
+  menu.classList.add('open');
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  const rect = menu.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+  menu.style.left = Math.max(4, Math.min(x, vw - rect.width - 4)) + 'px';
+  menu.style.top = Math.max(4, Math.min(y, vh - rect.height - 4)) + 'px';
+  menu.querySelectorAll('.fs-ctx-item').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const act = btn.getAttribute('data-ctx-act');
+      closeFsCtxMenu();
+      if (act === 'copy') copyFsEntry(target.path, entryName, target.type);
+      else if (act === 'delete') deleteFsEntry(target.path, entryName, target.type);
+      else if (act === 'paste') pasteFsInto(pasteTarget || '');
+      else if (act === 'new-file') showNewFsEntryModal('file', newEntryDir === null ? '' : newEntryDir);
+      else if (act === 'new-dir') showNewFsEntryModal('dir', newEntryDir === null ? '' : newEntryDir);
+      else if (act === 'upload-files') openFsUploadPicker('files', newEntryDir === null ? '' : newEntryDir);
+      else if (act === 'upload-dir') openFsUploadPicker('folder', newEntryDir === null ? '' : newEntryDir);
+    });
+  });
+}
+
+function renderFsSearchResults() {
+  if (!fsListing) return;
+  const query = (state.fsFilterText || '').trim();
+  if (state.fsSearchLoading) {
+    fsListing.innerHTML = '<div class="files-empty loading-spinner"><span>Searching workspace…</span></div>';
+    return;
+  }
+  if (state.fsSearchError) {
+    fsListing.innerHTML = '<div class="files-empty">Could not search files: ' + esc(state.fsSearchError) + '</div>';
+    return;
+  }
+  const count = state.fsSearchResults.length;
+  let html = '<div class="fs-search-status"><span>'
+    + esc(String(count)) + ' result' + (count === 1 ? '' : 's') + ' for “' + esc(query) + '”'
+    + '</span>'
+    + (state.fsSearchTruncated
+      ? '<span class="fs-search-trunc">· showing first ' + esc(String(count)) + ' — refine your search</span>'
+      : '')
+    + '</div>';
+  if (count === 0) {
+    html += '<div class="files-empty">No files match “' + esc(query) + '” across this workspace.</div>';
+    fsListing.innerHTML = html;
+    return;
+  }
+  for (const e of state.fsSearchResults) {
+    const isDir = e.type === 'dir';
+    const entryIcon = getFsFileIcon(e.path || e.name, isDir);
+    const size = (!isDir && e.size != null) ? '<span class="fs-size">' + formatBytes(e.size) + '</span>' : '';
+    const active = (!isDir && state.fsOpenPath === e.path) ? ' active' : '';
+    html += '<button type="button" class="fs-entry fs-search-entry' + active + '" data-type="' + (isDir ? 'dir' : 'file')
+      + '" data-path="' + esc(e.path || '') + '" title="' + esc(e.path || '') + '">'
+      + '<span class="fs-icon nf' + (isDir ? ' dir' : '') + '">' + entryIcon + '</span>'
+      + '<span class="fs-entry-text"><span class="fs-name">' + esc(e.name || '') + '</span>'
+      + '<span class="fs-path">' + esc(e.path || '') + '</span></span>'
+      + size
+      + '</button>';
+  }
+  fsListing.innerHTML = html;
+  fsListing.querySelectorAll('.fs-entry').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const type = btn.getAttribute('data-type');
+      const path = btn.getAttribute('data-path') || '';
+      const nameEl = btn.querySelector('.fs-name');
+      const name = nameEl ? nameEl.textContent.trim() : (path.split('/').pop() || '');
+      state.fsSelectedEntry = { path, type, name };
+      if (type === 'dir') {
+        clearFsSearch({ render: false });
+        loadFsListing(path);
+      } else {
+        openFsFile(path);
+        document.querySelectorAll('.fs-entry.active').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+      }
+    });
+  });
+}
+
 function renderFsListingEntries() {
   if (!fsListing) return;
+  if (state.fsSearchActive) { renderFsSearchResults(); return; }
   const filter = (state.fsFilterText || '').toLowerCase().trim();
   let entries = state.fsRawEntries;
 
@@ -5441,6 +6239,9 @@ function renderFsListingEntries() {
     btn.addEventListener('click', () => {
       const type = btn.getAttribute('data-type');
       const path = btn.getAttribute('data-path') || '';
+      const nameEl = btn.querySelector('.fs-name');
+      const name = nameEl ? nameEl.textContent.trim() : (path.split('/').pop() || '');
+      state.fsSelectedEntry = { path, type, name };
       if (type === 'dir') loadFsListing(path);
       else { openFsFile(path); document.querySelectorAll('.fs-entry.active').forEach(el => el.classList.remove('active')); btn.classList.add('active'); }
     });
@@ -5833,6 +6634,7 @@ async function openFsFile(relPath, fragment = null) {
   const isMd = isMarkdownFile(relPath);
 
   state.fsOpenPath = relPath;
+  state.fsSelectedEntry = { path: relPath, type: 'file', name: name || relPath };
   fsTrackTab(relPath);
   fsLang = detectFsLanguage(relPath);
 

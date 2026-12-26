@@ -2642,6 +2642,7 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 #files-content.files-content-root { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 .files-explorer { flex: 1; display: flex; min-height: 0; overflow: hidden; position: relative; }
 .fs-browser {
+  position: relative;
   width: clamp(220px, 28%, 320px);
   flex-shrink: 0;
   display: flex;
@@ -2649,6 +2650,13 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
   min-height: 0;
   border-right: 1px solid var(--border);
   background: var(--sidebar-bg);
+}
+.fs-browser.fs-drop-active { box-shadow: inset 0 0 0 2px var(--accent); }
+.fs-drop-banner {
+  position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 6;
+  padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--radius-md);
+  background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-md);
+  font-size: 12px; line-height: 1.35; text-align: center; pointer-events: none;
 }
 .fs-browser-header { display: flex; flex-direction: column; flex-shrink: 0; border-bottom: 1px solid var(--border); }
 .fs-browser-title-row { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding-right: 6px; }
@@ -2677,6 +2685,7 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
   font-size: 13px;
   transition: background var(--fast), color var(--fast);
 }
+.fs-entry { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .fs-entry:hover { background: var(--hover); color: var(--text); }
 .fs-entry.active { background: var(--active); color: var(--text); }
 .nf { font-family: 'Symbols Nerd Font Mono', var(--font-mono); font-style: normal; font-weight: 400; line-height: 1; }
@@ -2684,7 +2693,26 @@ html[data-ui="pop"] .terminal-mount { background: var(--surface); }
 .fs-icon.dir { color: var(--accent); }
 .fs-entry:hover .fs-icon:not(.dir), .fs-entry.active .fs-icon:not(.dir) { color: var(--muted); }
 .fs-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fs-entry-text .fs-name { flex: 0 0 auto; }
+.fs-path { font-family: var(--font-mono); font-size: 10.5px; line-height: 1.25; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-search-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 2px 8px 7px; font-size: 11px; line-height: 1.35; color: var(--muted); }
+.fs-search-status .fs-search-trunc { color: var(--faint); }
+.fs-search-entry { align-items: flex-start; min-height: 40px; padding-top: 5px; padding-bottom: 5px; }
+.fs-search-entry .fs-icon { margin-top: 2px; }
 .fs-size { flex-shrink: 0; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+.fs-ctx-menu { position: fixed; z-index: 2200; display: none; min-width: 220px; max-width: 340px; padding: 4px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.fs-ctx-menu.open { display: block; }
+.fs-ctx-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: var(--radius-xs); background: transparent; color: var(--text); font-size: 12.5px; text-align: left; }
+.fs-ctx-item:hover, .fs-ctx-item:focus-visible { background: var(--hover); outline: none; }
+.fs-ctx-item.danger { color: var(--danger); }
+.fs-ctx-item.danger:hover, .fs-ctx-item.danger:focus-visible { background: var(--danger-soft); }
+.fs-ctx-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-ctx-kbd { flex-shrink: 0; font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+.fs-ctx-hint { padding: 6px 8px; font-size: 11px; line-height: 1.35; color: var(--faint); }
+.fs-ctx-sep { height: 1px; margin: 4px 6px; background: var(--border); }
+.fs-new-context { font-size: 12px; line-height: 1.4; color: var(--muted); padding: 0 4px; overflow-wrap: anywhere; }
+.fs-new-context code { font-family: var(--font-mono); font-size: 11.5px; color: var(--text); background: var(--surface); padding: 1px 5px; border-radius: 4px; }
 
 .fs-editor-pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .fs-editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 6px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
@@ -4273,4 +4301,13 @@ html[data-ui="paper"] .picker-modal, html[data-ui="paper"] .settings-modal-card 
   box-shadow: 0 2px 3px rgba(70, 48, 18, 0.18), 0 18px 40px -12px rgba(70, 48, 18, 0.45);
 }
 
+/* Files explorer: touch targets for mobile/tablet (right-click is replaced by long-press). */
+@media (max-width: 768px), (pointer: coarse) {
+  .fs-browser-title-row .fs-collapse-btn,
+  .fs-browser-title-row .fs-new-btn { width: 34px; height: 34px; }
+  .fs-entry { min-height: 40px; }
+  .fs-ctx-item { min-height: 40px; padding: 9px 10px; font-size: 13px; }
+  .modal-btn { min-height: 40px; }
+  .fs-ctx-hint { padding: 8px 10px; }
+  .fs-ctx-menu { min-width: 230px; max-width: min(340px, calc(100vw - 16px)); }
 }

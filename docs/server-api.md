@@ -225,9 +225,14 @@ embedded in the binary, or the absolute path of a runtime override file (see
 |--------|------|-------------|
 | GET | `/session/:id/files` | Git changes in the session workspace: `files` (porcelain status + per-file `insertions`/`deletions`), counts, and `diff` against `HEAD`. Runs `git add -N .` so untracked files show in the diff. `diff` is cut at 512 KiB (whole lines); `diff_truncated` is then `true` |
 | GET | `/session/:id/fs/list` | List directory contents (`?path=...`) |
+| GET | `/session/:id/fs/search` | Search workspace tree by path substring (`?q=...&limit=...`); returns `results` (`name`, `type`, `path`, `size`) and `truncated`. Skips hidden entries and common generated dirs (`.git`, `node_modules`, `build`, …); bounded walk |
+| POST | `/session/:id/fs/copy` | Copy a file/folder into a directory: JSON `{source, dest_dir}`. Destination keeps the source basename; if it exists, a ` (copy)` / ` (copy 2)` suffix is used instead of overwriting. Returns `dest`, `name`, `renamed` |
 | GET | `/session/:id/fs/read` | Read file text content (`?path=...`) |
 | GET | `/session/:id/fs/raw` | Stream raw binary file (`?path=...`) |
 | PUT | `/session/:id/fs/write` | Write file content (`?path=...`) |
+| POST | `/session/:id/fs/create` | Create a new empty file or folder: JSON `{path, type: "file"\|"dir"}`. Missing parent folders are created; returns `409` if the path already exists |
+| POST | `/session/:id/fs/upload` | Upload a file from the browser into a workspace folder: query `dir` (relative target folder, optional) and `name` (relative file path, may contain subfolders), raw body is the file bytes. 25 MiB cap; parent folders are created; collisions become `name-2.ext`, etc. |
+| POST | `/session/:id/fs/delete` | Delete a file or folder (recursive): JSON `{path}`. The workspace root cannot be deleted; a symlink is unlinked itself, never followed. Returns `path`, `type`, `removed` |
 | GET | `/session/:id/fs/exists` | Check file existence (`?path=...`) |
 
 *Security*: Absolute paths, null bytes, and path escapes outside the session's workspace root are strictly rejected. File read payloads are capped at 2 MiB.
